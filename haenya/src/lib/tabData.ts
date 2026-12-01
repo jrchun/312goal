@@ -8,7 +8,7 @@ import { supabase } from './supabase';
 import type { BoardRow, CheckinRow, MyStats, MyWeek, ReactionRow } from './types';
 
 export type GroupTab = { board: BoardRow[]; checkins: CheckinRow[]; reactions: ReactionRow[]; urls: Record<string, string> };
-export type MyTab = { stats: MyStats | null; weeks: MyWeek[]; photos: CheckinRow[]; urls: Record<string, string> };
+export type MyTab = { stats: MyStats | null; weeks: MyWeek[]; photos: CheckinRow[]; urls: Record<string, string>; /** 연말 2+1 보너스 합계 */ bonus?: number };
 
 export const groupKey = (gid: string) => `group-tab:${gid}`;
 export const myKey = (gid: string, uid: string) => `my-tab:${gid}:${uid}`;

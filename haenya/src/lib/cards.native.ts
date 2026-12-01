@@ -18,3 +18,4 @@ export type WeeklyCardInput = {
   groupName: string; weekLabel: string; groupTotal: number; groupTarget: number; achievedMembers: number; nudgeCount: number;
 };
 export const makeWeeklyCard = (_i: WeeklyCardInput) => notYet();
+export const makeEventCard = () => notYet();

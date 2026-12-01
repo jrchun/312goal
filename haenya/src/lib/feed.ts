@@ -51,7 +51,8 @@ export function feedText(e: FeedEvent): { text: string; warn?: boolean } | null 
       const count = weekly == null ? `올해 ${num(d.season_count) ?? 0}번째.` : `이번 주 ${num(d.week_count) ?? 0}/${weekly}.`;
       const min = num(d.after_nudge_min);
       const after = min == null ? '' : ` 찔리고 ${min < 60 ? `${Math.max(1, min)}분` : `${Math.round(min / 60)}시간`} 만에.`;
-      return { text: `${a} 했다. ${count}${d.verified === false ? ' 날짜 미확인.' : ''}${after}` };
+      const bonus = d.bonus === true ? ' 2+1 보너스.' : '';
+      return { text: `${a} 했다. ${count}${bonus}${d.verified === false ? ' 날짜 미확인.' : ''}${after}` };
     }
     case 'nudge': {
       const n = num(d.week_nudged) ?? 1;

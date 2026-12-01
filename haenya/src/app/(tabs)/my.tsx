@@ -68,6 +68,7 @@ export default function My() {
           title: `${Number(m)}월 ${Number(d)}일`,
           subtitle: notes.join(' · ') || undefined,
           canDelete: true,
+          bonus: p.bonus,
           // 그날 인정된 단 한 장이면 지울 때 "횟수도 뺄까?"를 묻는다
           askCount: p.counted && !photos.some((o) => o.id !== p.id && o.check_date === p.check_date),
         };
@@ -136,7 +137,7 @@ export default function My() {
         {photos.length ? (
           <PhotoGrid
             cols={4}
-            items={photos.map((p) => ({ id: p.id, url: urls[p.photo_path], thumb: urls[thumbOf(p.photo_path)], unverified: !p.date_verified }))}
+            items={photos.map((p) => ({ id: p.id, url: urls[p.photo_path], thumb: urls[thumbOf(p.photo_path)], unverified: !p.date_verified, bonus: p.bonus }))}
             onPress={setOpen}
           />
         ) : (

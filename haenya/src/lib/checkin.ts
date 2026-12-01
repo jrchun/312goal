@@ -16,6 +16,8 @@ export type CheckinResult = {
   weekly_goal: number | null;
   season_count: number;
   season_goal: number;
+  /** 연말 2+1 이벤트: 연속 짝수째 날이라 올해 누적에 +1 더 */
+  bonus?: boolean;
   previewUrl: string;
   takenAt: Date | null;
 };

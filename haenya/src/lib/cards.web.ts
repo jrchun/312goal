@@ -310,3 +310,67 @@ export async function makeWeeklyCard(i: WeeklyCardInput): Promise<Blob> {
   ctx.textAlign = 'left';
   return toBlob(c);
 }
+
+/** 연말 2+1 이벤트 포스터 1200×1200 (카톡): 헬스장 전단처럼 빨강 바탕 + 거대한 "2+1" + 아래 검정 띠 */
+export async function makeEventCard(): Promise<Blob> {
+  const W = 1200;
+  const H = 1200;
+  await ensureFonts('했냐?연말이벤트12.31–2+1이틀연속하면하나더준다올해누적에만월화수목금토일쉼회=고너네그룹도★');
+  const { c, ctx } = canvasOf(W, H);
+  const m = 72;
+  ctx.fillStyle = color.red;
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = color.black;
+  ctx.textBaseline = 'alphabetic';
+
+  ctx.font = `800 36px ${GOTHIC}`;
+  ctx.fillText('연말 한정 이벤트', m, m + 30);
+  ctx.textAlign = 'right';
+  ctx.fillText('12.1 – 12.31', W - m, m + 30);
+  ctx.textAlign = 'left';
+  ctx.fillRect(m, m + 56, W - m * 2, 8);
+
+  // 2+1: 폭을 꽉 채우게
+  let size = 560;
+  ctx.font = `${size}px ${DISPLAY}`;
+  const tw = ctx.measureText('2+1').width;
+  if (tw > W - m * 2) size = Math.floor((size * (W - m * 2)) / tw);
+  ctx.font = `${size}px ${DISPLAY}`;
+  const base = m + 90 + size * 0.86;
+  ctx.fillText('2+1', m - 10, base);
+
+  // 황금별 스티커 (검정 블록, -6°) — 문장 오른쪽
+  const bw = 190;
+  ctx.save();
+  ctx.translate(W - m - bw / 2, base + 185 - 30);
+  ctx.rotate((-6 * Math.PI) / 180);
+  ctx.fillStyle = color.black;
+  ctx.fillRect(-bw / 2, -bw / 2, bw, bw);
+  ctx.fillStyle = color.gold;
+  ctx.font = `150px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('★', 0, 8);
+  ctx.restore();
+  ctx.textBaseline = 'alphabetic';
+
+  // 문장
+  ctx.fillStyle = color.black;
+  ctx.font = `96px ${DISPLAY}`;
+  ctx.fillText('이틀 연속 하면', m, base + 130);
+  ctx.fillText('하나 더 준다.', m, base + 240);
+
+  // 아래 띠: 워드마크 + 유입 문구
+  const bandH = 170;
+  ctx.fillStyle = color.black;
+  ctx.fillRect(0, H - bandH, W, bandH);
+  ctx.fillStyle = color.cream;
+  ctx.font = `76px ${DISPLAY}`;
+  ctx.fillText('했냐?', m, H - bandH / 2 + 28);
+  ctx.font = `800 34px ${GOTHIC}`;
+  ctx.textAlign = 'right';
+  ctx.fillText('올해 누적에 +1', W - m, H - bandH / 2 - 8);
+  ctx.fillText('너네 그룹도 했냐', W - m, H - bandH / 2 + 42);
+  ctx.textAlign = 'left';
+  return toBlob(c);
+}

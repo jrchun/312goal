@@ -495,10 +495,12 @@ end $$;
 -- 거절(PHOTO_NOT_TODAY)되면 앱이 올린 사진을 지운다.
 -- 반환: 인정 날짜, 인정 여부, 날짜 확인 여부, 이번 주 n/목표, 시즌 누적
 
+-- (돌려주는 칸에 bonus가 늘어서 지우고 다시 만든다 — 연말 2+1 이벤트)
+drop function if exists public.submit_checkin(uuid, text, timestamptz);
 create or replace function public.submit_checkin(
   p_group_id uuid, p_photo_path text, p_taken_at timestamptz default null
 ) returns table (checkin_id uuid, check_date date, counted boolean, date_verified boolean,
-                 week_count int, weekly_goal int, season_count int, season_goal int)
+                 week_count int, weekly_goal int, season_count int, season_goal int, bonus boolean)
 language plpgsql security definer set search_path = public as $$
 #variable_conflict use_column
 declare
@@ -515,6 +517,7 @@ declare
   v_week int;
   v_weekly int;
   v_nudged timestamptz; -- 오늘 나를 찌른 가장 최근 시각
+  v_bonus boolean := false; -- 연말 2+1 이벤트: 이 인증이 연속 짝수째 날이라 +1 더 받았는지
 begin
   if uid is null then raise exception 'NOT_LOGGED_IN'; end if;
   if not public.is_group_member(p_group_id) then raise exception 'NOT_A_MEMBER'; end if;
@@ -552,6 +555,7 @@ begin
     select b.season_count, b.season_goal, b.week_count, b.weekly_goal, b.rank
       into v_season, v_goal, v_week, v_weekly, v_rank
       from public.group_week_board(p_group_id) b where b.user_id = uid;
+    v_bonus := exists (select 1 from public.event_bonus(p_group_id) e where e.checkin_id = new_id);
     select max(t) into v_nudged from (
       select max(n.created_at) as t from public.nudges n
         where n.group_id = p_group_id and n.to_user = uid and n.nudge_date = d
@@ -561,12 +565,13 @@ begin
     perform public.log_event(p_group_id, 'checkin', uid, null, jsonb_strip_nulls(jsonb_build_object(
       'season_count', v_season, 'season_goal', v_goal, 'week_count', v_week, 'weekly_goal', v_weekly,
       'verified', verified,
+      'bonus', case when v_bonus then true end,
       'after_nudge_min', (extract(epoch from now() - v_nudged) / 60)::int)));
-    -- 기록 달성: 50회마다 / 올해 목표를 채운 순간
-    if v_season = v_goal then
+    -- 기록 달성: 50회마다 / 올해 목표를 채운 순간. 2+1 보너스로 한 번에 2가 오를 수 있어서 "넘었는지"로 본다
+    if v_season >= v_goal and v_season - (case when v_bonus then 2 else 1 end) < v_goal then
       perform public.log_event(p_group_id, 'goal_done', uid, null, jsonb_build_object('count', v_season));
-    elsif v_season % 50 = 0 then
-      perform public.log_event(p_group_id, 'milestone', uid, null, jsonb_build_object('count', v_season));
+    elsif v_season / 50 > (v_season - (case when v_bonus then 2 else 1 end)) / 50 then
+      perform public.log_event(p_group_id, 'milestone', uid, null, jsonb_build_object('count', (v_season / 50) * 50));
     end if;
     -- 순위 역전: 인증 전엔 나보다 위였는데 지금은 아래인 사람들
     select array_agg(a.nickname order by a.rank) into v_passed
@@ -590,8 +595,11 @@ begin
              and extract(year from c.check_date) = extract(year from d))
          + coalesce((select sum(sr.count)::int from public.season_results sr
                       where sr.group_id = p_group_id and sr.user_id = uid
-                        and sr.year = extract(year from d)), 0),
-         gm.season_goal
+                        and sr.year = extract(year from d)), 0)
+         + (select count(*)::int from public.event_bonus(p_group_id) e
+             where e.user_id = uid and extract(year from e.check_date) = extract(year from d)),
+         gm.season_goal,
+         v_bonus
   from public.groups g
   join public.group_members gm on gm.group_id = g.id and gm.user_id = uid
   where g.id = p_group_id;
@@ -710,6 +718,26 @@ language sql stable as $$
   group by m.user_id, w.week, g.weekly_goal
 $$;
 
+-- 연말 2+1 이벤트 (사용자 결정 2026-12-01): 2026-12-01 ~ 12-31, 이틀 연속 인증하면 둘째 날 +1 (연속 2·4·6…일째).
+--  · 올해 누적(season_count)에만 더한다. 이번 주 횟수·주간 달성·52주 칸은 실제 횟수 그대로.
+--  · 이벤트 전 기록은 보지 않는다(12-01이 연속 첫날). 하루 기준은 원래대로 새벽 3시.
+--  · 저장하지 않고 인증 기록에서 그때그때 센다 → 중간 인증을 지우면 저절로 다시 맞춰진다.
+create or replace function public.event_bonus(p_group_id uuid)
+returns table (checkin_id uuid, user_id uuid, check_date date)
+language sql stable as $$
+  with c as (
+    select c.id, c.user_id, c.check_date,
+           c.check_date - (row_number() over (partition by c.user_id order by c.check_date))::int as island
+    from public.checkins c
+    where c.group_id = p_group_id and c.counted
+      and c.check_date between date '2026-12-01' and date '2026-12-31'
+  ),
+  r as (
+    select c.*, row_number() over (partition by c.user_id, c.island order by c.check_date) as pos from c
+  )
+  select r.id, r.user_id, r.check_date from r where r.pos % 2 = 0
+$$;
+
 -- 홈·그룹 화면용 멤버 보드 (이번 주 기준)
 --  streak_weeks: 연속 달성 주 수. 이번 주를 이미 달성했으면 이번 주부터, 아니면 지난주부터 거꾸로 센다.
 --  rank_weeks:   랭킹 기준 = 최근 4주(4주 전 ~ 지난주, 끝난 주만) 중 주간 목표를 채운 주 수 (0~4).
@@ -744,6 +772,12 @@ language sql stable as $$
     where w.week >= public.week_start(today.d) - 28 and w.week < public.week_start(today.d)
     group by w.user_id
   ),
+  bonus as (   -- 연말 2+1 이벤트 보너스 (올해 누적에만)
+    select e.user_id, count(*)::int as n
+    from public.event_bonus(p_group_id) e, today
+    where extract(year from e.check_date) = extract(year from today.d)
+    group by e.user_id
+  ),
   base as (
     select m.user_id, coalesce(p.given_name, p.nickname) as nickname, p.avatar_url, m.user_id = auth.uid() as is_me,
            coalesce((select w.cnt from weeks w, today
@@ -755,7 +789,8 @@ language sql stable as $$
            -- 이전 기록(예: 312goal 2026 누적)을 이어 붙였으면 더한다
            + coalesce((select sum(sr.count)::int from public.season_results sr, today
                         where sr.group_id = m.group_id and sr.user_id = m.user_id
-                          and sr.year = extract(year from today.d)), 0) as season_count,
+                          and sr.year = extract(year from today.d)), 0)
+           + coalesce((select bo.n from bonus bo where bo.user_id = m.user_id), 0) as season_count,
            m.season_goal,
            (select max(c.check_date) from public.checkins c
              where c.group_id = m.group_id and c.user_id = m.user_id and c.counted) as last_check_date,
@@ -846,7 +881,8 @@ create or replace function public.group_tab(p_group_id uuid)
 returns jsonb language sql stable as $$
   with wk as (select public.week_start(public.haenya_today()) as d),
   cs as (
-    select c.id, c.user_id, c.check_date, c.photo_path, c.date_verified, c.counted, c.created_at
+    select c.id, c.user_id, c.check_date, c.photo_path, c.date_verified, c.counted, c.created_at,
+           c.id in (select e.checkin_id from public.event_bonus(p_group_id) e) as bonus   -- 연말 2+1 황금별
     from public.checkins c, wk
     where c.group_id = p_group_id and c.check_date >= wk.d and not c.photo_removed
   )
@@ -862,9 +898,12 @@ create or replace function public.my_tab(p_group_id uuid)
 returns jsonb language sql stable as $$
   select jsonb_build_object(
     'stats', (select to_jsonb(s) from public.my_stats(p_group_id) s limit 1),
+    -- 연말 2+1 이벤트로 받은 보너스 합계 (사진을 지운 인증 것도 포함)
+    'bonus', (select count(*)::int from public.event_bonus(p_group_id) e where e.user_id = auth.uid()),
     'weeks', coalesce((select jsonb_agg(to_jsonb(w) order by w.week) from public.my_weeks(p_group_id) w), '[]'::jsonb),
     'photos', coalesce((select jsonb_agg(to_jsonb(c) order by c.created_at desc) from (
-        select id, user_id, check_date, photo_path, date_verified, counted, created_at
+        select id, user_id, check_date, photo_path, date_verified, counted, created_at,
+               id in (select e.checkin_id from public.event_bonus(p_group_id) e) as bonus   -- 연말 2+1 황금별
         from public.checkins where group_id = p_group_id and user_id = auth.uid() and not photo_removed
         -- 내 사진은 전부 보여준다(사용자 결정). 화면은 작은 사진 + 화면 가까이 올 때만 받기라 많아도 가볍다
         order by created_at desc) c), '[]'::jsonb)
@@ -1285,6 +1324,7 @@ grant execute on function
   public.my_nudges_today(uuid),
   public.group_feed(uuid, int),
   public.member_weeks(uuid, date, date),
+  public.event_bonus(uuid),
   public.group_week_board(uuid),
   public.my_stats(uuid),
   public.my_weeks(uuid, int),
