@@ -72,6 +72,7 @@ export default function Group() {
           // 내 사진은 여기서도 지울 수 있다(마이 탭과 같은 동작, 사용자 요청 2026-11-11).
           // 이번 주 사진 목록이라 같은 날 내 사진은 다 들어 있다 → 그날 인정된 단 한 장이면 "횟수도 뺄까?"
           canDelete: p.user_id === me,
+          bonus: p.bonus,
           askCount: p.user_id === me && p.counted && !photos.some((o) => o.id !== p.id && o.user_id === me && o.check_date === p.check_date),
         };
       }),
@@ -113,6 +114,7 @@ export default function Group() {
     label: names[p.user_id],
     isMe: p.user_id === me,
     unverified: !p.date_verified,
+    bonus: p.bonus,
   }));
   // 소식: 날짜별로 묶어 한 줄씩. 숫자 초기화만 빨간 글씨(감시용)
   const lines = (feed ?? []).flatMap((e) => {

@@ -4,6 +4,7 @@ import {
   useColorScheme, useWindowDimensions, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { BonusStar } from './BonusStar';
 import { LazyImage } from './LazyImage';
 import { color, font, layout, space, type } from '../theme';
 
@@ -15,6 +16,8 @@ export type ViewerPhoto = {
   title: string; // 위 가운데 굵게: "민지" 또는 "11월 9일"
   subtitle?: string; // 그 아래 작게: "11월 9일 · 날짜 미확인"
   canDelete?: boolean;
+  /** 연말 2+1 보너스를 받은 인증 → 제목 아래 황금별 */
+  bonus?: boolean;
   /** 지울 때 "횟수도 뺄까?"를 물을지 (그날 인정된 단 한 장일 때. 사진만 저장된 것·같은 날 다른 사진이 있으면 횟수가 안 변해서 안 묻는다) */
   askCount?: boolean;
 };
@@ -142,6 +145,7 @@ export function PhotoViewer({
           <View style={styles.titleBox}>
             <Text style={[styles.title, { color: fg }]} numberOfLines={1}>{photo?.title}</Text>
             {photo?.subtitle ? <Text style={[type.caption, { color: fg }]} numberOfLines={1}>{photo.subtitle}</Text> : null}
+            {photo?.bonus ? <View style={styles.bonus}><BonusStar size={12} label="2+1 보너스" /></View> : null}
           </View>
           <View style={[styles.side, styles.sideRight]}>
             <Pressable accessibilityRole="button" accessibilityLabel="닫기" onPress={close} style={styles.close} hitSlop={8}>
@@ -241,6 +245,7 @@ const styles = StyleSheet.create({
   side: { width: layout.minTouch },
   sideRight: { alignItems: 'flex-end' },
   titleBox: { flex: 1, alignItems: 'center', gap: 2 },
+  bonus: { alignSelf: 'center', marginTop: 2 },
   title: { ...font.bodyBold, fontSize: 15 },
   close: { width: layout.minTouch, height: layout.minTouch, alignItems: 'center', justifyContent: 'center' },
   closeText: { ...font.bodyBold, fontSize: 20 },

@@ -1,6 +1,7 @@
 import { Redirect, router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
+import { BonusStar } from '../components/BonusStar';
 import { Button } from '../components/Button';
 import { Notice } from '../components/Form';
 import { Rule } from '../components/Rule';
@@ -38,7 +39,9 @@ export default function CheckinDone() {
       // 연간 목표만인 그룹: 스티커 숫자는 올해 누적/목표
       weekCount: r.weekly_goal == null ? r.season_count : r.week_count,
       weeklyGoal: r.weekly_goal ?? r.season_goal,
-      memo: r.counted ? (r.weekly_goal == null ? `올해 ${r.season_count}번째` : `이번 주 ${ordinalWord(r.week_count)} 번째`) : '오늘 한 장 더',
+      memo: r.counted
+        ? `${r.weekly_goal == null ? `올해 ${r.season_count}번째` : `이번 주 ${ordinalWord(r.week_count)} 번째`}${r.bonus ? ' · 2+1' : ''}`
+        : '오늘 한 장 더',
       timeLabel: r.takenAt ? stickerTime(r.takenAt) : '날짜 미확인',
     };
   }, [r, membership, profile?.nickname]);
@@ -108,6 +111,13 @@ export default function CheckinDone() {
 
       <Text style={[type.rankName, styles.title]}>{title}</Text>
       <Rule />
+      {r.bonus ? (
+        // 연말 2+1 이벤트: 연속 짝수째 날 (DB가 판정)
+        <View style={styles.bonus}>
+          <BonusStar size={16} label="2+1" />
+          <Text style={[type.sentence, { color: color.black, flex: 1 }]}>이틀 연속. 올해 누적 하나 더 줬다.</Text>
+        </View>
+      ) : null}
       <Text style={[type.sentence, styles.sentence]}>
         {displayName(profile) ? `${displayName(profile)}. ` : ''}
         {sentence}
@@ -132,5 +142,6 @@ const styles = StyleSheet.create({
   card: { width: '100%', aspectRatio: 9 / 16 },
   title: { fontSize: 44, lineHeight: 50, color: color.black, paddingTop: space(4), paddingBottom: space(2) },
   sentence: { color: color.black, paddingTop: space(3) },
+  bonus: { flexDirection: 'row', alignItems: 'center', gap: space(2), paddingTop: space(3) },
   actions: { marginTop: 'auto', gap: space(3), paddingVertical: space(5) },
 });

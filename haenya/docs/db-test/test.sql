@@ -309,3 +309,18 @@ select pg_temp.try(format('select remove_checkin_photo(%L)', :'pcid')) as "남�
 -- 초대 코드 없이 되찾기: 그룹 목록 + 그룹의 멤버 (코드는 안 나온다, claimable 항상 false)
 select name, member_count from restore_groups() order by name;
 select display_name, can_pin, claimable from restore_candidates_by_group((select id from groups order by created_at limit 1)) order by 1;
+
+\echo '== 23. 연말 2+1 이벤트 (12-01~12-31, 연속 짝수째 날 +1, 올해 누적에만)'
+reset role;
+delete from checkins where group_id = :'dgid' and user_id = md5('dev1')::uuid;
+insert into checkins (group_id, user_id, check_date, photo_path, date_verified, counted)
+select :'dgid', md5('dev1')::uuid, d::date, :'dgid' || '/' || md5('dev1')::uuid || '/' || d::date || '.jpg', true, true
+from unnest(array['2026-11-29','2026-11-30','2026-12-02','2026-12-03','2026-12-04','2026-12-05','2026-12-07','2026-12-08','2027-01-01']) d;
+-- 11월 기록은 안 본다, 12-02부터 연속: 12-03·12-05 보너스, 하루 쉬고 12-07부터 다시: 12-08 보너스. 1월은 끝
+select string_agg(check_date::text, ' ' order by check_date) as "보너스 날(12-03 12-05 12-08 기대)" from event_bonus(:'dgid');
+set role authenticated; select set_config('request.jwt.claim.sub', md5('dev1'), false);
+select (my_tab(:'dgid') ->> 'bonus') as "my_tab 보너스(3)",
+       (select count(*) from jsonb_array_elements(my_tab(:'dgid') -> 'photos') p where (p ->> 'bonus')::boolean) as "황금별 사진(3)";
+reset role;
+delete from checkins where group_id = :'dgid' and user_id = md5('dev1')::uuid and check_date = '2026-12-04';
+select string_agg(check_date::text, ' ' order by check_date) as "12-04 지우면(12-03 12-08)" from event_bonus(:'dgid');

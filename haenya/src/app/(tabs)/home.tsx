@@ -11,6 +11,8 @@ import { RankRow } from '../../components/RankRow';
 import { Rule } from '../../components/Rule';
 import { Screen } from '../../components/Screen';
 import { TopBar } from '../../components/TopBar';
+import { BonusStar } from '../../components/BonusStar';
+import { eventOn } from '../../lib/event';
 import { checkDate, countWord, isoWeek, weekdayLabel } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
 import { makeNudgeCard, makeWeeklyCard } from '../../lib/cards';
@@ -256,7 +258,17 @@ export default function Home() {
           {summary.group_target != null ? <Button variant="poke" label="주간 결산 카드" arrow onPress={weeklyCard} busy={cardBusy} /> : null}
         </View>
       ) : null}
-      <TopBar left={group?.name ?? ''} right={`${today.slice(0, 4)} 시즌 · W${String(isoWeek(today)).padStart(2, '0')}`} />
+      {eventOn(today) ? (
+        // 연말 2+1 이벤트 기간: 오른쪽 위를 이벤트 입구로 (높이는 그대로)
+        <View style={styles.topRow}>
+          <Text style={[type.caption, { color: color.black }]} numberOfLines={1}>{`${group?.name ?? ''} · W${String(isoWeek(today)).padStart(2, '0')}`}</Text>
+          <Pressable accessibilityRole="link" hitSlop={12} onPress={() => router.push('/event')} style={styles.eventLink}>
+            <BonusStar size={12} label="연말 2+1 →" />
+          </Pressable>
+        </View>
+      ) : (
+        <TopBar left={group?.name ?? ''} right={`${today.slice(0, 4)} 시즌 · W${String(isoWeek(today)).padStart(2, '0')}`} />
+      )}
       <Text style={[type.headline, styles.headline]} adjustsFontSizeToFit numberOfLines={1}>
         {doneToday ? '했다.' : '했냐?'}
       </Text>
@@ -370,6 +382,8 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
+  topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: space(4), paddingBottom: space(2) },
+  eventLink: { flexShrink: 0 },
   wrap: { flex: 1 },
   // 웹은 주소창·아래 막대만큼 화면이 짧다(아이폰 Safari 약 690px) → 홈은 제목·숫자를 조금 줄여 한 화면에 맞춘다
   // paddingTop: 줄 높이(0.85)가 글자보다 낮아 윗부분이 잘린다(한 줄 제한 = 넘침 숨김) → 위에 여유를 둔다

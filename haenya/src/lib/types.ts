@@ -61,6 +61,8 @@ export type CheckinRow = {
   date_verified: boolean;
   counted: boolean;
   created_at: string;
+  /** 연말 2+1 이벤트 보너스(+1)를 받은 인증 → 황금별 */
+  bonus?: boolean;
 };
 
 export type ReactionKey = 'fire' | 'muscle' | 'clap' | 'laugh';
