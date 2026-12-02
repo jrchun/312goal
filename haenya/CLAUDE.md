@@ -316,6 +316,7 @@
 npm run web          # 개발 서버 (브라우저)
 npm run build:web    # 정적 export → dist/
 npm run build:ait    # 토스 미니앱 번들 → haenya.ait
+AIT_API_KEY=proxy-injected npm run deploy:ait -- -m "메모"  # 콘솔에 올리기(테스트용 QR 생김)
 bash scripts/test-toss-login.sh  # /api/toss-login 점검
 npm run typecheck    # 타입 검사
 npx serve dist       # export 결과 확인

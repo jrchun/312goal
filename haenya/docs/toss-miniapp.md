@@ -83,7 +83,9 @@
 - 공유: 토스판은 카카오 SDK 대신 휴대폰 공유 창 + 토스 링크로 바꿨다(`src/toss/lib/kakao.ts`, `share.ts`). 토스 웹뷰에서 그림 파일 공유(navigator.share files)가 되는지 실기기 확인 필요(안 되면 문장+링크만 감). 공유 창에서 실제로 보냈는지는 알 수 없어 찌르기는 보낸 것으로 친다.
 - 사진: 토스 웹뷰에서 `<input type=file>` 카메라·앨범이 되는지, 앨범 EXIF 날짜가 오는지 테스트앱에서 확인.
 - (끝) 설정: 토스 계정은 로그아웃·숫자 바꾸기 숨김, 그룹장 멤버 목록에 "토스 계정". 남음: 약관·개인정보처리방침에 토스 식별키 추가.
-- 콘솔에 번들 올리기(`haenya.ait`) → QR로 실기기 테스트 → 검수.
+- 번들 올리기: `npm run build:ait` → `AIT_API_KEY=proxy-injected npm run deploy:ait -- -m "메모"`. 콘솔 배포 키는 Claude 작업 환경에 저장돼 프록시가 붙인다(apps-in-toss.toss.im). Node 기본 fetch가 프록시를 쓰게 `NODE_USE_ENV_PROXY=1`(스크립트에 들어 있음). 사용자 컴퓨터에서는 `npx ait token add`로 키를 넣고 `npm run deploy:ait`.
+  - (12-02) 첫 테스트 번들 올림: deploymentId 01a2378b-0796-7ddb-a250-4218450140fe. 남은 것: 콘솔 QR로 실기기 테스트 → 검수.
+  - 주의: 출시 승인 전에는 `intoss://` 공유 링크가 안 열릴 수 있다(개발자 커뮤니티 사례). 테스트는 콘솔 QR(`intoss-private://`)로.
 
 ### 1차 — 토스판 출시 (1월 중순 목표)
 1. 토스용 빌드: 지금 코드에 앱인토스 웹 SDK를 붙이고 `npm run build:ait`(가칭) 하나 더. 웹 빌드는 그대로.
