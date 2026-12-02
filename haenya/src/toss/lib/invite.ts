@@ -22,12 +22,12 @@ export function inviteLabel(code: string): string {
 
 /** 토스 앱에서 열리는 초대 링크 (https, 카톡으로 보내도 토스 앱이 열린다) */
 export function tossInviteLink(code: string): Promise<string> {
-  return tossShareLink({ join: code }, `${API_ORIGIN}/og.png`);
+  return tossShareLink({ join: code }, `${API_ORIGIN}/og-toss.png`);
 }
 
 export async function copyOrShareInvite(code: string): Promise<'copied' | 'shared' | 'failed'> {
   try {
-    await tossShareText(`너도 했냐? ${await tossInviteLink(code)}`);
+    await tossShareText(`우리 그룹에서 같이 운동 인증해요. ${await tossInviteLink(code)}`);
     return 'shared';
   } catch {
     return 'failed';

@@ -12,6 +12,7 @@ import { supabase } from '../lib/supabase';
 import type { Group } from '../lib/types';
 import { useScreenFocused } from '../lib/useScreenFocused';
 import { color, space, type } from '../theme';
+import { CREATE as T } from '../copy/start';
 
 /** 그룹 만들기: 이름 · 주간 목표(기본 3) · 연간 목표(기본 150) → 초대 링크 */
 export default function CreateGroup() {
@@ -46,17 +47,17 @@ export default function CreateGroup() {
 
   return (
     <Screen>
-      <Text style={styles.title}>그룹{'\n'}만들기.</Text>
+      <Text style={styles.title}>{T.title}</Text>
       <Rule />
       <View style={styles.form}>
-        <Field label="그룹 이름" value={name} onChangeText={setName} maxLength={20} placeholder="운동 4인방" />
-        <Stepper label="주간 목표" value={weekly} onChange={setWeekly} min={1} max={7} unit="회" />
-        <Stepper label="올해 목표" value={season} onChange={setSeason} min={10} max={366} step={10} unit="회" />
-        <Text style={type.caption}>올해 목표는 멤버마다 나중에 바꿀 수 있다.</Text>
+        <Field label={T.name} value={name} onChangeText={setName} maxLength={20} placeholder={T.nameHint} />
+        <Stepper label={T.weekly} value={weekly} onChange={setWeekly} min={1} max={7} unit={T.unit} />
+        <Stepper label={T.season} value={season} onChange={setSeason} min={10} max={366} step={10} unit={T.unit} />
+        <Text style={type.caption}>{T.seasonNote}</Text>
       </View>
       <View style={styles.actions}>
         <Notice tone="error">{error}</Notice>
-        <Button label="그룹 만들기" onPress={submit} disabled={!name.trim()} busy={busy} />
+        <Button label={T.submit} onPress={submit} disabled={!name.trim()} busy={busy} />
       </View>
     </Screen>
   );
@@ -66,23 +67,23 @@ function Created({ group }: { group: Group }) {
   const [msg, setMsg] = useState('');
   const share = async () => {
     const r = await copyOrShareInvite(group.invite_code);
-    setMsg(r === 'copied' ? '복사했다. 단톡방에 붙여넣어.' : r === 'failed' ? '복사가 안 됐다. 주소를 길게 눌러 복사해.' : '');
+    setMsg(r === 'copied' ? T.copied : r === 'failed' ? T.copyFailed : '');
   };
   return (
     <Screen>
-      <Text style={styles.title}>만들었다.</Text>
+      <Text style={styles.title}>{T.done}</Text>
       <Rule />
       <Text style={[type.sentence, styles.sentence]}>
-        {group.name}. 이제 친구들 끌어들일 차례.
+        {T.doneLine(group.name)}
       </Text>
       <View style={styles.form}>
-        <Label>초대 링크</Label>
+        <Label>{T.invite}</Label>
         <Text selectable style={styles.link}>{inviteLabel(group.invite_code)}</Text>
       </View>
       <View style={styles.actions}>
         <Notice>{msg}</Notice>
-        <Button label="초대 링크 복사" onPress={share} />
-        <Button variant="secondary" label="다음" onPress={() => router.replace('/onboarding')} />
+        <Button label={T.copy} onPress={share} />
+        <Button variant="secondary" label={T.next} onPress={() => router.replace('/onboarding')} />
       </View>
     </Screen>
   );

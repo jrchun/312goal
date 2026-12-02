@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BonusStar } from './BonusStar';
 import { LazyImage } from './LazyImage';
 import { color, font, space } from '../theme';
+import { T } from '../copy/components';
 
 export type GridItem = { id: string; url?: string; thumb?: string; label?: string; isMe?: boolean; unverified?: boolean; bonus?: boolean };
 
@@ -24,7 +25,7 @@ export function PhotoGrid({ items, cols, onPress }: { items: GridItem[]; cols: n
           ) : null}
           {it.bonus ? <View style={styles.bonus}><BonusStar size={13} /></View> : null}
           {it.unverified ? (
-            <View style={styles.unverified}><Text style={styles.unverifiedText}>날짜?</Text></View>
+            <View style={styles.unverified}><Text style={styles.unverifiedText}>{T.unverifiedShort}</Text></View>
           ) : null}
         </Pressable>
       ))}

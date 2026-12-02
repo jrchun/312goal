@@ -1,6 +1,6 @@
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../components/Button';
 import { Rule } from '../components/Rule';
 import { Screen } from '../components/Screen';
@@ -10,6 +10,7 @@ import { siteUrl } from '../lib/invite';
 import { displayName, nextRoute, profileComplete, useSession } from '../lib/session';
 import { useScreenFocused } from '../lib/useScreenFocused';
 import { color, space, type } from '../theme';
+import { ONBOARD as T } from '../copy/start';
 
 /**
  * 온보딩 — 합류 직후 0번째 인증: 샘플 사진으로 스티커 카드까지 체험. DB에 기록하지 않는다.
@@ -25,13 +26,14 @@ export default function Onboarding() {
     let alive = true;
     const today = checkDate();
     makeStoryCard({
-      photoUrl: `${siteUrl()}/sample-checkin.jpg`,
+      // 웹은 같은 주소의 파일(토스판은 다른 주소에서 받으면 그림이 막혀 카드가 까맣게 나온다)
+      photoUrl: `${Platform.OS === 'web' ? '' : siteUrl()}/sample-checkin.jpg`,
       groupName: g.name,
       weekLabel: `W${String(isoWeek(today)).padStart(2, '0')}`,
       nickname: displayName(s.profile),
       weekCount: 0,
       weeklyGoal: g.weekly_goal ?? s.membership?.season_goal ?? g.season_goal,
-      memo: '0번째 · 연습',
+      memo: T.memo,
       timeLabel: stickerTime(new Date()),
     })
       .then((b) => alive && setCard(URL.createObjectURL(b)))
@@ -46,15 +48,15 @@ export default function Onboarding() {
 
   return (
     <Screen>
-      <Text style={styles.title}>0번째{'\n'}인증.</Text>
+      <Text style={styles.title}>{T.title}</Text>
       <Rule />
-      <Text style={[type.sentence, styles.sentence]}>샘플 사진으로 해본 거다. 기록엔 안 남는다. 진짜는 운동하고 찍으면 이렇게 나온다.</Text>
+      <Text style={[type.sentence, styles.sentence]}>{T.line}</Text>
       <View style={styles.cardBox}>
         {card ? <Image source={{ uri: card }} style={styles.card} resizeMode="cover" /> : <View style={styles.card} />}
       </View>
       <View style={styles.actions}>
-        <Button label="시작하기" onPress={() => router.replace('/home')} />
-        <Button variant="secondary" label="샘플 말고 지금 진짜로 찍기" onPress={() => router.replace('/checkin')} />
+        <Button label={T.start} onPress={() => router.replace('/home')} />
+        <Button variant="secondary" label={T.real} onPress={() => router.replace('/checkin')} />
       </View>
     </Screen>
   );

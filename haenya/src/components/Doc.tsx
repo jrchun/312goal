@@ -6,6 +6,7 @@ import { Button } from './Button';
 import { Label } from './Form';
 import { Rule } from './Rule';
 import { Screen } from './Screen';
+import { T } from '../copy/components';
 
 /** 약관·방침처럼 글이 긴 화면: 큰 제목 + 6px 선 + 섹션(라벨 + 문장) */
 export function Doc({ title, updated, children }: { title: string; updated: string; children: ReactNode }) {
@@ -16,7 +17,7 @@ export function Doc({ title, updated, children }: { title: string; updated: stri
       <Text style={[type.caption, styles.updated]}>{updated}</Text>
       <View style={styles.body}>{children}</View>
       <View style={styles.actions}>
-        <Button variant="secondary" label="돌아가기" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+        <Button variant="secondary" label={T.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       </View>
     </Screen>
   );

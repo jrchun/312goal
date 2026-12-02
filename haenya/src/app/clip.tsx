@@ -11,6 +11,7 @@ import { displayName, nextRoute, profileComplete, useSession } from '../lib/sess
 import { loadMyTab, MyTab, myKey } from '../lib/tabData';
 import { useScreenFocused } from '../lib/useScreenFocused';
 import { color, layout, space, type } from '../theme';
+import { T } from '../copy/clip';
 
 /** 내 영상 — 올해 인증샷을 한 번에. 보면서 녹화되고, 다 보면 저장 (사용자 요청 2026-11-24) */
 export default function Clip() {
@@ -66,9 +67,9 @@ export default function Clip() {
     const ext = blob.type.includes('mp4') ? 'mp4' : 'webm';
     const r = await saveClip(blob, `haenya-${input.year}.${ext}`).catch(() => 'cancelled' as const);
     setSaving(false);
-    if (r === 'kakao') setNotice('카톡 안에서는 영상 저장이 안 된다. 오른쪽 아래 ⋯ → 다른 브라우저로 열기(사파리)에서 해줘.');
-    else if (r === 'downloaded') setNotice('저장했다.');
-    else if (r === 'shared') setNotice('보냈다. 인스타 스토리에 올려.');
+    if (r === 'kakao') setNotice(T.kakao);
+    else if (r === 'downloaded') setNotice(T.downloaded);
+    else if (r === 'shared') setNotice(T.shared);
   };
 
   const empty = data && input && !input.photos.length;
@@ -77,17 +78,17 @@ export default function Clip() {
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
       <View style={styles.column}>
         <View style={styles.top}>
-          <Text style={[type.label, { color: color.black }]}>내 영상 · {input?.year ?? ''}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="닫기" hitSlop={12} onPress={close} style={styles.x}>
+          <Text style={[type.label, { color: color.black }]}>{T.head(input?.year ?? '')}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={T.close} hitSlop={12} onPress={close} style={styles.x}>
             <Text style={[type.sentence, { color: color.black }]}>✕</Text>
           </Pressable>
         </View>
 
         {empty ? (
           <View style={styles.empty}>
-            <Text style={[type.progress, { color: color.black }]}>0장.</Text>
-            <Text style={[type.sentence, { color: color.black }]}>올해 사진이 아직 없다. 인증부터.</Text>
-            <Button label="인증샷 올리기" onPress={() => router.replace('/checkin')} />
+            <Text style={[type.progress, { color: color.black }]}>{T.zero}</Text>
+            <Text style={[type.sentence, { color: color.black }]}>{T.noPhotos}</Text>
+            <Button label={T.upload} onPress={() => router.replace('/checkin')} />
           </View>
         ) : (
           <>
@@ -96,23 +97,23 @@ export default function Clip() {
             </View>
             <View style={styles.bottom}>
               {Platform.OS !== 'web' ? (
-                <Text style={[type.sentence, { color: color.black }]}>영상은 지금 웹에서만 된다.</Text>
+                <Text style={[type.sentence, { color: color.black }]}>{T.webOnly}</Text>
               ) : state === 'loading' ? (
                 <Text style={[type.sentence, { color: color.black }]}>
-                  사진 모으는 중. {progress[0]}/{progress[1] || input?.photos.length || 0}
+                  {T.loading(progress[0], progress[1] || input?.photos.length || 0)}
                 </Text>
               ) : state === 'playing' ? (
                 <Text style={[type.sentence, { color: color.black }]}>
-                  {input ? `${input.photos.length}장. 끝까지 보면 저장할 수 있다.` : ''}
+                  {input ? T.playing(input.photos.length) : ''}
                 </Text>
               ) : (
                 <>
                   {blob !== null ? (
-                    <Button label="영상 저장" onPress={save} busy={saving || blob === undefined} />
+                    <Button label={T.save} onPress={save} busy={saving || blob === undefined} />
                   ) : (
-                    <Text style={[type.sentence, { color: color.black }]}>이 브라우저는 영상 저장이 안 된다. 보기만.</Text>
+                    <Text style={[type.sentence, { color: color.black }]}>{T.cantSave}</Text>
                   )}
-                  <Button label="다시 보기" variant="secondary" arrow={false} onPress={() => handle.current?.replay()} />
+                  <Button label={T.replay} variant="secondary" arrow={false} onPress={() => handle.current?.replay()} />
                 </>
               )}
               {notice ? <Notice>{notice}</Notice> : null}

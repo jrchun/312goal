@@ -48,11 +48,25 @@
   | `src/toss/lib/useScheme.ts` | `src/lib/useScheme.ts` | 항상 밝게 |
   | `src/toss/components/Landing.tsx` | `src/components/Landing.tsx` | 첫 화면: 토스 링크 입구(?join=, ?go=event), [시작하기] |
 
+  | `src/toss/copy/*.ts` | `src/copy/*.ts` | **화면 문구 전부**: 해요체 + 서비스 이름 "했나요?" (아래 "토스판 말투") |
+  | `src/toss/components/docs/terms.tsx`·`privacy.tsx` | `src/components/docs/…` | 약관·개인정보처리방침(토스 식별값, 토스에 맡기는 일, 해요체) |
+
   토스판에만 있는 것: `src/toss/sdk.ts`(토스 SDK를 부르는 유일한 곳), `auth.ts`(토스 로그인), `config.ts`(appName·서버 주소),
   `_check.ts`(토스판 파일이 원래 파일과 내보내는 모양이 같은지 타입 검사 — 새 토스판 파일을 만들면 한 줄 추가).
 - **화면 주소 파일(`src/app/`)과 `+html`은 갈아 끼울 수 없다.** 화면 전체가 다르면 내용을 `src/components/`의 부품으로 빼고 부품을 갈아 끼운다(첫 화면처럼).
   작은 차이만 `IS_TOSS`(`src/lib/target.ts`)로 가른다. 지금 쓰는 곳: `src/app/+html.tsx`(확대 막기·라이트·홈 화면 태그), `src/app/join/[code].tsx`(웹 계정 동그라미 숨김), `src/app/login.tsx`(문구). 확인: `grep -rn IS_TOSS src --exclude-dir=toss`
 - **계정 종류에 따른 차이**(웹 화면에도 토스 사람이 보이니까 떼어 내도 남는 것)는 공통 코드에 둔다: `isTossAccount`(숫자 4자리 없음, 로그아웃 없음, 설정의 "토스 계정"), `restore_candidates`의 `toss` 칸.
+
+### 토스판 말투와 이름 (사용자 결정 2026-12-02)
+
+- 토스 화면 글 가이드는 "앱 안의 모든 글은 해요체"라서, **토스판은 해요체 + 서비스 이름 "했나요?"**(웹판은 반말 + "했냐?" 그대로).
+- 화면 문구는 화면 코드에 직접 쓰지 않고 **`src/copy/<화면>.ts`(웹판)**에서 가져다 쓴다. 토스판은 같은 이름의 **`src/toss/copy/<화면>.ts`**로 갈아 끼운다.
+  파일: `errors`(오류 코드), `common`(속도 문장), `feed`(그룹 소식 한 줄), `cards`(공유 카드·내 영상 그림 속 글자), `components`(부품·워드마크 `BRAND`·하단 메뉴),
+  `checkin`, `checkin-done`, `home`, `group`, `my`, `start`(시작하기·그룹 만들기·합류·0번째 인증), `join`, `clip`, `event`, `settings`.
+- **새 문구를 넣을 때는 두 파일에 다 넣는다.** 빠지면 `_check.ts` 타입 검사(`npm run typecheck`)가 오류를 낸다. 웹 전용 화면(`/restore`, `/auth/kakao`, `/debug/photo`, `MemberCircles`, `KakaoSendSheet`, 웹 첫 화면)은 토스에서 안 열려서 문구를 빼지 않았다.
+- 토스판 말투 규칙: 해요체, 느낌표 없음, 사람은 "OO 님"(재촉 카드 "민지 님, 오늘 운동했나요?", 다 같이 = "다들"), 무소식 = "소식 없음", 비속어·유행어 없음.
+- 토스판 링크 미리보기 그림: `public/og-toss.png`("오늘 했나요?"). `+html`의 og 문구도 토스판은 "했나요".
+- 앱인토스 콘솔의 앱 이름(한국어)도 "했나요"로 바꾼다(★ 사용자). appName `haenya`(주소용 영문 ID)는 그대로.
 
 **나중에 별도 앱으로 떼어 낼 때**
 1. `haenya/`를 새 폴더(예: `haenya-toss/`)로 복사.
@@ -82,7 +96,8 @@
 - (끝, 12-02) 인증서를 Cloudflare에 올림(사용자) → `wrangler.jsonc`에 `TOSS_MTLS` 바인딩(ID 3d3333a2-…). **실서버 확인:** 가짜 코드로 `/api/toss-login` → 401 `TOSS_AUTH_FAILED`(토스 서버가 봉투로 거절 = 인증서 통과). 인증서가 안 통하면 502 `TOSS_UNREACHABLE`. 인증서 만료일은 콘솔 목록에서 보고 만료 전에 새로 받아 바꾼다. 참고용 예전 안내: 인증서를 Worker에 올리기 `npx wrangler mtls-certificate upload --cert … --key … --name haenya-toss` → 나온 ID를 `wrangler.jsonc`의 `"mtls_certificates": [{ "binding": "TOSS_MTLS", "certificate_id": "…" }]`에 넣고 배포. 키 파일은 저장소에 올리지 않는다.
 - 공유: 토스판은 카카오 SDK 대신 휴대폰 공유 창 + 토스 링크로 바꿨다(`src/toss/lib/kakao.ts`, `share.ts`). 토스 웹뷰에서 그림 파일 공유(navigator.share files)가 되는지 실기기 확인 필요(안 되면 문장+링크만 감). 공유 창에서 실제로 보냈는지는 알 수 없어 찌르기는 보낸 것으로 친다.
 - 사진: 토스 웹뷰에서 `<input type=file>` 카메라·앨범이 되는지, 앨범 EXIF 날짜가 오는지 테스트앱에서 확인.
-- (끝) 설정: 토스 계정은 로그아웃·숫자 바꾸기 숨김, 그룹장 멤버 목록에 "토스 계정". 남음: 약관·개인정보처리방침에 토스 식별키 추가.
+- (끝) 설정: 토스 계정은 로그아웃·숫자 바꾸기 숨김, 그룹장 멤버 목록에 "토스 계정".
+- (끝, 12-02) 토스판 문구 전부 해요체 + "했나요?", 토스판 약관·개인정보처리방침(토스 식별값·비바리퍼블리카 위탁).
 - 번들 올리기: `npm run build:ait` → `AIT_API_KEY=proxy-injected npm run deploy:ait -- -m "메모"`. 콘솔 배포 키는 Claude 작업 환경에 저장돼 프록시가 붙인다(apps-in-toss.toss.im). Node 기본 fetch가 프록시를 쓰게 `NODE_USE_ENV_PROXY=1`(스크립트에 들어 있음). 사용자 컴퓨터에서는 `npx ait token add`로 키를 넣고 `npm run deploy:ait`.
   - (12-02) 첫 테스트 번들 올림: deploymentId 01a2378b-0796-7ddb-a250-4218450140fe. 남은 것: 콘솔 QR로 실기기 테스트 → 검수.
   - 주의: 출시 승인 전에는 `intoss://` 공유 링크가 안 열릴 수 있다(개발자 커뮤니티 사례). 테스트는 콘솔 QR(`intoss-private://`)로.

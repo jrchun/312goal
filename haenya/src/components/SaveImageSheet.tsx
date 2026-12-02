@@ -1,6 +1,7 @@
 import { Image, Modal, StyleSheet, Text, View } from 'react-native';
 import { color, space, type } from '../theme';
 import { Button } from './Button';
+import { T } from '../copy/components';
 
 /** 공유 시트를 못 쓰는 브라우저(카톡 인앱 등)에서: 카드 이미지를 크게 띄우고 길게 눌러 저장하게 안내 */
 export function SaveImageSheet({ uri, onClose }: { uri: string | null; onClose: () => void }) {
@@ -9,8 +10,8 @@ export function SaveImageSheet({ uri, onClose }: { uri: string | null; onClose: 
       <View style={styles.backdrop}>
         <View style={styles.box}>
           {uri ? <Image source={{ uri }} style={styles.img} resizeMode="contain" /> : null}
-          <Text style={[type.sentence, styles.text]}>이미지를 길게 눌러서 사진에 저장해.{'\n'}그다음 인스타 스토리에 올리면 된다.</Text>
-          <Button variant="secondary" label="닫기" arrow={false} onPress={onClose} />
+          <Text style={[type.sentence, styles.text]}>{T.saveImage}</Text>
+          <Button variant="secondary" label={T.close} arrow={false} onPress={onClose} />
         </View>
       </View>
     </Modal>

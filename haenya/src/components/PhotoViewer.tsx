@@ -8,6 +8,7 @@ import { BonusStar } from './BonusStar';
 import { LazyImage } from './LazyImage';
 import { useScheme } from '../lib/useScheme';
 import { color, font, layout, space, type } from '../theme';
+import { T } from '../copy/components';
 
 export type ViewerPhoto = {
   id: string;
@@ -133,7 +134,7 @@ export function PhotoViewer({
       await onDelete(photo, keepCount);
       setConfirm(false);
     } catch {
-      setError('안 지워졌다. 다시 해봐.');
+      setError(T.photoDeleteFailed);
     }
     setBusy(false);
   };
@@ -146,10 +147,10 @@ export function PhotoViewer({
           <View style={styles.titleBox}>
             <Text style={[styles.title, { color: fg }]} numberOfLines={1}>{photo?.title}</Text>
             {photo?.subtitle ? <Text style={[type.caption, { color: fg }]} numberOfLines={1}>{photo.subtitle}</Text> : null}
-            {photo?.bonus ? <View style={styles.bonus}><BonusStar size={12} label="2+1 보너스" /></View> : null}
+            {photo?.bonus ? <View style={styles.bonus}><BonusStar size={12} label={T.bonus} /></View> : null}
           </View>
           <View style={[styles.side, styles.sideRight]}>
-            <Pressable accessibilityRole="button" accessibilityLabel="닫기" onPress={close} style={styles.close} hitSlop={8}>
+            <Pressable accessibilityRole="button" accessibilityLabel={T.close} onPress={close} style={styles.close} hitSlop={8}>
               <Text style={[styles.closeText, { color: fg }]}>✕</Text>
             </Pressable>
           </View>
@@ -186,16 +187,16 @@ export function PhotoViewer({
               {confirm && photo.askCount && !busy ? (
                 // 횟수가 걸린 사진: 횟수도 뺄지 묻는다 (사용자 결정 2026-11-11)
                 <>
-                  <Text style={[type.caption, { color: fg }]}>횟수도 뺄까?</Text>
+                  <Text style={[type.caption, { color: fg }]}>{T.askCount}</Text>
                   <View style={styles.choiceRow}>
                     <Pressable accessibilityRole="button" onPress={() => remove(false)} style={styles.deleteTouch}>
-                      <Text style={[type.caption, styles.underline, { color: fg }]}>횟수도 뺀다</Text>
+                      <Text style={[type.caption, styles.underline, { color: fg }]}>{T.removeCount}</Text>
                     </Pressable>
                     <Pressable accessibilityRole="button" onPress={() => remove(true)} style={styles.deleteTouch}>
-                      <Text style={[type.caption, styles.underline, { color: fg }]}>사진만 지운다</Text>
+                      <Text style={[type.caption, styles.underline, { color: fg }]}>{T.removePhotoOnly}</Text>
                     </Pressable>
                     <Pressable accessibilityRole="button" onPress={() => setConfirm(false)} style={styles.deleteTouch}>
-                      <Text style={[type.caption, { color: fg }]}>그만</Text>
+                      <Text style={[type.caption, { color: fg }]}>{T.stop}</Text>
                     </Pressable>
                   </View>
                 </>
@@ -207,7 +208,7 @@ export function PhotoViewer({
                   style={styles.deleteTouch}
                 >
                   <Text style={[type.caption, styles.underline, { color: fg }]}>
-                    {busy ? '지우는 중.' : confirm ? '한 번 더 누르면 지운다' : '이 인증 지우기'}
+                    {busy ? T.deleting : confirm ? T.deleteConfirm : T.deleteThis}
                   </Text>
                 </Pressable>
               )}

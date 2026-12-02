@@ -2,6 +2,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import type { BoardRow } from '../lib/types';
 import { color, font, layout, line, space, type } from '../theme';
 import { Button } from './Button';
+import { T } from '../copy/components';
 
 /**
  * 누구 찌를까? — 오늘 아직 인증 안 한 멤버 중에서 직접 고른다 (사용자 결정 2026-11-10: 무소식 기준 대신 직접 선택).
@@ -23,17 +24,17 @@ export function PokePicker({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose}>
         <Pressable style={styles.sheet} onPress={() => undefined}>
-          <Text style={styles.title}>누구 찌를까?</Text>
+          <Text style={styles.title}>{T.pokeTitle}</Text>
           <View style={styles.rule} />
-          <Text style={[type.caption, styles.caption]}>오늘 아직 안 한 사람. 한 사람에게 하루 한 번.</Text>
+          <Text style={[type.caption, styles.caption]}>{T.pokeCaption}</Text>
           <ScrollView style={styles.list}>
             {members.length > 1 ? (
               <View style={styles.row}>
                 <View style={styles.left}>
-                  <Text style={{ ...font.display, fontSize: 26, color: color.black }}>얘들아</Text>
-                  <Text style={type.caption}>{members.length}명 한 번에 · 단톡방용</Text>
+                  <Text style={{ ...font.display, fontSize: 26, color: color.black }}>{T.pokeAllName}</Text>
+                  <Text style={type.caption}>{T.pokeAllCaption(members.length)}</Text>
                 </View>
-                <Button variant="poke" label={pokedAll ? '찔렀다' : '다 찌르기'} disabled={pokedAll} onPress={onPokeAll} />
+                <Button variant="poke" label={pokedAll ? T.poked : T.pokeAll} disabled={pokedAll} onPress={onPokeAll} />
               </View>
             ) : null}
             {members.map((r) => (
@@ -41,15 +42,15 @@ export function PokePicker({
                 <View style={styles.left}>
                   <Text style={{ ...font.display, fontSize: 26, color: color.black }}>{r.nickname}</Text>
                   <Text style={type.caption}>
-                    {r.weekly_goal == null ? `이번 주 ${r.week_count}회 · 올해 ${r.season_count}/${r.season_goal}` : `이번 주 ${r.week_count}/${r.weekly_goal}`}
-                    {r.days_silent >= 2 ? ` · ${r.days_silent}일째 무소식` : ''}
+                    {r.weekly_goal == null ? T.pokeAnnual(r.week_count, r.season_count, r.season_goal) : T.pokeWeekly(r.week_count, r.weekly_goal)}
+                    {r.days_silent >= 2 ? T.silentTail(r.days_silent) : ''}
                   </Text>
                 </View>
-                <Button variant="poke" label={poked[r.user_id] ? '찔렀다' : '찌르기'} disabled={poked[r.user_id]} onPress={() => onPoke(r)} />
+                <Button variant="poke" label={poked[r.user_id] ? T.poked : T.poke} disabled={poked[r.user_id]} onPress={() => onPoke(r)} />
               </View>
             ))}
           </ScrollView>
-          <Button variant="secondary" label="닫기" arrow={false} onPress={onClose} />
+          <Button variant="secondary" label={T.close} arrow={false} onPress={onClose} />
         </Pressable>
       </Pressable>
     </Modal>

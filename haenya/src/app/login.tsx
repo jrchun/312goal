@@ -12,6 +12,7 @@ import { supabase } from '../lib/supabase';
 import { IS_TOSS } from '../lib/target';
 import { useScreenFocused } from '../lib/useScreenFocused';
 import { color, space, type } from '../theme';
+import { LOGIN as T } from '../copy/start';
 
 /**
  * 시작하기 (기본 로그인) — 성·이름·숫자 4자리·약관을 한 화면에서.
@@ -75,32 +76,32 @@ export default function Start() {
       const state = await s.refresh();
       router.replace(nextRoute(state, next) as never);
     } catch (e) {
-      setError(e instanceof Error && e.message === 'SAVE_FAILED' ? '저장이 안 됐다. 다시 해봐.' : errorMessage(e));
+      setError(e instanceof Error && e.message === 'SAVE_FAILED' ? T.saveFailed : errorMessage(e));
       setBusy(false);
     }
   };
 
   return (
     <Screen>
-      <Text style={styles.title}>{tempPin ? '새 숫자.' : loggedIn ? '거의 다 됐다.' : '시작하자.'}</Text>
+      <Text style={styles.title}>{tempPin ? T.titleTemp : loggedIn ? T.titleAlmost : T.title}</Text>
       <Rule />
       <Text style={[type.sentence, styles.sentence]}>
         {tempPin
-          ? '임시 숫자로 들어왔다. 내 숫자 4자리를 새로 정하자.'
+          ? T.introTemp
           : toss
-            ? '이름만 정하면 끝. 친구들이 이 이름으로 너를 찾는다.'
-            : '이름이랑 숫자 4자리면 끝. 숫자는 다른 폰이나 홈 화면 아이콘에서 내 기록 찾을 때 쓴다.'}
+            ? T.introToss
+            : T.intro}
       </Text>
       <View style={styles.form}>
         <View style={styles.nameRow}>
           <View style={styles.family}>
-            <Field label="성" value={family} onChangeText={setFamily} maxLength={5} placeholder="천" />
+            <Field label={T.family} value={family} onChangeText={setFamily} maxLength={5} placeholder={T.familyHint} />
           </View>
           <View style={styles.given}>
-            <Field label="이름" value={given} onChangeText={setGiven} maxLength={10} placeholder="성우" />
+            <Field label={T.given} value={given} onChangeText={setGiven} maxLength={10} placeholder={T.givenHint} />
           </View>
         </View>
-        {needPin ? <PinField label={tempPin ? '새 숫자 4자리' : '숫자 4자리 (잊지 말 것)'} value={pin} onChange={setPin} onSubmit={submit} /> : null}
+        {needPin ? <PinField label={tempPin ? T.pinNew : T.pin} value={pin} onChange={setPin} onSubmit={submit} /> : null}
         {!agreedBefore ? (
           <View>
             <Check
@@ -112,30 +113,30 @@ export default function Start() {
                 setAge(v);
               }}
             >
-              모두 동의
+              {T.agreeAll}
             </Check>
             <Rule weight="row" />
             <Check checked={terms} onToggle={() => setTerms(!terms)}
-              right={<Button variant="text" label="보기" onPress={() => router.push('/terms')} />}>
-              이용약관 (필수)
+              right={<Button variant="text" label={T.view} onPress={() => router.push('/terms')} />}>
+              {T.terms}
             </Check>
             <Check checked={privacy} onToggle={() => setPrivacy(!privacy)}
-              right={<Button variant="text" label="보기" onPress={() => router.push('/privacy')} />}>
-              개인정보 수집·이용 (필수)
+              right={<Button variant="text" label={T.view} onPress={() => router.push('/privacy')} />}>
+              {T.privacy}
             </Check>
             <Check checked={age} onToggle={() => setAge(!age)}>
-              만 14세 이상이다 (필수)
+              {T.age}
             </Check>
           </View>
         ) : null}
       </View>
       <View style={styles.actions}>
         <Notice tone="error">{error}</Notice>
-        <Button label={loggedIn ? '저장하고 시작' : code ? '참여하기' : '시작하기'} onPress={submit} disabled={!ready} busy={busy || s.loading} />
+        <Button label={loggedIn ? T.saveStart : code ? T.join : T.start} onPress={submit} disabled={!ready} busy={busy || s.loading} />
         {!loggedIn && !toss ? (
           <Button
             variant="text"
-            label="나 이미 있어. 내 기록 찾기"
+            label={T.restore}
             onPress={() => router.push((code ? `/restore?code=${code}` : '/restore') as never)}
           />
         ) : null}

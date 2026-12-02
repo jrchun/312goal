@@ -4,6 +4,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { checkDate } from '../lib/dates';
 import type { MyTab } from '../lib/tabData';
 import { color, font, layout, space, type } from '../theme';
+import { T } from '../copy/components';
 
 const KEY = 'haenya:clip-toast';
 const SHOW_MS = 8000;
@@ -37,18 +38,18 @@ export function ClipToast({ data }: { data: MyTab | undefined | null }) {
       <View style={styles.toast}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="내 영상 보기"
+          accessibilityLabel={T.clipToastLabel}
           style={styles.body}
           onPress={() => {
             setShow(false);
             router.push('/clip');
           }}
         >
-          <Text style={styles.title}>내 영상 나왔다.</Text>
-          <Text style={[type.caption, { color: color.black }]}>올해 인증샷 {count}장을 한 번에. 눌러서 보기.</Text>
-          <Text style={[type.caption, { color: color.black }]}>다시 보려면 마이 → 내 영상 보기.</Text>
+          <Text style={styles.title}>{T.clipToastTitle}</Text>
+          <Text style={[type.caption, { color: color.black }]}>{T.clipToastBody(count)}</Text>
+          <Text style={[type.caption, { color: color.black }]}>{T.clipToastAgain}</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="알림 닫기" hitSlop={8} onPress={() => setShow(false)} style={styles.x}>
+        <Pressable accessibilityRole="button" accessibilityLabel={T.closeNotice} hitSlop={8} onPress={() => setShow(false)} style={styles.x}>
           <Text style={[type.sentence, { color: color.black }]}>✕</Text>
         </Pressable>
       </View>
