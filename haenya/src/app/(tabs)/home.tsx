@@ -20,13 +20,13 @@ import { shareImage } from '../../lib/share';
 import { SaveImageSheet } from '../../components/SaveImageSheet';
 import { siteUrl } from '../../lib/invite';
 import { shareCardToKakao } from '../../lib/kakao';
-import { callName } from '../../lib/korean';
 import { useSession } from '../../lib/session';
 import { askFeedView, FeedEvent, feedKey, feedText, feedTime, loadFeed } from '../../lib/feed';
 import { isAnnual, paceSentence, seasonPace } from '../../lib/season';
 import { supabase } from '../../lib/supabase';
 import type { BoardRow, WeekSummary } from '../../lib/types';
 import { color, space, type } from '../../theme';
+import { T } from '../../copy/home';
 
 /** 홈 — "오늘 했냐?"에 답하는 화면. 이번 주 n/목표 + 인증 버튼 + 이번 주 순위 + 무소식 찌르기 */
 export default function Home() {
@@ -111,8 +111,8 @@ export default function Home() {
   const canPoke = weekly.length > 1 && notToday.length > 0 && doneToday;
   // 찌르기는 오늘 내가 인증해야 열린다 (DB CHECKIN_FIRST, 사용자 결정 2026-11-10)
   const pokeLine = weekly.length < 2 || !rows ? null
-    : !notToday.length ? '오늘은 다 했다.'
-    : !doneToday ? `오늘 안 한 사람 ${notToday.length}명. 너부터 인증하면 찌를 수 있다.` : null;
+    : !notToday.length ? T.allDone
+    : !doneToday ? T.checkinFirst(notToday.length) : null;
 
   const openPicker = () => {
     setPicker(true);
@@ -143,12 +143,12 @@ export default function Home() {
     };
     try {
       const image = await makeNudgeCard(card);
-      await shareCardToKakao({ image, title, description, link, buttonTitle: '눌러서 인증하기' });
+      await shareCardToKakao({ image, title, description, link, buttonTitle: T.kakaoButton });
       await finish();
       return;
     } catch (e) {
       if (e instanceof Error && e.message === 'CANCELLED') {
-        setNotice({ text: '안 보냈다. 안 찔렀다.', tone: 'info' });
+        setNotice({ text: T.notSent, tone: 'info' });
         return;
       }
       console.warn('nudge card share failed', e);
@@ -159,14 +159,14 @@ export default function Home() {
         await navigator.share({ text });
       } else if (Platform.OS === 'web') {
         await navigator.clipboard.writeText(text);
-        if (await record()) setNotice({ text: '찔렀다. 단톡방에 붙여넣어.', tone: 'info' });
+        if (await record()) setNotice({ text: T.copied, tone: 'info' });
         return;
       } else {
         const r = await Share.share({ message: text });
         if (r.action === Share.dismissedAction) throw new Error('CANCELLED');
       }
     } catch {
-      setNotice({ text: '안 보냈다. 안 찔렀다.', tone: 'info' });
+      setNotice({ text: T.notSent, tone: 'info' });
       return;
     }
     await finish();
@@ -181,15 +181,15 @@ export default function Home() {
       {
         groupName: group.name,
         weekLabel: weekLabel(),
-        callName: callName(r.nickname),
+        callName: T.call(r.nickname),
         // 연간 목표만이면 카드 숫자는 올해 누적/목표
         weekCount: r.weekly_goal == null ? r.season_count : r.week_count,
         weeklyGoal: r.weekly_goal ?? r.season_goal,
         daysSilent: days,
       },
-      `${callName(r.nickname)} 했냐?`,
-      days > 0 ? `${days}일째 무소식. 다들 기다리는 중.` : '다들 기다리는 중.',
-      `${r.nickname} 찔렀다.`,
+      T.nudgeTitle(T.call(r.nickname)),
+      days > 0 ? T.nudgeSilent(days) : T.nudgeWaiting,
+      T.nudgeDone(r.nickname),
       async () => {
         const { error } = await supabase.rpc('send_nudge', { p_group_id: group.id, p_to_user: r.user_id });
         if (error && error.message !== 'ALREADY_NUDGED') {
@@ -209,10 +209,10 @@ export default function Home() {
     const names = notToday.map((x) => x.nickname);
     if (!names.length) return;
     await shareNudge(
-      { groupName: group.name, weekLabel: weekLabel(), callName: '얘들아', weekCount: 0, weeklyGoal: 0, daysSilent: 0, group: { names } },
-      '얘들아 했냐?',
-      `오늘 아직 ${names.length}명. ${names.join(', ')}. 다들 기다리는 중.`,
-      '다 같이 찔렀다.',
+      { groupName: group.name, weekLabel: weekLabel(), callName: T.allCall, weekCount: 0, weeklyGoal: 0, daysSilent: 0, group: { names } },
+      T.allTitle,
+      T.allDescription(names),
+      T.allDone2,
       async () => {
         const { error } = await supabase.rpc('send_group_nudge', { p_group_id: group.id });
         if (error && error.message !== 'ALREADY_NUDGED') {
@@ -231,7 +231,7 @@ export default function Home() {
     try {
       const blob = await makeWeeklyCard({
         groupName: group.name,
-        weekLabel: `${summary.week.slice(0, 4)} · W${String(isoWeek(summary.week)).padStart(2, '0')} 결산`,
+        weekLabel: T.weeklyLabel(summary.week.slice(0, 4), String(isoWeek(summary.week)).padStart(2, '0')),
         groupTotal: summary.group_total,
         groupTarget: summary.group_target ?? 0,
         achievedMembers: summary.achieved_members,
@@ -239,7 +239,7 @@ export default function Home() {
       });
       if ((await shareImage(blob, 'haenya-weekly.jpg')) === 'manual') setSheet(URL.createObjectURL(blob));
     } catch {
-      setNotice({ text: '카드를 못 만들었다. 다시 해봐.', tone: 'error' });
+      setNotice({ text: T.cardFailed, tone: 'error' });
     }
     setCardBusy(false);
   };
@@ -249,13 +249,13 @@ export default function Home() {
     <Screen>
       {summary && summary.member_count > 0 ? (
         <View style={styles.summary}>
-          <Text style={[type.label, { color: color.cream }]}>지난주 결산</Text>
+          <Text style={[type.label, { color: color.cream }]}>{T.lastWeek}</Text>
           <Text style={[type.sentence, { color: color.cream }]}>
             {summary.group_target == null
-              ? `그룹 ${summary.group_total}회 · ${summary.achieved_members}명 운동 · ${summary.nudge_count}번 찔렀다.`
-              : `그룹 ${summary.group_total}/${summary.group_target}회 · ${summary.achieved_members}명 달성 · ${summary.nudge_count}번 찔렀다.`}
+              ? T.summaryAnnual(summary.group_total, summary.achieved_members, summary.nudge_count)
+              : T.summaryWeekly(summary.group_total, summary.group_target, summary.achieved_members, summary.nudge_count)}
           </Text>
-          {summary.group_target != null ? <Button variant="poke" label="주간 결산 카드" arrow onPress={weeklyCard} busy={cardBusy} /> : null}
+          {summary.group_target != null ? <Button variant="poke" label={T.weeklyCard} arrow onPress={weeklyCard} busy={cardBusy} /> : null}
         </View>
       ) : null}
       {eventOn(today) ? (
@@ -263,14 +263,14 @@ export default function Home() {
         <View style={styles.topRow}>
           <Text style={[type.caption, { color: color.black }]} numberOfLines={1}>{`${group?.name ?? ''} · W${String(isoWeek(today)).padStart(2, '0')}`}</Text>
           <Pressable accessibilityRole="link" hitSlop={12} onPress={() => router.push('/event')} style={styles.eventLink}>
-            <BonusStar size={12} label="연말 2+1 →" />
+            <BonusStar size={12} label={T.eventLink} />
           </Pressable>
         </View>
       ) : (
-        <TopBar left={group?.name ?? ''} right={`${today.slice(0, 4)} 시즌 · W${String(isoWeek(today)).padStart(2, '0')}`} />
+        <TopBar left={group?.name ?? ''} right={T.season(today.slice(0, 4), String(isoWeek(today)).padStart(2, '0'))} />
       )}
       <Text style={[type.headline, styles.headline]} adjustsFontSizeToFit numberOfLines={1}>
-        {doneToday ? '했다.' : '했냐?'}
+        {doneToday ? T.headlineDone : T.headlineAsk}
       </Text>
       <Rule />
 
@@ -282,26 +282,26 @@ export default function Home() {
         </Text>
         <Text style={[type.sentence, styles.sentence]}>
           {me && annual && pace
-            ? `${me.nickname}. 연도 대비 ${paceSentence(pace.diff)}`
-            : me ? `${me.nickname}.\n이번 주\n${left > 0 ? `아직 ${countWord(left)} 번.` : '끝. 더 해도 된다.'}` : ''}
+            ? T.paceLine(me.nickname, paceSentence(pace.diff))
+            : me ? T.weekLine(me.nickname, left, countWord(left)) : ''}
         </Text>
       </View>
       <Text style={type.caption}>
         {me && annual && pace
-          ? `올해 목표의 ${pace.pct}% · 이번 주 ${me.week_count}회`
-          : me ? `시즌 누적 ${me.season_count} / ${me.season_goal} · 최근 4주 달성 ${me.rank_weeks}주` : ' '}
+          ? T.captionAnnual(pace.pct, me.week_count)
+          : me ? T.captionWeekly(me.season_count, me.season_goal, me.rank_weeks) : ' '}
       </Text>
 
       <View style={styles.cta}>
         {canPoke ? (
           // 인증한 날: 한 장 더 / 찌르기를 한 줄에 (빨강은 찌르기 하나)
           <View style={styles.ctaPair}>
-            <View style={styles.ctaHalf}><Button label="한 장 더" variant="secondary" arrow={false} onPress={() => router.push('/checkin')} /></View>
-            <View style={styles.ctaHalf}><Button variant="poke" fill label={`찌르기 · ${notToday.length}명`} onPress={openPicker} /></View>
+            <View style={styles.ctaHalf}><Button label={T.oneMore} variant="secondary" arrow={false} onPress={() => router.push('/checkin')} /></View>
+            <View style={styles.ctaHalf}><Button variant="poke" fill label={T.pokeN(notToday.length)} onPress={openPicker} /></View>
           </View>
         ) : (
           <Button
-            label={doneToday ? '한 장 더 올리기' : '인증샷 올리기'}
+            label={doneToday ? T.oneMoreLong : T.upload}
             variant={doneToday ? 'secondary' : 'primary'}
             onPress={() => router.push('/checkin')}
           />
@@ -313,10 +313,10 @@ export default function Home() {
       {/* 구획마다 6px 검정 선 + 제목 줄: 순위 / 소식 (사용자 확정 2026-11-11) */}
       <Rule />
       <View style={styles.sectionHead}>
-        <Label>{annual ? '올해 순위 · 목표 대비' : '이번 주 순위'}</Label>
+        <Label>{annual ? T.rankAnnual : T.rankWeekly}</Label>
         {hiddenCount > 0 ? (
           <Pressable accessibilityRole="button" hitSlop={12} onPress={() => setExpanded((v) => !v)}>
-            <Text style={[type.caption, styles.under]}>{expanded ? '접기' : `외 ${hiddenCount}명 더 보기`}</Text>
+            <Text style={[type.caption, styles.under]}>{expanded ? T.fold : T.more(hiddenCount)}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -334,7 +334,7 @@ export default function Home() {
         {news.length ? null : <Rule weight="row" />}
       </View>
       {weekly.length === 1 ? (
-        <Text style={[type.caption, styles.alone]}>아직 혼자다. 친구부터 끌어들이자.</Text>
+        <Text style={[type.caption, styles.alone]}>{T.alone}</Text>
       ) : null}
       {notice ? (
         <View style={styles.notice}>
@@ -344,7 +344,7 @@ export default function Home() {
       {news.length ? (
         <Pressable
           accessibilityRole="link"
-          accessibilityLabel="그룹 소식 전체 보기"
+          accessibilityLabel={T.feedAll}
           onPress={() => {
             askFeedView();
             router.navigate('/group');
@@ -353,8 +353,8 @@ export default function Home() {
         >
           <Rule />
           <View style={styles.sectionHead}>
-            <Label>소식</Label>
-            <Text style={[type.caption, { color: color.black }]}>전체 →</Text>
+            <Label>{T.feed}</Label>
+            <Text style={[type.caption, { color: color.black }]}>{T.feedMore}</Text>
           </View>
           {news.map((n) => (
             <View key={n.e.id} style={styles.newsRow}>

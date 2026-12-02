@@ -11,6 +11,7 @@ import { pickPhoto, preparePhoto } from '../lib/photo';
 import { nextRoute, useSession } from '../lib/session';
 import { useScreenFocused } from '../lib/useScreenFocused';
 import { color, space, type } from '../theme';
+import { T } from '../copy/checkin';
 
 /** 인증샷 올리기: 지금 찍기(기본) / 앨범에서 고르기 → 날짜 판정 → 인증 완료 화면 */
 export default function Checkin() {
@@ -52,9 +53,9 @@ export default function Checkin() {
 
   return (
     <Screen>
-      <Text style={styles.title}>인증샷.</Text>
+      <Text style={styles.title}>{T.title}</Text>
       <Rule />
-      <Text style={[type.sentence, styles.sentence]}>오늘 찍은 사진만 된다.</Text>
+      <Text style={[type.sentence, styles.sentence]}>{T.rule}</Text>
       {preview ? (
         <View style={styles.previewBox}>
           <Image source={{ uri: preview }} style={styles.preview} resizeMode="cover" />
@@ -62,10 +63,10 @@ export default function Checkin() {
       ) : null}
       <View style={styles.actions}>
         <Notice tone="error">{error}</Notice>
-        {busy ? <Notice>올리는 중.</Notice> : null}
-        <Button label="지금 찍기" onPress={() => go('camera')} busy={busy === 'camera'} disabled={!!busy} />
-        <Button variant="secondary" label="앨범에서 고르기" onPress={() => go('album')} busy={busy === 'album'} disabled={!!busy} />
-        <Button variant="text" label="닫기" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
+        {busy ? <Notice>{T.uploading}</Notice> : null}
+        <Button label={T.camera} onPress={() => go('camera')} busy={busy === 'camera'} disabled={!!busy} />
+        <Button variant="secondary" label={T.album} onPress={() => go('album')} busy={busy === 'album'} disabled={!!busy} />
+        <Button variant="text" label={T.close} onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
       </View>
     </Screen>
   );

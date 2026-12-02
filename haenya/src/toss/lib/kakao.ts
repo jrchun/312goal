@@ -3,7 +3,7 @@
  * 토스 미니앱 안에서는 카카오 SDK 대신 휴대폰 공유 창을 쓴다. 링크는 웹 주소가 아니라 토스 앱에서 열리는 링크로 바꾼다
  * (앱인토스 규칙: 공유 링크가 우리 웹사이트로 가면 안 된다).
  *  1) 공유 창이 그림 파일을 받으면(navigator.share files): 카드 그림 + 문장 + 토스 링크
- *  2) 안 되면 토스 SDK 공유(Share.sendMessage): 문장 + 토스 링크 (미리보기 그림은 og.png)
+ *  2) 안 되면 토스 SDK 공유(Share.sendMessage): 문장 + 토스 링크 (미리보기 그림은 og-toss.png)
  * 사람이 공유 창을 닫으면 Error('CANCELLED'). 그 밖의 실패도 CANCELLED로 돌려준다 →
  * 부른 화면이 웹 주소로 다시 공유하는 길(대체 공유)로 빠지지 않게.
  * 주의: 2)는 사람이 실제로 보냈는지 알 수 없어 보낸 것으로 친다(찌르기 기록).
@@ -38,7 +38,7 @@ export async function shareCardToKakao(o: {
 }): Promise<void> {
   let link: string;
   try {
-    link = await tossShareLink(tossQueryFor(o.link), `${API_ORIGIN}/og.png`);
+    link = await tossShareLink(tossQueryFor(o.link), `${API_ORIGIN}/og-toss.png`);
   } catch (e) {
     console.warn('toss link failed', e);
     throw new Error('CANCELLED');

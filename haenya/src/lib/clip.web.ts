@@ -3,6 +3,7 @@
  * 화면에서 재생하는 그 순간을 그대로 녹화한다(canvas → MediaRecorder). 아이폰 Safari는 mp4로 나온다.
  * 구성: 시작(이름) → 사진마다 "했다." + 올해 N/목표 → 끝(누적 큰 숫자 + 했냐? 띠).
  */
+import { CLIP, T } from '../copy/cards';
 import { color } from '../theme';
 import { drawCover, ensureFonts, sticker } from './cards.web';
 import type { ClipHandle, ClipInput, ClipSaveResult, ClipEvents } from './clip.types';
@@ -71,19 +72,19 @@ function drawIntro(ctx: CanvasRenderingContext2D, c: ClipInput) {
   ctx.font = `800 36px ${GOTHIC}`;
   ctx.fillText(c.groupName, 56, 84);
   ctx.textAlign = 'right';
-  ctx.fillText(`${c.year} 내 기록`, W - 56, 84);
+  ctx.fillText(CLIP.myRecord(c.year), W - 56, 84);
   ctx.textAlign = 'left';
   ctx.fillRect(0, 150, W, 16);
   ctx.font = `${fitSize(ctx, `${c.name}.`, 400, W - 80)}px ${DISPLAY}`;
   ctx.fillText(`${c.name}.`, 40, 300);
   ctx.font = `220px ${DISPLAY}`;
-  ctx.fillText('한 장씩', 48, 820);
+  ctx.fillText(CLIP.introLine1, 48, 820);
   ctx.fillStyle = color.red;
-  ctx.fillText('본다.', 48, 1060);
+  ctx.fillText(CLIP.introLine2, 48, 1060);
   ctx.fillStyle = color.black;
   ctx.font = `800 44px ${GOTHIC}`;
   const counted = c.total - c.before;
-  ctx.fillText(c.before > 0 ? `했냐로 ${counted}번. 그 전까지 ${c.before}번.` : `올해 ${c.total}번 했다.`, 56, 1400);
+  ctx.fillText(c.before > 0 ? CLIP.introSince(counted, c.before) : CLIP.introTotal(c.total), 56, 1400);
 }
 
 function drawPhoto(ctx: CanvasRenderingContext2D, c: ClipInput, i: number, img: ImageBitmap | HTMLImageElement | null) {
@@ -93,21 +94,21 @@ function drawPhoto(ctx: CanvasRenderingContext2D, c: ClipInput, i: number, img: 
   if (img) drawCover(ctx, img, W, H);
   const m = 60;
   sticker(ctx, { x: m, y: m + 10, font: `64px ${DISPLAY}`, size: 64, bg: color.cream,
-    runs: [{ text: '했냐?', color: color.black }], rotate: -3, padX: 28, padY: 16 });
+    runs: [{ text: T.logo, color: color.black }], rotate: -3, padX: 28, padY: 16 });
   sticker(ctx, { x: W - m, y: m + 18, font: `800 34px ${GOTHIC}`, size: 34, bg: color.black,
     runs: [{ text: `${c.groupName} · ${i + 1}/${c.photos.length}`, color: color.cream }], padX: 22, padY: 14, anchor: 'right' });
   const didY = H * 0.55;
   const did = sticker(ctx, { x: m, y: didY, font: `210px ${DISPLAY}`, size: 210, bg: color.red,
-    runs: [{ text: '했다.', color: color.black }], rotate: -5, padX: 44, padY: 14, minWidth: W * 0.62, lineGap: 1.05 });
+    runs: [{ text: T.did, color: color.black }], rotate: -5, padX: 44, padY: 14, minWidth: W * 0.62, lineGap: 1.05 });
   const cntY = didY + did.h + 34;
   const cnt = sticker(ctx, { x: m, y: cntY, font: `118px ${DISPLAY}`, size: 118, bg: color.black,
     runs: [{ text: String(p.n), color: color.cream }, ...(c.goal ? [{ text: `/${c.goal}`, color: color.gray }] : [])],
     padX: 30, padY: 10, lineGap: 1.05 });
   sticker(ctx, { x: m + cnt.w + 22, y: cntY + 16, font: `800 38px ${GOTHIC}`, size: 38, bg: color.cream,
-    runs: [[{ text: `${c.name},`, color: color.black }], [{ text: p.counted ? `올해 ${p.n}번째` : '그날 한 장 더', color: color.black }]],
+    runs: [[{ text: `${c.name},`, color: color.black }], [{ text: p.counted ? CLIP.nth(p.n) : CLIP.extra, color: color.black }]],
     rotate: 2, padX: 22, padY: 14, lineGap: 1.3 });
   sticker(ctx, { x: m, y: H - m - 70, font: `800 34px ${GOTHIC}`, size: 34, bg: color.cream,
-    runs: [{ text: p.verified ? dateLabel(p.date) : `${dateLabel(p.date)} · 날짜 미확인`, color: color.black }], padX: 22, padY: 14 });
+    runs: [{ text: p.verified ? dateLabel(p.date) : `${dateLabel(p.date)} · ${CLIP.unverified}`, color: color.black }], padX: 22, padY: 14 });
 }
 
 function drawOutro(ctx: CanvasRenderingContext2D, c: ClipInput) {
@@ -130,18 +131,18 @@ function drawOutro(ctx: CanvasRenderingContext2D, c: ClipInput) {
   ctx.fillStyle = color.black;
   ctx.font = `800 48px ${GOTHIC}`;
   const left = c.goal ? c.goal - c.total : 0;
-  ctx.fillText(`올해 ${c.total}번 했다. ${c.goal ? (left > 0 ? `${left}번 남았다.` : '목표 넘겼다.') : ''}`, 56, 1290);
+  ctx.fillText(`${CLIP.endTotal(c.total)} ${c.goal ? (left > 0 ? CLIP.endLeft(left) : CLIP.endOver) : ''}`, 56, 1290);
   ctx.fillStyle = color.bodyGray;
-  ctx.fillText('오늘 했냐?', 56, 1360);
+  ctx.fillText(CLIP.endAsk, 56, 1360);
   ctx.fillStyle = color.black;
   ctx.fillRect(0, H - 300, W, 300);
   ctx.fillStyle = color.red;
   ctx.font = `110px ${DISPLAY}`;
-  ctx.fillText('했냐?', 56, H - 210);
+  ctx.fillText(T.logo, 56, H - 210);
   ctx.fillStyle = color.cream;
   ctx.font = `800 40px ${GOTHIC}`;
   ctx.textAlign = 'right';
-  ctx.fillText('너도 했냐 →', W - 56, H - 168);
+  ctx.fillText(T.didInvite, W - 56, H - 168);
   ctx.textAlign = 'left';
 }
 
@@ -250,7 +251,7 @@ export function mountClip(el: unknown, c: ClipInput, events: ClipEvents): ClipHa
   (async () => {
     events.state('loading');
     events.progress(0, c.photos.length);
-    await ensureFonts(`했냐다?.0123456789/·월화수목금토일 ${c.name}${c.groupName}한장씩본다올해번째그날더전까지남았목표넘겼오늘너도→내기록날짜미확인`);
+    await ensureFonts(`${T.logo}${T.did}${T.didInvite}0123456789/·월화수목금토일 ${c.name}${c.groupName}${Object.values(CLIP).map((v) => (typeof v === 'string' ? v : v(0, 0))).join('')}`);
     drawIntro(ctx, c);
     blobs = await fetchAll(c.photos.map((p) => p.url), (n) => alive && events.progress(n, c.photos.length));
     if (!alive) return;

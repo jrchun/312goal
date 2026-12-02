@@ -21,6 +21,7 @@ import { useSession } from '../../lib/session';
 import { isAnnual, seasonPace } from '../../lib/season';
 import { supabase } from '../../lib/supabase';
 import { color, font, layout, line, space, type } from '../../theme';
+import { T } from '../../copy/group';
 
 /** 그룹 — 최근 4주 달성 순위 + 이번 주 인증샷 모음 + 초대 링크 */
 export default function Group() {
@@ -68,7 +69,7 @@ export default function Group() {
           url: urls[p.photo_path],
           thumb: urls[thumbOf(p.photo_path)],
           title: names[p.user_id] ?? '',
-          subtitle: `${Number(m)}월 ${Number(d)}일${p.date_verified ? '' : ' · 날짜 미확인'}`,
+          subtitle: `${Number(m)}월 ${Number(d)}일${p.date_verified ? '' : T.unverifiedTail}`,
           // 내 사진은 여기서도 지울 수 있다(마이 탭과 같은 동작, 사용자 요청 2026-11-11).
           // 이번 주 사진 목록이라 같은 날 내 사진은 다 들어 있다 → 그날 인정된 단 한 장이면 "횟수도 뺄까?"
           canDelete: p.user_id === me,
@@ -82,7 +83,7 @@ export default function Group() {
   const invite = async () => {
     if (!group) return;
     const r = await copyOrShareInvite(group.invite_code);
-    setNotice(r === 'copied' ? '초대 링크 복사했다. 단톡방에 붙여넣어.' : r === 'failed' ? '복사가 안 됐다.' : '');
+    setNotice(r === 'copied' ? T.copied : r === 'failed' ? T.copyFailed : '');
   };
 
   const year = checkDate().slice(0, 4);
@@ -95,7 +96,7 @@ export default function Group() {
           key={r.user_id}
           rank={r.rank}
           name={r.nickname}
-          value={annual ? `${seasonPace(r.season_count, r.season_goal).pct}%` : `${r.rank_weeks}주`}
+          value={annual ? `${seasonPace(r.season_count, r.season_goal).pct}%` : T.weeks(r.rank_weeks)}
           sub={`${r.season_count} / ${r.season_goal}`}
           isMe={r.is_me}
           compact
@@ -103,7 +104,7 @@ export default function Group() {
       ))}
       <Rule weight="row" />
       <Text style={[type.caption, styles.note]}>
-        {annual ? '각자 올해 목표 대비. 같으면 누적 순.' : `끝난 4주 중 주 ${group?.weekly_goal ?? 3}회를 채운 주. 같으면 시즌 누적 순.`}
+        {annual ? T.rankNoteAnnual : T.rankNoteWeekly(group?.weekly_goal ?? 3)}
       </Text>
     </View>
   );
@@ -123,8 +124,8 @@ export default function Group() {
   });
   const feedList = (
     <View>
-      {!feed ? <Text style={type.caption}>불러오는 중.</Text> : null}
-      {feed && !lines.length ? <Text style={[type.sentence, { color: color.black }]}>아직 소식이 없다.</Text> : null}
+      {!feed ? <Text style={type.caption}>{T.loading}</Text> : null}
+      {feed && !lines.length ? <Text style={[type.sentence, { color: color.black }]}>{T.noFeed}</Text> : null}
       {lines.map((l, i) => {
         const day = feedDay(l.e.created_at);
         const first = i === 0 || feedDay(lines[i - 1].e.created_at) !== day;
@@ -138,22 +139,22 @@ export default function Group() {
           </View>
         );
       })}
-      {lines.length ? <Text style={[type.caption, styles.note]}>그룹에서 일어난 일. 아무도 못 지운다.</Text> : null}
+      {lines.length ? <Text style={[type.caption, styles.note]}>{T.feedNote}</Text> : null}
     </View>
   );
-  const empty = <Text style={[type.sentence, { color: color.black }]}>이번 주는 아직 아무도 안 했다.</Text>;
+  const empty = <Text style={[type.sentence, { color: color.black }]}>{T.noPhotos}</Text>;
 
   return (
     <Screen>
       <View style={styles.top}>
-        <Text style={[type.caption, { color: color.black }]}>{`${year} 시즌 · ${board.length || ''}명 · ${annual ? '연간 목표' : `주 ${group?.weekly_goal ?? 3}회`}`}</Text>
-        <Button variant="text" label="초대 →" onPress={invite} />
+        <Text style={[type.caption, { color: color.black }]}>{T.head(year, board.length || '', annual, group?.weekly_goal ?? 3)}</Text>
+        <Button variant="text" label={T.invite} onPress={invite} />
       </View>
       <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>{group?.name ?? ''}</Text>
       <Rule />
       <Notice>{notice}</Notice>
 
-      {!data ? <Text style={[type.caption, styles.loading]}>불러오는 중.</Text> : null}
+      {!data ? <Text style={[type.caption, styles.loading]}>{T.loading}</Text> : null}
 
       {data ? (
         <>
@@ -161,9 +162,9 @@ export default function Group() {
           <View style={styles.seg}>
             {(
               [
-                ['rank', '순위'],
-                ['photos', `사진 ${photos.length}`],
-                ['feed', '소식'],
+                ['rank', T.tabRank],
+                ['photos', T.tabPhotos(photos.length)],
+                ['feed', T.tabFeed],
               ] as const
             ).map(([k, label]) => {
               const on = view === k;

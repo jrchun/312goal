@@ -1,0 +1,23 @@
+/** 토스판: 마이 탭 문구 (해요체) */
+export const T = {
+  photoOnly: '사진만 저장',
+  unverified: '날짜 미확인',
+  settings: '설정',
+  loading: '불러오는 중이에요.',
+  seasonTotal: (year: string | number) => `${year} 시즌 누적`,
+  paceBefore: '이 속도면 연말에 ',
+  times: (n: number) => `${n}회`,
+  paceAfter: '예요.',
+  short: (n: number) => `${n}회 모자라요.`,
+  over: '목표를 넘길 수 있어요.',
+  weeks52: '52주 기록',
+  legend: '■ 달성 · □ 미달 · 빨강 이번 주',
+  weeks: (n: number) => `${n}주`,
+  count: (n: number) => `${n}번`,
+  streak: '연속 달성',
+  sent: '찌른 횟수',
+  received: '찔린 횟수',
+  myPhotos: '내 인증샷',
+  clip: '내 영상 보기 →',
+  noPhotos: '아직 사진이 없어요.',
+};

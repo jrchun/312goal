@@ -13,6 +13,7 @@ import { supabase } from '../../lib/supabase';
 import { IS_TOSS } from '../../lib/target';
 import type { InvitePreview, RestoreCandidate } from '../../lib/types';
 import { color, line, space, type } from '../../theme';
+import { T } from '../../copy/join';
 
 /**
  * 초대 랜딩 (/join/[code]) — "너도 했냐?" 한 문장과 참여 버튼만.
@@ -89,16 +90,16 @@ export default function Join() {
     <Screen>
       <View style={styles.top}>
         <Wordmark size={22} tone="black" />
-        {inviter ? <Text style={[type.caption, { color: color.black }]}>{inviter}의 초대</Text> : null}
+        {inviter ? <Text style={[type.caption, { color: color.black }]}>{T.inviter(inviter)}</Text> : null}
       </View>
       <Text style={[type.headline, styles.headline, invalid && styles.headlineSmall]} adjustsFontSizeToFit numberOfLines={2}>
-        {invalid ? '없는\n링크다.' : '너도\n했냐?'}
+        {invalid ? T.invalidTitle : T.title}
       </Text>
       <Rule />
       <Text style={[type.sentence, styles.sentence]}>
         {invalid
-          ? '초대 링크가 틀렸거나 그룹이 없어졌다.'
-          : '친구끼리 운동 인증.\n사진 한 장이면 끝.\n안 하면 단톡방에서 찔린다.'}
+          ? T.invalid
+          : T.intro}
       </Text>
 
       {preview ? (
@@ -106,13 +107,13 @@ export default function Join() {
           <View style={styles.cardRow}>
             <Text style={[type.rankName, styles.groupName]} numberOfLines={1}>{preview.group_name}</Text>
             <Text style={[type.caption, { color: color.black }]}>
-              {preview.weekly_goal == null ? '연간 목표' : `주 ${preview.weekly_goal}회`} · {preview.season_year} 시즌
+              {T.goal(preview.weekly_goal, preview.season_year)}
             </Text>
           </View>
           <View style={styles.cardRow}>
-            <Text style={[type.caption, { color: color.black }]}>이번 주 그룹 합계 · {preview.member_count}명</Text>
+            <Text style={[type.caption, { color: color.black }]}>{T.total(preview.member_count)}</Text>
             <Text style={[type.button, { color: color.black }]}>
-              {preview.week_target == null ? `${preview.week_total}회` : `${preview.week_total} / ${preview.week_target}회`}
+              {T.count(preview.week_total, preview.week_target)}
             </Text>
           </View>
           <View style={styles.bar}>
@@ -123,10 +124,10 @@ export default function Join() {
 
       {!IS_TOSS && !s.loading && (!loggedIn || otherGroup || askSeat) && members.length ? (
         <View style={styles.members}>
-          <Label>{otherGroup ? '이 그룹 사람이야? 너를 눌러' : askSeat ? '혹시 이 중에 너 있어? 너를 눌러' : '이미 있어? 너를 눌러'}</Label>
+          <Label>{otherGroup ? T.pickOther : askSeat ? T.pickSeat : T.pick}</Label>
           {otherGroup ? (
             <Text style={[type.caption, styles.switchNote]}>
-              지금은 다른 그룹({s.membership?.group.name}) 계정으로 들어와 있다. 누르면 이 폰에서는 그 계정에서 나가고 이 그룹으로 간다.
+              {T.switchNote(s.membership?.group.name ?? '')}
             </Text>
           ) : null}
           <MemberCircles
@@ -149,23 +150,23 @@ export default function Join() {
             (otherGroup && (IS_TOSS || !members.length) ? errorMessage({ message: 'ALREADY_IN_GROUP' }) : '')}
         </Notice>
         {otherGroup ? (
-          <Button variant="text" label={`원래 그룹(${s.membership?.group.name})으로`} onPress={() => router.replace('/home')} />
+          <Button variant="text" label={T.backToGroup(s.membership?.group.name ?? '')} onPress={() => router.replace('/home')} />
         ) : invalid ? (
-          <Button label="처음으로" onPress={() => router.replace('/')} />
+          <Button label={T.first} onPress={() => router.replace('/')} />
         ) : alreadyHere ? (
           <>
-            <Notice>이미 이 그룹이다.</Notice>
-            <Button label="홈으로" onPress={() => router.replace('/home')} />
+            <Notice>{T.already}</Notice>
+            <Button label={T.home} onPress={() => router.replace('/home')} />
           </>
         ) : (
           <Button
-            label={askSeat ? '아니, 새로 들어간다' : members.length && !loggedIn && !IS_TOSS ? '처음이야. 참여하기' : '참여하기'}
+            label={askSeat ? T.newSeat : members.length && !loggedIn && !IS_TOSS ? T.firstJoin : T.join}
             onPress={join}
             busy={busy || preview === undefined || (loggedIn && canAutoJoin)}
             disabled={!!preview?.is_full}
           />
         )}
-        {IS_TOSS ? null : <Text style={[type.caption, styles.center]}>앱 설치 없이 웹에서 바로 시작</Text>}
+        {IS_TOSS ? null : <Text style={[type.caption, styles.center]}>{T.noInstall}</Text>}
       </View>
     </Screen>
   );

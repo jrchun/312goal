@@ -1,5 +1,6 @@
 import { Text, TextStyle } from 'react-native';
 import { color, font } from '../theme';
+import { BRAND } from '../copy/components';
 
 /**
  * 워드마크 "했냐?" — 물음표까지가 로고. 최소 22px.
@@ -13,5 +14,5 @@ export function Wordmark({ size = 22, tone = 'red' }: { size?: number; tone?: 'r
     letterSpacing: -0.04 * Math.max(22, size),
     color: color[tone],
   };
-  return <Text style={style}>했냐?</Text>;
+  return <Text style={style}>{BRAND}</Text>;
 }

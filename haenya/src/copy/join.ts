@@ -1,0 +1,23 @@
+/** 초대 링크 화면 문구 (웹판). 토스판은 src/toss/copy/join.ts */
+export const T = {
+  inviter: (name: string) => `${name}의 초대`,
+  invalidTitle: '없는\n링크다.',
+  title: '너도\n했냐?',
+  invalid: '초대 링크가 틀렸거나 그룹이 없어졌다.',
+  intro: '친구끼리 운동 인증.\n사진 한 장이면 끝.\n안 하면 단톡방에서 찔린다.',
+  goal: (weekly: number | null, year: number | string) => `${weekly == null ? '연간 목표' : `주 ${weekly}회`} · ${year} 시즌`,
+  total: (members: number) => `이번 주 그룹 합계 · ${members}명`,
+  count: (total: number, target: number | null) => (target == null ? `${total}회` : `${total} / ${target}회`),
+  pickOther: '이 그룹 사람이야? 너를 눌러',
+  pickSeat: '혹시 이 중에 너 있어? 너를 눌러',
+  pick: '이미 있어? 너를 눌러',
+  switchNote: (group: string) => `지금은 다른 그룹(${group}) 계정으로 들어와 있다. 누르면 이 폰에서는 그 계정에서 나가고 이 그룹으로 간다.`,
+  backToGroup: (group: string) => `원래 그룹(${group})으로`,
+  first: '처음으로',
+  already: '이미 이 그룹이다.',
+  home: '홈으로',
+  newSeat: '아니, 새로 들어간다',
+  firstJoin: '처음이야. 참여하기',
+  join: '참여하기',
+  noInstall: '앱 설치 없이 웹에서 바로 시작',
+};

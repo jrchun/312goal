@@ -3,6 +3,7 @@
  *  인증 스토리 1080×1920 / 나 했다 카드 1200×1200 / 재촉 카드 1200×1200
  * 스티커는 단색 블록, 기울기 -6°~+3°, 7개 이하. 사진 위 반투명 글자 금지.
  */
+import { T } from '../copy/cards';
 import { color } from '../theme';
 
 const DISPLAY = "'Black Han Sans'";
@@ -118,7 +119,7 @@ export function sticker(ctx: CanvasRenderingContext2D, o: StickerOpts) {
 
 /** 인증 카드: 사진 전체 + 스티커 7개. 스토리(1080×1920)와 정사각(1200×1200) 공용 */
 async function drawDid(input: DidCardInput, W: number, H: number): Promise<Blob> {
-  await ensureFonts(`했냐다?.0123456789/ ${input.nickname}${input.groupName}${input.memo}${input.timeLabel}너도→`);
+  await ensureFonts(`${T.logo}${T.did}${T.didInvite}0123456789/ ${input.nickname}${input.groupName}${input.memo}${input.timeLabel}너도→`);
   const img = await loadImage(input.photoUrl);
   const { c, ctx } = canvasOf(W, H);
   ctx.fillStyle = color.black;
@@ -130,7 +131,7 @@ async function drawDid(input: DidCardInput, W: number, H: number): Promise<Blob>
 
   // 1. 했냐? 로고 — 왼쪽 위, 크림 −3°
   sticker(ctx, { x: m, y: m + 10 * u, font: `${64 * u}px ${DISPLAY}`, size: 64 * u, bg: color.cream,
-    runs: [{ text: '했냐?', color: color.black }], rotate: -3, padX: 28 * u, padY: 16 * u });
+    runs: [{ text: T.logo, color: color.black }], rotate: -3, padX: 28 * u, padY: 16 * u });
   // 2. 그룹 · 주차 — 오른쪽 위, 검정 0°
   sticker(ctx, { x: W - m, y: m + 18 * u, font: `800 ${34 * u}px ${GOTHIC}`, size: 34 * u, bg: color.black,
     runs: [{ text: `${input.groupName} · ${input.weekLabel}`, color: color.cream }], padX: 22 * u, padY: 14 * u, anchor: 'right' });
@@ -138,7 +139,7 @@ async function drawDid(input: DidCardInput, W: number, H: number): Promise<Blob>
   // 3. 했다. — 가장 큼, 빨강 −5°, 화면 폭 60% 이상
   const didY = square ? H * 0.42 : H * 0.55;
   const did = sticker(ctx, { x: m, y: didY, font: `${210 * u}px ${DISPLAY}`, size: 210 * u, bg: color.red,
-    runs: [{ text: '했다.', color: color.black }], rotate: -5, padX: 44 * u, padY: 14 * u, minWidth: W * 0.62, lineGap: 1.05 });
+    runs: [{ text: T.did, color: color.black }], rotate: -5, padX: 44 * u, padY: 14 * u, minWidth: W * 0.62, lineGap: 1.05 });
   // 4. n/목표 — 검정 0°, 했다. 바로 아래
   const cntY = didY + did.h + 34 * u;
   const cnt = sticker(ctx, { x: m, y: cntY, font: `${118 * u}px ${DISPLAY}`, size: 118 * u, bg: color.black,
@@ -155,7 +156,7 @@ async function drawDid(input: DidCardInput, W: number, H: number): Promise<Blob>
     runs: [{ text: input.timeLabel, color: color.black }], padX: 22 * u, padY: 14 * u });
   // 7. 너도 했냐 → — 오른쪽 아래, 빨강 0° (외부 공유 유입 문구)
   sticker(ctx, { x: W - m, y: bottomY, font: `800 ${34 * u}px ${GOTHIC}`, size: 34 * u, bg: color.red,
-    runs: [{ text: '너도 했냐 →', color: color.black }], padX: 22 * u, padY: 14 * u, anchor: 'right' });
+    runs: [{ text: T.didInvite, color: color.black }], padX: 22 * u, padY: 14 * u, anchor: 'right' });
 
   return toBlob(c);
 }
@@ -167,7 +168,7 @@ export const makeDidSquareCard = (i: DidCardInput) => drawDid(i, 1200, 1200);
 export async function makeNudgeCard(i: NudgeCardInput): Promise<Blob> {
   const W = 1200;
   const H = 1200;
-  await ensureFonts(`${i.callName}했냐?고0123456789/명 일째무소식다들기다리는중.오늘아직안했외·${i.groupName}${i.weekLabel}${i.group?.names.join('') ?? ''}`);
+  await ensureFonts(`${i.callName}${T.nudgeAsk}${T.nudgeBand}${T.nudgeGroupNotYet}${T.nudgeNotYet}${T.nudgeWaiting}0123456789/명 일째무소식외·${i.groupName}${i.weekLabel}${i.group?.names.join('') ?? ''}`);
   const { c, ctx } = canvasOf(W, H);
   const m = 72;
   ctx.fillStyle = color.red;
@@ -184,14 +185,14 @@ export async function makeNudgeCard(i: NudgeCardInput): Promise<Blob> {
   // 헤드라인: 두 줄, 화면 폭을 꽉 채우게
   let size = 270;
   ctx.font = `${size}px ${DISPLAY}`;
-  const widest = Math.max(ctx.measureText(i.callName).width, ctx.measureText('했냐?').width);
+  const widest = Math.max(ctx.measureText(i.callName).width, ctx.measureText(T.nudgeAsk).width);
   if (widest > W - m * 2) {
     size = Math.floor((size * (W - m * 2)) / widest);
     ctx.font = `${size}px ${DISPLAY}`;
   }
   const lh = size * 0.92;
   ctx.fillText(i.callName, m - 6, m + 70 + lh);
-  ctx.fillText('했냐?', m - 6, m + 70 + lh * 2);
+  ctx.fillText(T.nudgeAsk, m - 6, m + 70 + lh * 2);
 
   // n/목표 + 문장
   const y = m + 70 + lh * 2 + 150;
@@ -203,20 +204,20 @@ export async function makeNudgeCard(i: NudgeCardInput): Promise<Blob> {
   const x = m + cw + 36;
   if (i.group) {
     // 다 같이: "오늘 아직." + 이름들 (길면 "외 N명")
-    ctx.fillText('오늘 아직 안 했다.', x, y - 58);
+    ctx.fillText(T.nudgeGroupNotYet, x, y - 58);
     const names = i.group.names;
     const maxW = W - m - x;
     let k = names.length;
     let line = names.join(' · ');
     while (k > 1 && ctx.measureText(line).width > maxW) {
       k -= 1;
-      line = `${names.slice(0, k).join(' · ')} 외 ${names.length - k}명`;
+      line = `${names.slice(0, k).join(' · ')} ${T.nudgeMore(names.length - k)}`;
     }
     ctx.fillText(line, x, y - 6);
   } else {
-    const first = i.daysSilent > 0 ? `${i.daysSilent}일째 무소식.` : '이번 주 아직이다.';
+    const first = i.daysSilent > 0 ? T.nudgeSilent(i.daysSilent) : T.nudgeNotYet;
     ctx.fillText(first, x, y - 58);
-    ctx.fillText('다들 기다리는 중.', x, y - 6);
+    ctx.fillText(T.nudgeWaiting, x, y - 6);
   }
 
   // 아래 띠: "했냐고." 한 번 더 재촉 (사용자 요청 2026-11-10. 카톡 메시지 아래에 했냐 아이콘·이름이 따로 붙고,
@@ -226,7 +227,7 @@ export async function makeNudgeCard(i: NudgeCardInput): Promise<Blob> {
   ctx.fillRect(0, H - bandH, W, bandH);
   ctx.fillStyle = color.cream;
   ctx.font = `70px ${DISPLAY}`;
-  ctx.fillText('했냐고.', m, H - bandH / 2 + 26);
+  ctx.fillText(T.nudgeBand, m, H - bandH / 2 + 26);
   return toBlob(c);
 }
 
@@ -243,7 +244,7 @@ export type WeeklyCardInput = {
 export async function makeWeeklyCard(i: WeeklyCardInput): Promise<Blob> {
   const W = 1080;
   const H = 1920;
-  await ensureFonts(`지난주우리는했다.그룹합계0123456789/명번주간목표달성서로찌른횟수했냐?친구랑운동인증너네그룹도${i.groupName}${i.weekLabel}`);
+  await ensureFonts(`${T.weeklyHead.join('')}${T.weeklyTotal}0123456789/명번${T.weeklyAchieved}${T.weeklyNudges}${T.logo}${T.weeklyBand1}${T.weeklyBand2}${i.groupName}${i.weekLabel}`);
   const { c, ctx } = canvasOf(W, H);
   const m = 80;
   ctx.fillStyle = color.black;
@@ -261,7 +262,7 @@ export async function makeWeeklyCard(i: WeeklyCardInput): Promise<Blob> {
   ctx.fillStyle = color.red;
   ctx.font = `210px ${DISPLAY}`;
   const lh = 200;
-  ['지난주', '우리는', '했다.'].forEach((t, k) => ctx.fillText(t, m - 8, m + 120 + lh * (k + 1)));
+  T.weeklyHead.forEach((t, k) => ctx.fillText(t, m - 8, m + 120 + lh * (k + 1)));
 
   // 구분선
   const y0 = m + 120 + lh * 3 + 90;
@@ -269,7 +270,7 @@ export async function makeWeeklyCard(i: WeeklyCardInput): Promise<Blob> {
   ctx.fillRect(m, y0, W - m * 2, 8);
 
   ctx.font = `800 36px ${GOTHIC}`;
-  ctx.fillText('그룹 합계', m, y0 + 90);
+  ctx.fillText(T.weeklyTotal, m, y0 + 90);
   ctx.font = `260px ${DISPLAY}`;
   const total = String(i.groupTotal);
   ctx.fillText(total, m - 6, y0 + 330);
@@ -282,8 +283,8 @@ export async function makeWeeklyCard(i: WeeklyCardInput): Promise<Blob> {
   const y1 = y0 + 440;
   const colW = (W - m * 2 - 60) / 2;
   [
-    { v: `${i.achievedMembers}명`, l: '주간 목표 달성' },
-    { v: `${i.nudgeCount}번`, l: '서로 찌른 횟수' },
+    { v: `${i.achievedMembers}명`, l: T.weeklyAchieved },
+    { v: `${i.nudgeCount}번`, l: T.weeklyNudges },
   ].forEach((s2, k) => {
     const x = m + k * (colW + 60);
     ctx.fillStyle = color.red;
@@ -302,11 +303,11 @@ export async function makeWeeklyCard(i: WeeklyCardInput): Promise<Blob> {
   ctx.fillRect(0, H - bandH, W, bandH);
   ctx.fillStyle = color.black;
   ctx.font = `100px ${DISPLAY}`;
-  ctx.fillText('했냐?', m, H - bandH / 2 + 36);
+  ctx.fillText(T.logo, m, H - bandH / 2 + 36);
   ctx.font = `800 34px ${GOTHIC}`;
   ctx.textAlign = 'right';
-  ctx.fillText('친구랑 운동 인증', W - m, H - bandH / 2 - 8);
-  ctx.fillText('너네 그룹도 했냐', W - m, H - bandH / 2 + 42);
+  ctx.fillText(T.weeklyBand1, W - m, H - bandH / 2 - 8);
+  ctx.fillText(T.weeklyBand2, W - m, H - bandH / 2 + 42);
   ctx.textAlign = 'left';
   return toBlob(c);
 }
@@ -315,7 +316,7 @@ export async function makeWeeklyCard(i: WeeklyCardInput): Promise<Blob> {
 export async function makeEventCard(): Promise<Blob> {
   const W = 1200;
   const H = 1200;
-  await ensureFonts('했냐?연말이벤트12.31–2+1이틀연속하면하나더준다올해누적에만월화수목금토일쉼회=고너네그룹도★');
+  await ensureFonts(`${T.logo}${T.eventTop}12.31–2+1${T.eventLine1}${T.eventLine2}${T.eventBand1}${T.eventBand2}★`);
   const { c, ctx } = canvasOf(W, H);
   const m = 72;
   ctx.fillStyle = color.red;
@@ -324,7 +325,7 @@ export async function makeEventCard(): Promise<Blob> {
   ctx.textBaseline = 'alphabetic';
 
   ctx.font = `800 36px ${GOTHIC}`;
-  ctx.fillText('연말 한정 이벤트', m, m + 30);
+  ctx.fillText(T.eventTop, m, m + 30);
   ctx.textAlign = 'right';
   ctx.fillText('12.1 – 12.31', W - m, m + 30);
   ctx.textAlign = 'left';
@@ -357,8 +358,8 @@ export async function makeEventCard(): Promise<Blob> {
   // 문장
   ctx.fillStyle = color.black;
   ctx.font = `96px ${DISPLAY}`;
-  ctx.fillText('이틀 연속 하면', m, base + 130);
-  ctx.fillText('하나 더 준다.', m, base + 240);
+  ctx.fillText(T.eventLine1, m, base + 130);
+  ctx.fillText(T.eventLine2, m, base + 240);
 
   // 아래 띠: 워드마크 + 유입 문구
   const bandH = 170;
@@ -366,11 +367,11 @@ export async function makeEventCard(): Promise<Blob> {
   ctx.fillRect(0, H - bandH, W, bandH);
   ctx.fillStyle = color.cream;
   ctx.font = `76px ${DISPLAY}`;
-  ctx.fillText('했냐?', m, H - bandH / 2 + 28);
+  ctx.fillText(T.logo, m, H - bandH / 2 + 28);
   ctx.font = `800 34px ${GOTHIC}`;
   ctx.textAlign = 'right';
-  ctx.fillText('올해 누적에 +1', W - m, H - bandH / 2 - 8);
-  ctx.fillText('너네 그룹도 했냐', W - m, H - bandH / 2 + 42);
+  ctx.fillText(T.eventBand1, W - m, H - bandH / 2 - 8);
+  ctx.fillText(T.eventBand2, W - m, H - bandH / 2 + 42);
   ctx.textAlign = 'left';
   return toBlob(c);
 }

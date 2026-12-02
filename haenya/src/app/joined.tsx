@@ -10,6 +10,7 @@ import { displayName, useSession } from '../lib/session';
 import { supabase } from '../lib/supabase';
 import { useScreenFocused } from '../lib/useScreenFocused';
 import { color, space, type } from '../theme';
+import { JOINED as T } from '../copy/start';
 
 /** 그룹 합류 확인: 그룹 정보 + 내 올해 목표 */
 export default function Joined() {
@@ -38,7 +39,7 @@ export default function Joined() {
         .eq('user_id', s.session!.user.id);
       if (e) {
         setBusy(false);
-        setError('저장이 안 됐다. 다시 해봐.');
+        setError(T.saveFailed);
         return;
       }
       await s.refresh();
@@ -48,19 +49,19 @@ export default function Joined() {
 
   return (
     <Screen>
-      <TopBar left={m.group.name} right={m.group.weekly_goal == null ? '연간 목표' : `주 ${m.group.weekly_goal}회`} />
-      <Text style={styles.title} adjustsFontSizeToFit numberOfLines={2}>들어왔다.</Text>
+      <TopBar left={m.group.name} right={m.group.weekly_goal == null ? T.annual : T.weekly(m.group.weekly_goal)} />
+      <Text style={styles.title} adjustsFontSizeToFit numberOfLines={2}>{T.title}</Text>
       <Rule />
       <Text style={[type.sentence, styles.sentence]}>
-        {displayName(s.profile)}. 이제 {m.group.name} 멤버다.{'\n'}내 올해 목표만 정하자.
+        {T.line(displayName(s.profile), m.group.name)}
       </Text>
       <View style={styles.form}>
-        <Stepper label="내 올해 목표" value={goal} onChange={setGoal} min={10} max={366} step={10} unit="회" />
-        <Text style={type.caption}>그룹 기본은 {m.group.season_goal}회. 나한테 맞게 바꿔도 된다.</Text>
+        <Stepper label={T.goal} value={goal} onChange={setGoal} min={10} max={366} step={10} unit={T.unit} />
+        <Text style={type.caption}>{T.base(m.group.season_goal)}</Text>
       </View>
       <View style={styles.actions}>
         <Notice tone="error">{error}</Notice>
-        <Button label="확인" onPress={save} busy={busy} />
+        <Button label={T.ok} onPress={save} busy={busy} />
       </View>
     </Screen>
   );

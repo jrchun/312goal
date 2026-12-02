@@ -13,6 +13,7 @@ import { useScreenFocused } from '../lib/useScreenFocused';
 import { supabase } from '../lib/supabase';
 import type { RestoreCandidate } from '../lib/types';
 import { color, line, space, type } from '../theme';
+import { T } from '../copy/settings';
 
 type Msg = { text: string; tone: 'info' | 'error' } | null;
 
@@ -78,24 +79,24 @@ export default function Settings() {
   return (
     <Screen>
       <View style={styles.top}>
-        <Button variant="text" label="← 돌아가기" onPress={back} />
+        <Button variant="text" label={T.back} onPress={back} />
       </View>
-      <Text style={styles.title}>설정.</Text>
+      <Text style={styles.title}>{T.title}</Text>
       <Rule />
 
       <Section>
         <View style={styles.nameRow}>
           <View style={styles.family}>
-            <Field label="성" value={family} onChangeText={setFamily} maxLength={5} />
+            <Field label={T.family} value={family} onChangeText={setFamily} maxLength={5} />
           </View>
           <View style={styles.given}>
-            <Field label="이름" value={given} onChangeText={setGiven} maxLength={10} />
+            <Field label={T.given} value={given} onChangeText={setGiven} maxLength={10} />
           </View>
         </View>
         <Notice tone={msg.nick?.tone}>{msg.nick?.text}</Notice>
         {nameChanged ? (
         <Button
-          label="이름 저장"
+          label={T.saveName}
           busy={busy === 'nick'}
           disabled={!family.trim() || !given.trim()}
           onPress={() =>
@@ -106,7 +107,7 @@ export default function Settings() {
                   .from('profiles')
                   .update({ family_name: family.trim(), given_name: given.trim(), nickname: `${family.trim()}${given.trim()}` })
                   .eq('id', uid!),
-              '바꿨다.',
+              T.changed,
             )
           }
         />
@@ -116,14 +117,14 @@ export default function Settings() {
       {/* 토스 계정은 숫자 4자리가 없다(토스가 알아본다) */}
       {isTossAccount(s) ? null : (
       <Section>
-        <PinField label="내 숫자 4자리 바꾸기" value={newPin} onChange={setNewPin} />
+        <PinField label={T.pin} value={newPin} onChange={setNewPin} />
         <Notice tone={msg.pin?.tone}>{msg.pin?.text}</Notice>
         {newPin.length === 4 ? (
           <Button
-            label="숫자 저장"
+            label={T.savePin}
             busy={busy === 'pin'}
             onPress={async () => {
-              await run('pin', () => supabase.rpc('set_my_pin', { p_pin: newPin }), '바꿨다. 새 숫자 잊지 마.');
+              await run('pin', () => supabase.rpc('set_my_pin', { p_pin: newPin }), T.pinChanged);
               setNewPin('');
             }}
           />
@@ -133,14 +134,14 @@ export default function Settings() {
 
       {m && g ? (
         <Section>
-          <Stepper label="내 올해 목표" value={myGoal} onChange={setMyGoal} min={10} max={366} step={10} unit="회" />
+          <Stepper label={T.myGoal} value={myGoal} onChange={setMyGoal} min={10} max={366} step={10} unit={T.unit} />
           <Notice tone={msg.goal?.tone}>{msg.goal?.text}</Notice>
           {myGoal !== m.season_goal ? (
             <Button
-              label="목표 저장"
+              label={T.saveGoal}
               busy={busy === 'goal'}
               onPress={() =>
-                run('goal', () => supabase.from('group_members').update({ season_goal: myGoal }).eq('group_id', g.id).eq('user_id', uid!), '바꿨다.')
+                run('goal', () => supabase.from('group_members').update({ season_goal: myGoal }).eq('group_id', g.id).eq('user_id', uid!), T.changed)
               }
             />
           ) : null}
@@ -149,26 +150,26 @@ export default function Settings() {
 
       {isOwner && g ? (
         <Section>
-          <Label>그룹 설정 · 그룹장만</Label>
-          <Field label="그룹 이름" value={gName} onChangeText={setGName} maxLength={20} />
+          <Label>{T.groupSettings}</Label>
+          <Field label={T.groupName} value={gName} onChangeText={setGName} maxLength={20} />
           <Check checked={gWeekly == null} onToggle={() => setGWeekly(gWeekly == null ? 3 : null)}>
-            주간 목표 없음 · 각자 올해 목표만
+            {T.noWeekly}
           </Check>
           {gWeekly != null ? (
-            <Stepper label="주간 목표 (모두 같이)" value={gWeekly} onChange={setGWeekly} min={1} max={7} unit="회" />
+            <Stepper label={T.weekly} value={gWeekly} onChange={setGWeekly} min={1} max={7} unit={T.unit} />
           ) : null}
-          <Stepper label="새 멤버 기본 올해 목표" value={gSeason} onChange={setGSeason} min={10} max={366} step={10} unit="회" />
+          <Stepper label={T.newSeason} value={gSeason} onChange={setGSeason} min={10} max={366} step={10} unit={T.unit} />
           <Notice tone={msg.group?.tone}>{msg.group?.text}</Notice>
           {gName.trim() !== g.name || gWeekly !== g.weekly_goal || gSeason !== g.season_goal ? (
           <Button
-            label="그룹 설정 저장"
+            label={T.saveGroup}
             busy={busy === 'group'}
             disabled={!gName.trim()}
             onPress={() =>
               run(
                 'group',
                 () => supabase.from('groups').update({ name: gName.trim(), weekly_goal: gWeekly, season_goal: gSeason }).eq('id', g.id),
-                '바꿨다.',
+                T.changed,
               )
             }
           />
@@ -178,8 +179,8 @@ export default function Settings() {
 
       {isOwner && g && members.length ? (
         <Section>
-          <Label>멤버 숫자 초기화 · 그룹장만</Label>
-          <Text style={[type.caption]}>숫자를 잊은 멤버만. 임시 숫자가 나오면 그 멤버한테 직접 알려줘.</Text>
+          <Label>{T.resetTitle}</Label>
+          <Text style={[type.caption]}>{T.resetNote}</Text>
           <Notice tone={msg.reset?.tone}>{msg.reset?.text}</Notice>
           {members.map((mm) => (
             <View key={mm.user_id} style={styles.memberRow}>
@@ -187,15 +188,15 @@ export default function Settings() {
               {mm.can_pin ? (
                 <Button
                   variant="text"
-                  label="초기화"
+                  label={T.reset}
                   onPress={async () => {
                     const { data, error } = await supabase.rpc('reset_member_pin', { p_group_id: g.id, p_user: mm.user_id });
                     if (error) return say('reset', errorMessage(error), 'error');
-                    say('reset', `${mm.given_name ?? mm.display_name} 임시 숫자: ${data as string}. 들어오면 새 숫자로 바꾸게 된다.`);
+                    say('reset', T.resetDone(mm.given_name ?? mm.display_name, data as string));
                   }}
                 />
               ) : (
-                <Text style={type.caption}>{mm.claimable ? '아직 안 들어옴' : mm.toss ? '토스 계정' : '카카오 계정'}</Text>
+                <Text style={type.caption}>{mm.claimable ? T.notYet : mm.toss ? T.tossAccount : T.kakaoAccount}</Text>
               )}
             </View>
           ))}
@@ -204,22 +205,22 @@ export default function Settings() {
 
       {g ? (
         <Section>
-          <Label>초대 링크</Label>
+          <Label>{T.invite}</Label>
           <Notice tone={msg.invite?.tone}>{msg.invite?.text}</Notice>
           <Button
             variant="secondary"
-            label="초대 링크 복사"
+            label={T.copyInvite}
             onPress={async () => {
               const r = await copyOrShareInvite(g.invite_code);
-              if (r === 'copied') say('invite', '복사했다.');
+              if (r === 'copied') say('invite', T.copied);
             }}
           />
         </Section>
       ) : null}
 
       <Section>
-        <Label>내 인증 지우기</Label>
-        <Text style={[type.sentence, { color: color.black }]}>마이 화면에서 사진을 누르면 지울 수 있다.</Text>
+        <Label>{T.deleteCheckin}</Label>
+        <Text style={[type.sentence, { color: color.black }]}>{T.deleteCheckinNote}</Text>
       </Section>
 
       {/* 토스 계정은 로그아웃이 없다(토스 앱에서 열면 다시 자동으로 들어온다) */}
@@ -227,7 +228,7 @@ export default function Settings() {
       <Section>
         <Button
           variant="secondary"
-          label="로그아웃"
+          label={T.logout}
           arrow={false}
           onPress={async () => {
             await s.signOut();
@@ -238,17 +239,17 @@ export default function Settings() {
       )}
 
       <Section>
-        <Label>위험</Label>
+        <Label>{T.danger}</Label>
         <Notice tone={msg.danger?.tone}>{msg.danger?.text}</Notice>
         {g ? (
           confirm === 'leave' ? (
             <>
               <Text style={[type.sentence, styles.warn]}>
-                나가면 이 그룹의 내 인증 기록과 사진이 지워진다.{isOwner ? ' 그룹장은 다음 멤버에게 넘어간다. 혼자면 그룹이 없어진다.' : ''}
+                {T.leaveWarn(isOwner)}
               </Text>
               <Button
                 variant="poke"
-                label="정말 나간다"
+                label={T.leaveConfirm}
                 busy={busy === 'leave'}
                 onPress={async () => {
                   setBusy('leave');
@@ -262,18 +263,18 @@ export default function Settings() {
                   setBusy(null);
                 }}
               />
-              <Button variant="text" label="취소" onPress={() => setConfirm(null)} />
+              <Button variant="text" label={T.cancel} onPress={() => setConfirm(null)} />
             </>
           ) : (
-            <Button variant="text" label="그룹 나가기" onPress={() => setConfirm('leave')} />
+            <Button variant="text" label={T.leave} onPress={() => setConfirm('leave')} />
           )
         ) : null}
         {confirm === 'delete' ? (
           <>
-            <Text style={[type.sentence, styles.warn]}>탈퇴하면 프로필·인증 기록·사진이 바로 지워지고 되돌릴 수 없다.</Text>
+            <Text style={[type.sentence, styles.warn]}>{T.deleteWarn}</Text>
             <Button
               variant="poke"
-              label="정말 탈퇴한다"
+              label={T.deleteConfirm}
               busy={busy === 'delete'}
               onPress={async () => {
                 setBusy('delete');
@@ -287,10 +288,10 @@ export default function Settings() {
                 setBusy(null);
               }}
             />
-            <Button variant="text" label="취소" onPress={() => setConfirm(null)} />
+            <Button variant="text" label={T.cancel} onPress={() => setConfirm(null)} />
           </>
         ) : (
-          <Button variant="text" label="회원 탈퇴" onPress={() => setConfirm('delete')} />
+          <Button variant="text" label={T.deleteAccount} onPress={() => setConfirm('delete')} />
         )}
       </Section>
       <View style={{ height: space(10) }} />

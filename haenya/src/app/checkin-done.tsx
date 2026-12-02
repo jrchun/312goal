@@ -17,6 +17,7 @@ import { displayName, useSession } from '../lib/session';
 import { shareImage } from '../lib/share';
 import { color, space, type } from '../theme';
 import { paceSentence, seasonPace } from '../lib/season';
+import { T } from '../copy/checkin-done';
 
 /**
  * 인증 완료 — 올린 사진이 곧 공유 카드. 바로 아래 카톡 던지기와 스토리 저장. (가이드라인 07 · 인증 완료)
@@ -40,9 +41,9 @@ export default function CheckinDone() {
       weekCount: r.weekly_goal == null ? r.season_count : r.week_count,
       weeklyGoal: r.weekly_goal ?? r.season_goal,
       memo: r.counted
-        ? `${r.weekly_goal == null ? `올해 ${r.season_count}번째` : `이번 주 ${ordinalWord(r.week_count)} 번째`}${r.bonus ? ' · 2+1' : ''}`
-        : '오늘 한 장 더',
-      timeLabel: r.takenAt ? stickerTime(r.takenAt) : '날짜 미확인',
+        ? `${r.weekly_goal == null ? T.memoAnnual(r.season_count) : T.memoWeekly(ordinalWord(r.week_count))}${r.bonus ? ' · 2+1' : ''}`
+        : T.memoExtra,
+      timeLabel: r.takenAt ? stickerTime(r.takenAt) : T.unverified,
     };
   }, [r, membership, profile?.nickname]);
 
@@ -62,12 +63,12 @@ export default function CheckinDone() {
 
   const annual = r.weekly_goal == null;
   const left = annual ? Math.max(0, r.season_goal - r.season_count) : Math.max(0, (r.weekly_goal ?? 0) - r.week_count);
-  const title = r.counted ? '했다.' : '이미 했다.';
+  const title = r.counted ? T.title : T.titleAgain;
   const sentence = !r.counted
-    ? '오늘은 이미 했다. 사진만 저장할게.'
+    ? T.already
     : annual
-      ? left > 0 ? `올해 ${left}번 남았다. ${paceSentence(seasonPace(r.season_count, r.season_goal, r.check_date).diff)}` : '올해 목표 끝. 더 해도 된다.'
-      : left > 0 ? `${countWord(left)} 번 남았다.` : '이번 주 끝.';
+      ? left > 0 ? T.annualLeft(left, paceSentence(seasonPace(r.season_count, r.season_goal, r.check_date).diff)) : T.annualDone
+      : left > 0 ? T.weeklyLeft(countWord(left)) : T.weeklyDone;
 
   const toKakao = async () => {
     if (!input) return;
@@ -77,11 +78,11 @@ export default function CheckinDone() {
       const square = await makeDidSquareCard(input);
       await shareCardToKakao({
         image: square,
-        title: `${input.nickname} 했다.`,
-        description: `${input.groupName} · ${annual ? '올해' : '이번 주'} ${input.weekCount}/${input.weeklyGoal}`,
+        title: T.shareTitle(input.nickname),
+        description: `${input.groupName} · ${annual ? T.year : T.week} ${input.weekCount}/${input.weeklyGoal}`,
         // 그룹 초대 주소: 같은 그룹이면 바로 홈, 아니면 내 자리 고르기
         link: `${siteUrl()}/join/${membership?.group.invite_code ?? ''}`,
-        buttonTitle: '나도 인증하러 가기',
+        buttonTitle: T.shareButton,
       });
     } catch (e) {
       if (e instanceof Error && e.message === 'CANCELLED') {
@@ -89,7 +90,7 @@ export default function CheckinDone() {
         return;
       }
       console.warn('kakao share failed', e);
-      setNotice({ text: '카톡 공유가 안 열렸다. 카드를 저장해서 직접 보내.', tone: 'error' });
+      setNotice({ text: T.kakaoFailed, tone: 'error' });
     }
     setBusy(null);
   };
@@ -115,22 +116,22 @@ export default function CheckinDone() {
         // 연말 2+1 이벤트: 연속 짝수째 날 (DB가 판정)
         <View style={styles.bonus}>
           <BonusStar size={16} label="2+1" />
-          <Text style={[type.sentence, { color: color.black, flex: 1 }]}>이틀 연속. 올해 누적 하나 더 줬다.</Text>
+          <Text style={[type.sentence, { color: color.black, flex: 1 }]}>{T.bonus}</Text>
         </View>
       ) : null}
       <Text style={[type.sentence, styles.sentence]}>
-        {displayName(profile) ? `${displayName(profile)}. ` : ''}
+        {displayName(profile) ? T.who(displayName(profile)) : ''}
         {sentence}
       </Text>
       {!r.date_verified ? (
-        <Text style={[type.caption, styles.sentence]}>촬영 날짜가 없는 사진이라 "날짜 미확인"으로 남는다. 판단은 친구들 몫.</Text>
+        <Text style={[type.caption, styles.sentence]}>{T.unverifiedNote}</Text>
       ) : null}
 
       <View style={styles.actions}>
         {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
-        <Button label={`단톡방에 "나 했다" 던지기`} onPress={toKakao} busy={busy === 'kakao'} disabled={!input || !!busy} />
-        <Button variant="secondary" label="인스타 스토리로 저장" onPress={toStory} busy={busy === 'story'} disabled={!story || !!busy} />
-        <Button variant="text" label="나중에, 홈으로" onPress={() => router.replace('/home')} />
+        <Button label={T.toKakao} onPress={toKakao} busy={busy === 'kakao'} disabled={!input || !!busy} />
+        <Button variant="secondary" label={T.toStory} onPress={toStory} busy={busy === 'story'} disabled={!story || !!busy} />
+        <Button variant="text" label={T.later} onPress={() => router.replace('/home')} />
       </View>
       <SaveImageSheet uri={sheet} onClose={() => setSheet(null)} />
     </Screen>

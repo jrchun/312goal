@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { color, font, layout, line, space, type } from '../theme';
 import { Button } from './Button';
+import { T } from '../copy/components';
 
 /** 무소식으로 보는 기준 (일) */
 export const SILENT_DAYS = 3;
@@ -42,10 +43,10 @@ export function RankRow({
         >
           {name}
         </Text>
-        {silent ? <Text style={styles.silent}>{daysSilent}일째 무소식</Text> : null}
+        {silent ? <Text style={styles.silent}>{T.silent(daysSilent ?? 0)}</Text> : null}
       </View>
       {silent && onPoke ? (
-        <Button variant="poke" label={poked ? '찔렀다' : '찌르기'} onPress={onPoke} disabled={poked} />
+        <Button variant="poke" label={poked ? T.poked : T.poke} onPress={onPoke} disabled={poked} />
       ) : (
         <View style={styles.right}>
           <Text style={{ ...font.display, fontSize: compact ? size : 22, lineHeight: size * 1.2, color: color.black }}>{value}</Text>

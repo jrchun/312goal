@@ -1,0 +1,26 @@
+/** 연말 2+1 이벤트 화면 문구 (웹판). 토스판은 src/toss/copy/event.ts */
+export const T = {
+  rules: [
+    ['기간', '12.1 – 12.31. 그 전 기록은 안 센다.'],
+    ['방법', '연속 2·4·6일째마다 +1. 쉬면 처음부터.'],
+    ['어디에', '올해 누적에만. 이번 주 횟수는 그대로.'],
+    ['표시', '보너스 받은 인증엔 황금별.'],
+  ] as [string, string][],
+  shareTitle: '했냐 연말 2+1 이벤트',
+  shareDescription: '이틀 연속 하면 하나 더 준다. 12월 31일까지.',
+  shareButton: '이벤트 보기',
+  cardFailed: '포스터를 못 만들었다. 다시 해봐.',
+  heroLabel: '했냐? 연말 한정 이벤트',
+  over: '끝',
+  soon: '곧',
+  heroLine: '이틀 연속 하면\n하나 더 준다.',
+  priceLabel: '이틀 연속\n운동하면',
+  priceOld: '2회',
+  priceNew: '3회',
+  myBonus: '지금까지 내 보너스',
+  tab: '했냐\n2+1',
+  ended: '이벤트 끝났다. 받은 보너스는 올해 누적에 그대로 있다.',
+  share: '단톡방에 포스터 던지기',
+  home: '홈으로',
+  start: '했냐 시작하기',
+};

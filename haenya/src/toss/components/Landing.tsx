@@ -15,6 +15,7 @@ import { nextRoute, useSession } from '../../lib/session';
 import { useScreenFocused } from '../../lib/useScreenFocused';
 import { color, space, type } from '../../theme';
 import { signInWithToss } from '../auth';
+import { BRAND } from '../copy/components';
 
 export function Landing() {
   const s = useSession();
@@ -36,7 +37,7 @@ export function Landing() {
       await signInWithToss();
       await s.refresh();
     } catch {
-      setError('토스에서 확인이 안 됐다. 잠깐 뒤에 다시.');
+      setError('토스에서 확인하지 못했어요. 잠시 뒤에 다시 시도해 주세요.');
     }
     setBusy(false);
   };
@@ -44,11 +45,11 @@ export function Landing() {
   return (
     <Screen>
       <Text style={[type.headline, styles.headline]} adjustsFontSizeToFit numberOfLines={1}>
-        했냐?
+        {BRAND}
       </Text>
       <Rule />
       <Text style={[type.sentence, styles.sentence]}>
-        친구끼리 운동 인증.{'\n'}사진 한 장이면 끝.{'\n'}안 하면 친구가 찌른다.
+        친구들과 운동 인증을 해요.{'\n'}사진 한 장이면 끝나요.{'\n'}안 하면 친구가 찔러요.
       </Text>
       <View style={styles.actions}>
         <Notice tone="error">{error}</Notice>

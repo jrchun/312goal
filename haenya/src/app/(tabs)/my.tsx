@@ -15,6 +15,7 @@ import { loadBoard, loadGroupTab, loadMyTab, MyTab, myKey } from '../../lib/tabD
 import { loadFeed } from '../../lib/feed';
 import { displayName, useSession } from '../../lib/session';
 import { color, font, line, space, type } from '../../theme';
+import { T } from '../../copy/my';
 
 /** 마이 — 시즌 누적을 가장 크게, 연말 예측으로 압박. 52주 칸, 찌른·찔린 횟수, 내 인증샷 */
 export default function My() {
@@ -60,7 +61,7 @@ export default function My() {
     () =>
       photos.map((p) => {
         const [, m, d] = p.check_date.split('-');
-        const notes = [p.counted ? '' : '사진만 저장', p.date_verified ? '' : '날짜 미확인'].filter(Boolean);
+        const notes = [p.counted ? '' : T.photoOnly, p.date_verified ? '' : T.unverified].filter(Boolean);
         return {
           id: p.id,
           url: urls[p.photo_path],
@@ -83,26 +84,26 @@ export default function My() {
           {displayName(profile)} · {group?.name}
         </Text>
         <View style={styles.links}>
-          <Button variant="text" label="설정" onPress={() => router.push('/settings')} />
+          <Button variant="text" label={T.settings} onPress={() => router.push('/settings')} />
         </View>
       </View>
-      {!data ? <Text style={[type.caption, styles.loading]}>불러오는 중.</Text> : null}
+      {!data ? <Text style={[type.caption, styles.loading]}>{T.loading}</Text> : null}
       {data ? (
       <>
-      <Label>{stats?.season_year ?? checkDate().slice(0, 4)} 시즌 누적</Label>
+      <Label>{T.seasonTotal(stats?.season_year ?? checkDate().slice(0, 4))}</Label>
       <Text style={[type.progress, styles.big]}>
         {count}
         <Text style={{ color: color.gray, fontSize: 56 }}>/{goal}</Text>
       </Text>
       <Text style={[type.sentence, { color: color.black }]}>
-        이 속도면 연말에 <Text style={{ color: color.textRed }}>{projected}회</Text>.{' '}
-        {short > 0 ? `${short}회 모자람.` : '목표 넘긴다.'}
+        {T.paceBefore}<Text style={{ color: color.textRed }}>{T.times(projected)}</Text>{T.paceAfter}{' '}
+        {short > 0 ? T.short(short) : T.over}
       </Text>
       <View style={styles.gapRule}><Rule /></View>
 
       <View style={styles.sectionHead}>
-        <Label>52주 기록</Label>
-        <Text style={type.caption}>■ 달성 · □ 미달 · 빨강 이번 주</Text>
+        <Label>{T.weeks52}</Label>
+        <Text style={type.caption}>{T.legend}</Text>
       </View>
       <View style={styles.weeks}>
         {cells.map((c) => (
@@ -119,18 +120,18 @@ export default function My() {
       </View>
 
       <View style={styles.stats}>
-        <Stat value={`${stats?.streak_weeks ?? 0}주`} label="연속 달성" />
-        <Stat value={`${stats?.nudges_sent ?? 0}번`} label="찌른 횟수" />
-        <Stat value={`${stats?.nudges_received ?? 0}번`} label="찔린 횟수" />
+        <Stat value={T.weeks(stats?.streak_weeks ?? 0)} label={T.streak} />
+        <Stat value={T.count(stats?.nudges_sent ?? 0)} label={T.sent} />
+        <Stat value={T.count(stats?.nudges_received ?? 0)} label={T.received} />
       </View>
       <Rule weight="row" />
 
       <View style={styles.section}>
         <View style={styles.sectionHead}>
-          <Label>내 인증샷</Label>
+          <Label>{T.myPhotos}</Label>
           {photos.length ? (
             <Pressable accessibilityRole="link" hitSlop={12} onPress={() => router.push('/clip')}>
-              <Text style={[type.caption, { color: color.black }]}>내 영상 보기 →</Text>
+              <Text style={[type.caption, { color: color.black }]}>{T.clip}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -141,7 +142,7 @@ export default function My() {
             onPress={setOpen}
           />
         ) : (
-          <Text style={[type.sentence, { color: color.black }]}>아직 한 장도 없다.</Text>
+          <Text style={[type.sentence, { color: color.black }]}>{T.noPhotos}</Text>
         )}
       </View>
       </>

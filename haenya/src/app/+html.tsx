@@ -2,6 +2,11 @@ import { ScrollViewStyleReset, useServerDocumentContext } from 'expo-router/html
 import type { PropsWithChildren } from 'react';
 import { IS_TOSS } from '../lib/target';
 
+/** 링크 미리보기 문구. 토스판은 서비스 이름 "했나요" + 해요체 (토스 검수 규칙) */
+const META = IS_TOSS
+  ? { name: '했나요', title: '오늘 했나요?', description: '친구들과 운동 인증을 해요. 사진 한 장이면 끝나요.' }
+  : { name: '했냐', title: '너도 했냐?', description: '친구끼리 운동 인증. 사진 한 장이면 끝. 안 하면 단톡방에서 찔린다.' };
+
 /**
  * 웹 정적 HTML의 뼈대 (웹에서만 쓰임).
  * 본문 글꼴(Gothic A1)은 Google Fonts: 한글을 잘게 나눠 화면에 쓰인 글자만 받는다.
@@ -51,11 +56,11 @@ export default function Root({ children }: PropsWithChildren) {
             <meta name="apple-mobile-web-app-status-bar-style" content="default" />
           </>
         )}
-        <meta name="description" content="친구끼리 운동 인증. 사진 한 장이면 끝. 안 하면 단톡방에서 찔린다." />
+        <meta name="description" content={META.description} />
         <meta property="og:type" content="website" />
-        <meta property="og:site_name" content="했냐" />
-        <meta property="og:title" content="너도 했냐?" />
-        <meta property="og:description" content="친구끼리 운동 인증. 사진 한 장이면 끝. 안 하면 단톡방에서 찔린다." />
+        <meta property="og:site_name" content={META.name} />
+        <meta property="og:title" content={META.title} />
+        <meta property="og:description" content={META.description} />
         <meta property="og:image" content={`${SITE}/og.png`} />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />

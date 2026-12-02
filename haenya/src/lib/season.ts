@@ -16,7 +16,4 @@ export function seasonPace(count: number, goal: number, today = checkDate()): { 
   return { pct: goal > 0 ? Math.floor((count / goal) * 100) : 0, diff: count - expected };
 }
 
-/** "5회 앞섰다." / "3회 모자라다." / "딱 맞다." */
-export function paceSentence(diff: number): string {
-  return diff > 0 ? `${diff}회 앞섰다.` : diff < 0 ? `${-diff}회 모자라다.` : '딱 맞다.';
-}
+export { paceSentence } from '../copy/common';

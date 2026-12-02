@@ -308,6 +308,7 @@
   **토스판에서 달라야 하는 것은 `src/toss/`에 같은 경로의 파일로 만든다** → 토스 빌드 때 `metro.config.js`가 원래 파일 대신 끼운다(예: `src/lib/kakao.web.ts` → `src/toss/lib/kakao.ts`). 새로 만들면 `src/toss/_check.ts`에 한 줄. 토스 SDK는 `src/toss/sdk.ts`에서만.
   `src/app/`·`+html`은 못 갈아 끼우니 작은 차이만 `IS_TOSS`, 큰 차이는 부품(`src/components/`)으로 빼서 갈아 끼운다. 목록·떼어 내는 법: `docs/toss-miniapp.md` "코드 구조".
 - 토스판 규칙: 로그인 화면 없음(토스 식별키 자동 로그인 `/api/toss-login`, 계정 `t…@toss.haenya.app`, 숫자 4자리 없음), 웹 계정 되찾기 길 없음, 라이트 모드만, 확대 금지, 공유 링크는 토스 링크(`intoss://haenya?join=코드`)만 — 웹 주소로 보내면 검수 반려.
+- **토스판 이름·말투(사용자 결정 2026-12-02): 서비스 이름 "했나요?", 문구는 해요체**(토스 화면 글 가이드). 화면 문구는 `src/copy/<화면>.ts`(웹판 반말)에서 가져다 쓰고, 토스판은 `src/toss/copy/<화면>.ts`(해요체)로 갈아 끼운다. **화면에 문구를 새로 넣으면 두 파일 다**(빠지면 `npm run typecheck` 오류). 약관·방침 본문은 `src/components/docs/`(토스판 `src/toss/components/docs/`).
 - 웹판 화면을 고칠 때 토스판이 같이 바뀐다. 웹 전용 문구(예: "웹에서 바로 시작")·기능(카카오·홈 화면 추가)은 `IS_TOSS`로 가린다.
 
 ## 명령

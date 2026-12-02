@@ -4,6 +4,7 @@ import { Platform, View } from 'react-native';
 import { nextRoute, profileComplete, useSession } from '../../lib/session';
 import { useScheme } from '../../lib/useScheme';
 import { color, font } from '../../theme';
+import { T } from '../../copy/components';
 
 /**
  * 하단 메뉴: 홈 · 그룹 · 마이. 아이콘 없이 글자만. 로그인·그룹이 없으면 들어올 수 없다.
@@ -50,9 +51,9 @@ export default function TabsLayout() {
         tabBarLabelPosition: 'beside-icon',
       }}
     >
-      <Tabs.Screen name="home" options={{ title: '홈' }} />
-      <Tabs.Screen name="group" options={{ title: '그룹' }} />
-      <Tabs.Screen name="my" options={{ title: '마이' }} />
+      <Tabs.Screen name="home" options={{ title: T.tabHome }} />
+      <Tabs.Screen name="group" options={{ title: T.tabGroup }} />
+      <Tabs.Screen name="my" options={{ title: T.tabMy }} />
     </Tabs>
   );
 }

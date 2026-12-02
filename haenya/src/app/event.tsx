@@ -16,13 +16,9 @@ import { useSession } from '../lib/session';
 import { shareImage } from '../lib/share';
 import { MyTab, myKey } from '../lib/tabData';
 import { color, font, layout, line, space, type } from '../theme';
+import { T } from '../copy/event';
 
-const RULES: [string, string][] = [
-  ['기간', '12.1 – 12.31. 그 전 기록은 안 센다.'],
-  ['방법', '연속 2·4·6일째마다 +1. 쉬면 처음부터.'],
-  ['어디에', '올해 누적에만. 이번 주 횟수는 그대로.'],
-  ['표시', '보너스 받은 인증엔 황금별.'],
-];
+const RULES = T.rules;
 
 /**
  * 연말 2+1 이벤트 (사용자 요청 2026-12-01) — 헬스장 전단처럼.
@@ -51,16 +47,16 @@ export default function EventPage() {
       card = await makeEventCard();
       await shareCardToKakao({
         image: card,
-        title: '했냐 연말 2+1 이벤트',
-        description: '이틀 연속 하면 하나 더 준다. 12월 31일까지.',
+        title: T.shareTitle,
+        description: T.shareDescription,
         link: `${siteUrl()}/event`,
-        buttonTitle: '이벤트 보기',
+        buttonTitle: T.shareButton,
       });
     } catch (e) {
       if (!(e instanceof Error && e.message === 'CANCELLED')) {
         // 카톡이 안 열리면 포스터를 저장해서 직접 보내게
         if (card && (await shareImage(card, 'haenya-2plus1.jpg')) === 'manual') setSheet(URL.createObjectURL(card));
-        else if (!card) setNotice('포스터를 못 만들었다. 다시 해봐.');
+        else if (!card) setNotice(T.cardFailed);
       }
     }
     setBusy(false);
@@ -71,25 +67,25 @@ export default function EventPage() {
       {/* 빨강 머리: 거대한 2+1 */}
       <View style={styles.hero}>
         <View style={styles.heroTop}>
-          <Text style={styles.heroLabel}>했냐? 연말 한정 이벤트</Text>
+          <Text style={styles.heroLabel}>{T.heroLabel}</Text>
           <View style={styles.dday}>
-            <Text style={styles.ddayText}>{over ? '끝' : on ? `D-${left - 1 === 0 ? 'DAY' : left - 1}` : '곧'}</Text>
+            <Text style={styles.ddayText}>{over ? T.over : on ? `D-${left - 1 === 0 ? 'DAY' : left - 1}` : T.soon}</Text>
           </View>
         </View>
         <View style={styles.heroRule} />
         <Text style={styles.big}>2+1</Text>
         <View style={styles.lineRow}>
-          <Text style={styles.heroLine}>이틀 연속 하면{'\n'}하나 더 준다.</Text>
+          <Text style={styles.heroLine}>{T.heroLine}</Text>
           <View style={styles.starSticker}><Text style={styles.starBig}>★</Text></View>
         </View>
       </View>
 
       {/* 정가 → 이벤트가 */}
       <View style={styles.priceRow}>
-        <Text style={[type.label, styles.priceLabel]}>이틀 연속{'\n'}운동하면</Text>
-        <Text style={styles.priceOld}>2회</Text>
+        <Text style={[type.label, styles.priceLabel]}>{T.priceLabel}</Text>
+        <Text style={styles.priceOld}>{T.priceOld}</Text>
         <Text style={styles.priceArrow}>→</Text>
-        <Text style={styles.priceNew}>3회</Text>
+        <Text style={styles.priceNew}>{T.priceNew}</Text>
       </View>
       <Rule />
 
@@ -103,14 +99,14 @@ export default function EventPage() {
       {/* 멤버: 떼어 가는 전단 꼬리 자리에 내 보너스 (같은 높이라 한 화면 유지) */}
       {member && my?.bonus != null ? (
         <View style={styles.mine}>
-          <Text style={[type.label, { color: color.black }]}>지금까지 내 보너스</Text>
+          <Text style={[type.label, { color: color.black }]}>{T.myBonus}</Text>
           <Text style={styles.mineNum}>+{my.bonus}</Text>
         </View>
       ) : (
         <View style={styles.tabs}>
           {Array.from({ length: 7 }, (_, i) => (
             <View key={i} style={[styles.tab, i === 0 && { borderLeftWidth: 0 }]}>
-              <Text style={styles.tabText}>{'했냐\n2+1'}</Text>
+              <Text style={styles.tabText}>{T.tab}</Text>
             </View>
           ))}
         </View>
@@ -119,14 +115,14 @@ export default function EventPage() {
       <View style={styles.actions}>
         <Notice tone="error">{notice}</Notice>
         {over ? (
-          <Text style={[type.sentence, { color: color.black }]}>이벤트 끝났다. 받은 보너스는 올해 누적에 그대로 있다.</Text>
+          <Text style={[type.sentence, { color: color.black }]}>{T.ended}</Text>
         ) : (
-          <Button label="단톡방에 포스터 던지기" onPress={share} busy={busy} />
+          <Button label={T.share} onPress={share} busy={busy} />
         )}
         {member ? (
-          <Button variant="secondary" label="홈으로" onPress={() => router.replace('/home')} />
+          <Button variant="secondary" label={T.home} onPress={() => router.replace('/home')} />
         ) : (
-          <Button variant="secondary" label="했냐 시작하기" onPress={() => router.replace('/')} />
+          <Button variant="secondary" label={T.start} onPress={() => router.replace('/')} />
         )}
       </View>
       <SaveImageSheet uri={sheet} onClose={() => setSheet(null)} />
