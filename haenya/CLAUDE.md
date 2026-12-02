@@ -271,17 +271,16 @@
 - 웹 글꼴: 제목 Black Han Sans는 직접 올린 `public/fonts/black-han-sans.woff2`(한글 전체 185KB, preload + font-display:block — 얇은 기본 글꼴로 보였다가 굵게 바뀌던 문제, 사용자 제보 2026-11-10), 본문 Gothic A1은 Google Fonts(`src/app/+html.tsx`). 앱은 폰트 파일(`src/lib/fonts.native.ts`). 스타일에는 `...font.display`처럼 펼쳐 쓴다(웹은 굵기를 fontWeight로).
 - `+html.tsx`는 `useServerDocumentContext()`의 headNodes·bodyNodes를 꼭 넣는다(빠지면 JS·스타일이 안 들어가 화면이 깨짐).
 - Claude는 Cloudflare MCP(`execute`, Workers·Workers Builds·도메인)와 프록시 토큰(api.cloudflare.com, Pages만)으로 설정·배포 상태를 확인한다.
-- 이 주소는 카카오 콘솔(플랫폼 Web, 앱 대표 도메인)과 Supabase Redirect URLs(`https://haenya.pages.dev/**`)에 등록돼 있어야 로그인이 된다.
+- 새 주소·옛 주소 모두 카카오 콘솔(플랫폼 Web, JS SDK 도메인, 제품 링크 웹 도메인, Redirect URI)과 Supabase Redirect URLs에 등록돼 있다(2026-12-02). 주소를 늘리면 둘 다에 추가해야 카톡 공유·카카오 로그인이 된다.
   Supabase 로그인 설정 변경은 Claude가 직접 못 한다(안전장치) → 사용자가 대시보드에서.
 
 ## 앱 허브 연결 (2026-11-25)
 
 - 앱 허브(https://hub.woongstudio.com)가 하루 한 번 `/app.json`(`public/app.json`: 이름·설명·상태)·`/api/health`(`functions/api/health.ts`)·`/og.png`를 읽어 카드로 보여 준다. 형식은 app_starter `docs/HUB.md`.
-- 허브는 원래 같은 도메인 앱만 받지만, 옮기기 전까지 `haenya.pages.dev` 하나만 허브 설정 `OWNER_HOSTS`로 허용해 등록했다.
-- 옮기는 날 허브 줄을 새 주소로: `POST https://hub.woongstudio.com/api/register {"url":"https://haenya.woongstudio.com","replaces":"https://haenya.pages.dev"}`(두 주소의 app.json이 같아서 옮겨진다). 그 뒤 허브 `OWNER_HOSTS`에서 빼도 된다.
+- 2026-12-02 허브 줄을 새 주소 `https://haenya.woongstudio.com`으로 옮겼다. 허브 설정 `OWNER_HOSTS`의 `haenya.pages.dev`는 이제 빼도 된다.
 - 큰 기능을 바꾸면 `public/app.json`의 `updatedAt`을 그날로.
 
-## 새 주소로 옮기기: haenya.woongstudio.com (2026-12-02 진행 중)
+## 새 주소로 옮기기: haenya.woongstudio.com (2026-12-02 옮김)
 
 사용자가 `woongstudio.com`을 샀다(같은 Cloudflare 계정). **2027-01-01 오픈 전에** 옮긴다. 옮기면서 Pages → Workers로 바꿨다(위 "배포").
 - **브라우저 저장소는 주소마다 따로**라, 모든 사람이 새 주소에서 이름 + 숫자 4자리로 한 번 되찾기를 해야 한다(홈 화면 아이콘도 새로 추가). 새 주소의 첫 되찾기 때 비밀번호가 새 비밀값으로 맞춰지고, 옛 주소 로그인은 풀리지 않는다.
@@ -289,10 +288,10 @@
 
 순서(★ 사람):
 1. (끝, 12-02) Worker `haenya` + Workers Builds 연결 + 사용자 지정 도메인 `haenya.woongstudio.com`(wrangler.jsonc routes, DNS 자동) + 새 HAENYA_AUTH_SECRET. 실서버 점검: 가입·그룹 만들기·홈·다른 브라우저 되찾기·건강모임 초대 화면 OK.
-2. ★ 카카오 콘솔: 플랫폼 Web 사이트 도메인, JavaScript SDK 도메인, 제품 링크 관리 › 웹 도메인, 카카오 로그인 Redirect URI(`/auth/kakao`)에 `https://haenya.woongstudio.com` **추가**(옛 주소는 지우지 않는다). **카톡 공유(찌르기·나 했다)가 이게 있어야 된다.**
-3. ★ Supabase › Authentication › URL Configuration: Redirect URLs에 `https://haenya.woongstudio.com/**` 추가, Site URL을 새 주소로(카카오 로그인용, 보조).
-4. 옛 Pages 환경 변수 `CANONICAL_ORIGIN` = `https://haenya.woongstudio.com` → 다시 배포(Claude, 프록시 토큰으로 가능). 옛 주소 `/join/코드`가 새 주소로 넘어가는지 확인.
-5. 새 주소에서 카톡 공유·인증샷 점검. 카카오 "공유 디버거"로 미리보기 캐시 지우기(★). 허브 줄도 새 주소로(위 "앱 허브 연결").
+2. (끝, 12-02 사용자) 카카오 콘솔: 플랫폼 Web 사이트 도메인, JavaScript SDK 도메인, 제품 링크 관리 › 웹 도메인, 카카오 로그인 Redirect URI(`/auth/kakao`)에 `https://haenya.woongstudio.com` **추가**(옛 주소는 지우지 않는다). **카톡 공유(찌르기·나 했다)가 이게 있어야 된다.**
+3. (끝, 12-02 사용자) Supabase › Authentication › URL Configuration: Redirect URLs에 `https://haenya.woongstudio.com/**` 추가, Site URL을 새 주소로(카카오 로그인용, 보조).
+4. (끝, 12-02) 옛 Pages 환경 변수 `CANONICAL_ORIGIN` = `https://haenya.woongstudio.com` → 다시 배포. 옛 주소 화면(`/`, `/home`, `/join/코드`, `/restore?…`)은 301로 새 주소, `/api/*`·`/app.json`은 그대로 확인.
+5. (끝, 12-02) 새 주소에서 `Kakao.Share.uploadImage` 성공(등록 안 된 workers.dev는 "domain mismatched"로 거절 — 대조 확인). 허브 줄 새 주소로 옮김(replaced). 남은 것: 실제 폰에서 카톡 보내기·인증샷, 카카오 "공유 디버거"로 미리보기 캐시 지우기(★, 선택).
 6. 멤버들에게 "새 주소에서 이름 + 숫자로 한 번 들어와 달라" 안내(건강모임_2026).
 
 ## 명령
