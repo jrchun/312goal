@@ -31,15 +31,45 @@
 2. (선택) 클라우드 세션에서 콘솔 MCP 로그인 승인. 안 되면 내 컴퓨터 Claude Code에서.
 3. 결정: 웹 계정과 토스 계정을 **따로 둔다(추천)** / 잇는다(토스 채널톡에 "자체 로그인"으로 보는지 먼저 문의).
 
+### 코드 구조: 한 코드 + 토스판 파일 따로 (사용자 결정 2026-12-02)
+
+지금은 웹과 같이 고치고, 나중에 언제든 별도 앱으로 떼어 낼 수 있게 한다. 통째 복사는 안 한다(같은 수정을 두 번 하게 돼서).
+
+- **토스판에서 달라야 하는 것은 `src/toss/`에 모은다.** `src/` 아래와 같은 경로에 파일을 두면 토스 빌드 때 원래 파일 대신 쓴다
+  (`metro.config.js`가 갈아 끼움. 파일 이름의 `.web`/`.native`는 빼고 맞춘다. 웹 빌드는 `src/toss/`를 안 본다).
+
+  | 토스판 파일 | 원래(웹) 파일 | 다른 점 |
+  |---|---|---|
+  | `src/toss/lib/autoLogin.ts` | `src/lib/autoLogin.ts` | 들어오자마자 토스 식별키 로그인 (웹: 없음) |
+  | `src/toss/lib/device-auth.ts` | `src/lib/device-auth.ts` | "가입" = 토스 로그인. 숫자 되찾기·빈 자리 들어가기 없음 |
+  | `src/toss/lib/invite.ts` | `src/lib/invite.ts` | 서버 주소 고정, 초대 = 토스 링크, 화면엔 "초대 코드 …" |
+  | `src/toss/lib/kakao.ts` | `src/lib/kakao.web.ts` | 카카오 SDK 대신 휴대폰 공유 창(카드 그림+문장+토스 링크) |
+  | `src/toss/lib/share.ts` | `src/lib/share.web.ts` | 공유 창 안 되면 토스 SDK로 휴대폰에 저장 |
+  | `src/toss/lib/useScheme.ts` | `src/lib/useScheme.ts` | 항상 밝게 |
+  | `src/toss/components/Landing.tsx` | `src/components/Landing.tsx` | 첫 화면: 토스 링크 입구(?join=, ?go=event), [시작하기] |
+
+  토스판에만 있는 것: `src/toss/sdk.ts`(토스 SDK를 부르는 유일한 곳), `auth.ts`(토스 로그인), `config.ts`(appName·서버 주소),
+  `_check.ts`(토스판 파일이 원래 파일과 내보내는 모양이 같은지 타입 검사 — 새 토스판 파일을 만들면 한 줄 추가).
+- **화면 주소 파일(`src/app/`)과 `+html`은 갈아 끼울 수 없다.** 화면 전체가 다르면 내용을 `src/components/`의 부품으로 빼고 부품을 갈아 끼운다(첫 화면처럼).
+  작은 차이만 `IS_TOSS`(`src/lib/target.ts`)로 가른다. 지금 쓰는 곳: `src/app/+html.tsx`(확대 막기·라이트·홈 화면 태그), `src/app/join/[code].tsx`(웹 계정 동그라미 숨김), `src/app/login.tsx`(문구). 확인: `grep -rn IS_TOSS src --exclude-dir=toss`
+- **계정 종류에 따른 차이**(웹 화면에도 토스 사람이 보이니까 떼어 내도 남는 것)는 공통 코드에 둔다: `isTossAccount`(숫자 4자리 없음, 로그아웃 없음, 설정의 "토스 계정"), `restore_candidates`의 `toss` 칸.
+
+**나중에 별도 앱으로 떼어 낼 때**
+1. `haenya/`를 새 폴더(예: `haenya-toss/`)로 복사.
+2. `src/toss/` 안의 파일을 같은 경로(`src/…`)에 덮어쓴다(`.web` 붙은 원래 파일은 지움). `src/toss/sdk.ts`·`auth.ts`·`config.ts`는 `src/lib/toss/` 같은 곳으로.
+3. `IS_TOSS`를 쓰던 곳에서 웹 쪽 분기를 지우고, `metro.config.js`의 갈아 끼우기 부분을 지운다.
+4. 웹 전용(카카오, 웹 되찾기 `/restore`, `/auth/kakao`, 홈 화면 추가 태그, `functions/api/register·restore·claim·kakao-*`)을 지운다.
+5. 빌드 명령을 `build`로 바꾸고 배포 설정을 새 폴더로. DB는 그대로 같이 써도 된다.
+
 ### 1차 진행 상황 (2026-12-02 시작)
 
 **된 것 (코드, main 반영)**
 - 토스용 빌드: `npm run build:ait`(`scripts/build-ait.sh`) → `dist-toss/` → `haenya.ait`(약 1MB). 웹 빌드(`build:web`, `dist/`)는 그대로.
-  - 같은 코드에서 `EXPO_PUBLIC_TARGET=toss`로 가른다: `src/lib/target.ts`의 `IS_TOSS`. 토스 SDK(`@apps-in-toss/web-framework` 3.12.1)는 `src/lib/toss.ts`에서 `import()`로만 불러서 웹판 첫 화면엔 안 들어간다.
+  - 같은 코드에서 `EXPO_PUBLIC_TARGET=toss`로 빌드하고, 다른 부분은 `src/toss/`의 파일로 갈아 끼운다(위 "코드 구조"). 토스 SDK(`@apps-in-toss/web-framework` 3.12.1)는 `src/toss/sdk.ts`에서 `import()`로만 부른다.
   - 설정 `apps-in-toss.config.ts`: appName `haenya`(콘솔 이름과 같아야 함), 카메라·앨범 권한, 내비게이션 바(뒤로·홈, 라이트), 당겨서 새로고침·스와이프 뒤로 끔.
   - 토스판 HTML: 확대 막기(`user-scalable=no`), `color-scheme: light only`, 홈 화면 추가용 태그 뺌. 하단 메뉴·사진 보기는 항상 밝게(`useScheme`).
   - 토스판의 서버·그림 주소는 `https://haenya.woongstudio.com`(`siteUrl()`).
-- 로그인: 화면 없이 자동. `User.createAnonymousKeyAuthCode()` → `/api/toss-login`(`functions/api/toss-login.ts`) → 토스 서버(mTLS)에서 식별키로 교환 → 가짜 이메일 `t<식별키 해시 32자>@toss.haenya.app` + 비밀번호(HMAC, 웹과 같은 `HAENYA_AUTH_SECRET`) → 화면이 로그인, 처음이면 가입(`src/lib/toss-auth.ts`, `SessionProvider`).
+- 로그인: 화면 없이 자동. `User.createAnonymousKeyAuthCode()` → `/api/toss-login`(`functions/api/toss-login.ts`) → 토스 서버(mTLS)에서 식별키로 교환 → 가짜 이메일 `t<식별키 해시 32자>@toss.haenya.app` + 비밀번호(HMAC, 웹과 같은 `HAENYA_AUTH_SECRET`) → 화면이 로그인, 처음이면 가입(`src/toss/auth.ts`, `SessionProvider`가 `autoLogin()`을 부름).
   - 토스 계정은 숫자 4자리 없음(`needsPin`). 처음 한 번 `/login`에서 성·이름·약관만.
   - 자동 로그인이 실패하면 첫 화면에 [시작하기](다시 시도). 들어오자마자 창은 안 띄운다.
   - CORS는 `haenya.apps.tossmini.com`, `haenya.private-apps.tossmini.com`만. 인증서 바인딩(`TOSS_MTLS`)이 없으면 503 `TOSS_NOT_CONFIGURED`.
@@ -50,9 +80,9 @@
 **남은 것**
 - ★ 앱인토스 콘솔: 미니앱 등록(appName `haenya`로. 다르면 세 곳 같이 고침) → **mTLS 인증서 발급**(개발 › mTLS 인증서, zip 안에 `.crt`·`.key`).
 - ★/Claude: 인증서를 Worker에 올리기 `npx wrangler mtls-certificate upload --cert … --key … --name haenya-toss` → 나온 ID를 `wrangler.jsonc`의 `"mtls_certificates": [{ "binding": "TOSS_MTLS", "certificate_id": "…" }]`에 넣고 배포. 키 파일은 저장소에 올리지 않는다.
-- 공유(카톡 SDK 대신): 찌르기·나 했다 카드의 링크가 지금은 웹 주소다 → 토스판에서는 `tossShareLink` + 이미지 저장/공유로 바꿔야 한다(검수 전에 꼭).
+- 공유: 토스판은 카카오 SDK 대신 휴대폰 공유 창 + 토스 링크로 바꿨다(`src/toss/lib/kakao.ts`, `share.ts`). 토스 웹뷰에서 그림 파일 공유(navigator.share files)가 되는지 실기기 확인 필요(안 되면 문장+링크만 감). 공유 창에서 실제로 보냈는지는 알 수 없어 찌르기는 보낸 것으로 친다.
 - 사진: 토스 웹뷰에서 `<input type=file>` 카메라·앨범이 되는지, 앨범 EXIF 날짜가 오는지 테스트앱에서 확인.
-- 설정 화면: 토스판에서 로그아웃 숨기기(다시 자동 로그인됨), 탈퇴는 유지. 약관·개인정보처리방침에 토스 식별키 추가.
+- (끝) 설정: 토스 계정은 로그아웃·숫자 바꾸기 숨김, 그룹장 멤버 목록에 "토스 계정". 남음: 약관·개인정보처리방침에 토스 식별키 추가.
 - 콘솔에 번들 올리기(`haenya.ait`) → QR로 실기기 테스트 → 검수.
 
 ### 1차 — 토스판 출시 (1월 중순 목표)

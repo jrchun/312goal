@@ -1,12 +1,8 @@
 /**
- * 토스 미니앱(앱인토스) SDK 묶음. 토스판(IS_TOSS)에서만 부른다.
- * SDK는 필요할 때 불러온다(import()) → 웹판 첫 화면에는 SDK 코드가 들어가지 않는다.
- *
- * 앱 이름(appName)은 앱인토스 콘솔에 등록한 이름과 같아야 한다: apps-in-toss.config.ts 와 같이 고친다.
+ * 토스 미니앱(앱인토스) SDK를 부르는 곳은 여기 하나. src/toss/ 밖에서는 부르지 않는다.
+ * SDK는 필요할 때 불러온다(import()).
  */
-import { IS_TOSS } from './target';
-
-export const TOSS_APP_NAME = 'haenya';
+import { TOSS_APP_NAME } from './config';
 
 const sdk = () => import('@apps-in-toss/web-framework');
 
@@ -15,7 +11,6 @@ const sdk = () => import('@apps-in-toss/web-framework');
  * (식별키를 앱이 직접 서버로 보내면 남이 흉내 낼 수 있어서, 코드 교환 방식만 쓴다)
  */
 export async function tossAuthCode(): Promise<string> {
-  if (!IS_TOSS) throw new Error('NOT_TOSS');
   const { User } = await sdk();
   const r = await User.createAnonymousKeyAuthCode();
   if (!r || typeof r !== 'object' || !('code' in r) || !r.code) throw new Error('TOSS_CODE_FAILED');
@@ -36,4 +31,10 @@ export async function tossShareLink(query: Record<string, string> = {}, ogImageU
 export async function tossShareText(message: string): Promise<void> {
   const { Share } = await sdk();
   await Share.sendMessage({ message });
+}
+
+/** 이미지 등을 휴대폰에 저장 (토스앱 Android 5.218.0, iOS 5.216.0 이상) */
+export async function tossSaveBase64(data: string, fileName: string, mimeType: string): Promise<void> {
+  const { File } = await sdk();
+  await File.saveBase64({ data, fileName, mimeType });
 }
