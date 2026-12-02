@@ -4,7 +4,8 @@
 import { copyFileSync, existsSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const dist = new URL('../dist/', import.meta.url).pathname;
+// 인자로 폴더를 받는다(토스판: dist-toss). 없으면 웹판 dist
+const dist = process.argv[2] ? new URL(`../${process.argv[2]}/`, import.meta.url).pathname : new URL('../dist/', import.meta.url).pathname;
 const from = join(dist, 'assets/node_modules');
 // Workers(worker/index.ts)는 /join/* 에 이 사본을 내준다. 정적 파일 처리기가 '[code]' 같은 대괄호 이름을
 // 제대로 못 찾아서(같은 주소로 계속 넘김) 대괄호 없는 이름으로 한 장 더 둔다.

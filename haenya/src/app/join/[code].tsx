@@ -10,6 +10,7 @@ import { Wordmark } from '../../components/Wordmark';
 import { errorMessage } from '../../lib/errors';
 import { profileComplete, useSession } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
+import { IS_TOSS } from '../../lib/target';
 import type { InvitePreview, RestoreCandidate } from '../../lib/types';
 import { color, line, space, type } from '../../theme';
 
@@ -52,7 +53,8 @@ export default function Join() {
   const otherGroup = !!s.membership && !alreadyHere;
   // 미리 만들어 둔 빈 자리(아직 아무도 안 들어온 이름)가 있으면, 로그인한 사람이라도 바로 새 멤버로 넣지 않고
   // "혹시 이 중에 너 있어?"를 먼저 묻는다 (같은 사람이 두 명이 되는 것 방지). "새로 들어간다"를 골랐으면 그대로 합류.
-  const openSeats = members.some((m) => m.claimable);
+  // 토스판은 웹 계정(이름+숫자)으로 들어가는 길이 없다(앱인토스: 토스 외 로그인 금지) → 동그라미·빈 자리 묻기 없이 새 멤버로
+  const openSeats = !IS_TOSS && members.some((m) => m.claimable);
   const askSeat = loggedIn && agreed && !s.membership && openSeats && fresh !== '1' && !asNew;
   const canAutoJoin = focused && loggedIn && agreed && !s.membership && !!preview && !preview.is_full && memberList !== null && !askSeat;
 
@@ -119,7 +121,7 @@ export default function Join() {
         </View>
       ) : null}
 
-      {!s.loading && (!loggedIn || otherGroup || askSeat) && members.length ? (
+      {!IS_TOSS && !s.loading && (!loggedIn || otherGroup || askSeat) && members.length ? (
         <View style={styles.members}>
           <Label>{otherGroup ? '이 그룹 사람이야? 너를 눌러' : askSeat ? '혹시 이 중에 너 있어? 너를 눌러' : '이미 있어? 너를 눌러'}</Label>
           {otherGroup ? (
@@ -144,7 +146,7 @@ export default function Join() {
         <Notice tone="error">
           {error ||
             (preview?.is_full && !alreadyHere ? errorMessage({ message: 'GROUP_FULL' }) : '') ||
-            (otherGroup && !members.length ? errorMessage({ message: 'ALREADY_IN_GROUP' }) : '')}
+            (otherGroup && (IS_TOSS || !members.length) ? errorMessage({ message: 'ALREADY_IN_GROUP' }) : '')}
         </Notice>
         {otherGroup ? (
           <Button variant="text" label={`원래 그룹(${s.membership?.group.name})으로`} onPress={() => router.replace('/home')} />
@@ -157,13 +159,13 @@ export default function Join() {
           </>
         ) : (
           <Button
-            label={askSeat ? '아니, 새로 들어간다' : members.length && !loggedIn ? '처음이야. 참여하기' : '참여하기'}
+            label={askSeat ? '아니, 새로 들어간다' : members.length && !loggedIn && !IS_TOSS ? '처음이야. 참여하기' : '참여하기'}
             onPress={join}
             busy={busy || preview === undefined || (loggedIn && canAutoJoin)}
             disabled={!!preview?.is_full}
           />
         )}
-        <Text style={[type.caption, styles.center]}>앱 설치 없이 웹에서 바로 시작</Text>
+        {IS_TOSS ? null : <Text style={[type.caption, styles.center]}>앱 설치 없이 웹에서 바로 시작</Text>}
       </View>
     </Screen>
   );

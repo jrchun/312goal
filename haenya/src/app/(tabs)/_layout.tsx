@@ -1,7 +1,8 @@
 import { Redirect, Tabs } from 'expo-router';
 import { useEffect } from 'react';
-import { Platform, useColorScheme, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { nextRoute, profileComplete, useSession } from '../../lib/session';
+import { useScheme } from '../../lib/useScheme';
 import { color, font } from '../../theme';
 
 /**
@@ -12,7 +13,7 @@ import { color, font } from '../../theme';
  */
 export default function TabsLayout() {
   const s = useSession();
-  const dark = useColorScheme() === 'dark';
+  const dark = useScheme() === 'dark'; // 토스판은 항상 밝게
   const barColor = dark ? color.black : color.cream;
 
   useEffect(() => {

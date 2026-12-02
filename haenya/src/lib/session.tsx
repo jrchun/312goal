@@ -3,6 +3,8 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, u
 import { clearCache } from './cache';
 import { clearSignedUrls } from './photos';
 import { isServer, supabase } from './supabase';
+import { IS_TOSS } from './target';
+import { isTossEmail, signInWithToss } from './toss-auth';
 import type { Membership, PinStatus, Profile } from './types';
 
 type SessionState = {
@@ -87,7 +89,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (isServer) return;
-    supabase.auth.getSession().then(({ data }) => apply(data.session));
+    supabase.auth.getSession().then(async ({ data }) => {
+      // 토스판: 로그인 안 돼 있으면 바로 토스 자동 로그인. 성공하면 아래 SIGNED_IN에서 읽는다.
+      // 실패하면 로그인 없는 상태로 두고, 첫 화면(/)의 [다시 시작]으로 다시 시도한다.
+      if (IS_TOSS && !data.session) {
+        try {
+          await signInWithToss();
+          return;
+        } catch {
+          /* 아래 apply(null) */
+        }
+      }
+      apply(data.session);
+    });
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       // 토큰 갱신은 사용자 정보가 바뀌지 않으므로 세션만 교체
       if (event === 'TOKEN_REFRESHED') setSession(s);
@@ -118,9 +132,20 @@ export function useSession() {
   return v;
 }
 
-/** 프로필이 다 채워졌나: 약관 동의 + 성·이름 + 되찾기 숫자(임시 아님) */
-export function profileComplete(s: Pick<SessionState, 'profile' | 'pin'>): boolean {
-  return !!s.profile?.terms_agreed_at && !!s.profile?.given_name && !!s.pin?.has_pin && !s.pin?.is_temp;
+/** 토스판 계정인가 (토스 자동 로그인으로 만든 계정. 되찾기 숫자 없음) */
+export function isTossAccount(s: Pick<SessionState, 'session'>): boolean {
+  return isTossEmail(s.session?.user.email);
+}
+
+/** 되찾기 숫자 4자리를 정해야 하나 (토스 계정은 토스가 사람을 알아보므로 필요 없다) */
+export function needsPin(s: Pick<SessionState, 'session' | 'pin'>): boolean {
+  if (isTossAccount(s)) return false;
+  return !s.pin?.has_pin || !!s.pin?.is_temp;
+}
+
+/** 프로필이 다 채워졌나: 약관 동의 + 성·이름 + 되찾기 숫자(임시 아님, 토스 계정은 빼고) */
+export function profileComplete(s: Pick<SessionState, 'session' | 'profile' | 'pin'>): boolean {
+  return !!s.profile?.terms_agreed_at && !!s.profile?.given_name && !needsPin(s);
 }
 
 /** 화면에 부를 이름 (이름만. 없으면 전체 닉네임) */

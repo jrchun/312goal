@@ -7,8 +7,10 @@ import { Rule } from '../components/Rule';
 import { Screen } from '../components/Screen';
 import { registerDevice } from '../lib/device-auth';
 import { errorMessage } from '../lib/errors';
-import { nextRoute, profileComplete, useSession } from '../lib/session';
+import { isTossAccount, needsPin, nextRoute, profileComplete, useSession } from '../lib/session';
 import { supabase } from '../lib/supabase';
+import { IS_TOSS } from '../lib/target';
+import { signInWithToss } from '../lib/toss-auth';
 import { useScreenFocused } from '../lib/useScreenFocused';
 import { color, space, type } from '../theme';
 
@@ -40,7 +42,8 @@ export default function Start() {
 
   const loggedIn = !!s.session;
   const agreedBefore = !!s.profile?.terms_agreed_at;
-  const needPin = !s.pin?.has_pin || !!s.pin?.is_temp;
+  const toss = IS_TOSS || isTossAccount(s); // 토스판: 숫자 4자리 없이 성·이름·약관만
+  const needPin = needsPin(s);
   const tempPin = !!s.pin?.is_temp;
   const allChecked = terms && privacy && age;
   const f = family.trim();
@@ -53,7 +56,8 @@ export default function Start() {
     setBusy(true);
     setError('');
     try {
-      if (!loggedIn) await registerDevice({ family: f, given: g });
+      // 토스판은 토스 자동 로그인(보통은 이미 돼 있음. 실패했다가 여기 온 경우 한 번 더), 웹은 이 기기 등록
+      if (!loggedIn) await (IS_TOSS ? signInWithToss() : registerDevice({ family: f, given: g }));
       const { data: u } = await supabase.auth.getUser();
       const uid = u.user?.id;
       if (!uid) throw new Error('REGISTER_FAILED');
@@ -84,7 +88,9 @@ export default function Start() {
       <Text style={[type.sentence, styles.sentence]}>
         {tempPin
           ? '임시 숫자로 들어왔다. 내 숫자 4자리를 새로 정하자.'
-          : '이름이랑 숫자 4자리면 끝. 숫자는 다른 폰이나 홈 화면 아이콘에서 내 기록 찾을 때 쓴다.'}
+          : toss
+            ? '이름만 정하면 끝. 친구들이 이 이름으로 너를 찾는다.'
+            : '이름이랑 숫자 4자리면 끝. 숫자는 다른 폰이나 홈 화면 아이콘에서 내 기록 찾을 때 쓴다.'}
       </Text>
       <View style={styles.form}>
         <View style={styles.nameRow}>
@@ -127,7 +133,7 @@ export default function Start() {
       <View style={styles.actions}>
         <Notice tone="error">{error}</Notice>
         <Button label={loggedIn ? '저장하고 시작' : code ? '참여하기' : '시작하기'} onPress={submit} disabled={!ready} busy={busy || s.loading} />
-        {!loggedIn ? (
+        {!loggedIn && !toss ? (
           <Button
             variant="text"
             label="나 이미 있어. 내 기록 찾기"

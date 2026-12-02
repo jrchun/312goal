@@ -14,10 +14,11 @@ import * as kakaoUnlink from '../functions/api/kakao-unlink';
 import * as manifest from '../functions/api/manifest';
 import * as register from '../functions/api/register';
 import * as restore from '../functions/api/restore';
+import * as tossLogin from '../functions/api/toss-login';
 
 type Env = Record<string, unknown> & { ASSETS: { fetch: (req: Request) => Promise<Response> } };
 type Handler = (ctx: { request: Request; env: any }) => Promise<Response>;
-type Mod = { onRequestGet?: Handler; onRequestPost?: Handler };
+type Mod = { onRequestGet?: Handler; onRequestPost?: Handler; onRequestOptions?: Handler };
 
 const API: Record<string, Mod> = {
   claim,
@@ -27,6 +28,7 @@ const API: Record<string, Mod> = {
   manifest,
   register,
   restore,
+  'toss-login': tossLogin, // 토스 미니앱 자동 로그인 (CORS: 토스판 주소만)
 };
 
 export default {
@@ -35,7 +37,14 @@ export default {
 
     if (url.pathname.startsWith('/api/')) {
       const mod = API[url.pathname.slice('/api/'.length).replace(/\/$/, '')];
-      const fn = request.method === 'GET' || request.method === 'HEAD' ? mod?.onRequestGet : request.method === 'POST' ? mod?.onRequestPost : undefined;
+      const fn =
+        request.method === 'GET' || request.method === 'HEAD'
+          ? mod?.onRequestGet
+          : request.method === 'POST'
+            ? mod?.onRequestPost
+            : request.method === 'OPTIONS'
+              ? mod?.onRequestOptions // CORS 미리 묻기 (토스판 → /api/toss-login)
+              : undefined;
       if (!mod) return new Response('Not found', { status: 404 });
       if (!fn) return new Response('Method not allowed', { status: 405 });
       return fn({ request, env });

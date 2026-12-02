@@ -340,3 +340,16 @@ select (my_tab(:'dgid') ->> 'bonus') as "my_tab 보너스(3)",
 reset role;
 delete from checkins where group_id = :'dgid' and user_id = md5('dev1')::uuid and check_date = '2026-12-04';
 select string_agg(check_date::text, ' ' order by check_date) as "12-04 지우면(12-03 12-08)" from event_bonus(:'dgid');
+
+\echo '== 24. 토스 미니앱 계정 (t…@toss.haenya.app, 숫자 없음)'
+reset role;
+insert into auth.users (id, raw_user_meta_data, email) values (md5('toss1')::uuid, '{"toss":true}', 'tabc@toss.haenya.app');
+select nickname as "토스 첫 프로필(친구)", given_name is null as "이름 비어 있음" from profiles where id = md5('toss1')::uuid;
+set role authenticated; select set_config('request.jwt.claim.sub', md5('toss1'), false);
+update profiles set family_name = '박', given_name = '토스', nickname = '박토스', terms_agreed_at = now() where id = md5('toss1')::uuid;
+select pg_temp.try(format('select join_group(%L)', :'dcode')) as "토스 계정 웹 그룹 합류";
+reset role; set role anon; select set_config('request.jwt.claim.sub', '', false);
+select display_name, can_pin, claimable, toss from restore_candidates(:'dcode') order by 1;
+select display_name, toss from restore_candidates_by_group(:'dgid') order by 1;
+select status as "토스 계정은 숫자 되찾기 안 됨" from verify_pin(md5('toss1')::uuid, '1234');
+reset role;

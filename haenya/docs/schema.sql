@@ -1045,10 +1045,11 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- 되찾기 화면의 멤버 목록 (초대 코드를 아는 사람만, 로그인 전에도)
+-- toss: 토스 미니앱 계정(t…@toss.haenya.app, 숫자 없음) → 웹에서는 되찾을 수 없고 "토스" 표시만
 -- claimable: 미리 만들어 둔 자리이고 숫자를 아직 안 정함 → "나 맞다"로 처음 들어온다(claim_account)
 drop function if exists public.restore_candidates(text);
 create or replace function public.restore_candidates(p_code text)
-returns table (user_id uuid, family_name text, given_name text, display_name text, can_pin boolean, claimable boolean)
+returns table (user_id uuid, family_name text, given_name text, display_name text, can_pin boolean, claimable boolean, toss boolean)
 language sql stable security definer set search_path = public, auth as $$
   select m.user_id, p.family_name, p.given_name,
          coalesce(p.family_name || p.given_name, p.nickname),
@@ -1056,7 +1057,8 @@ language sql stable security definer set search_path = public, auth as $$
            and exists (select 1 from auth.users a where a.id = m.user_id and a.email like '%@users.haenya.app'),
          p.is_placeholder
            and not exists (select 1 from public.user_pins u where u.user_id = m.user_id)
-           and exists (select 1 from auth.users a where a.id = m.user_id and a.email like '%@users.haenya.app')
+           and exists (select 1 from auth.users a where a.id = m.user_id and a.email like '%@users.haenya.app'),
+         exists (select 1 from auth.users a where a.id = m.user_id and a.email like '%@toss.haenya.app')
   from public.groups g
   join public.group_members m on m.group_id = g.id
   join public.profiles p on p.id = m.user_id
@@ -1077,13 +1079,14 @@ $$;
 
 drop function if exists public.restore_candidates_by_group(uuid);
 create or replace function public.restore_candidates_by_group(p_group uuid)
-returns table (user_id uuid, family_name text, given_name text, display_name text, can_pin boolean, claimable boolean)
+returns table (user_id uuid, family_name text, given_name text, display_name text, can_pin boolean, claimable boolean, toss boolean)
 language sql stable security definer set search_path = public, auth as $$
   select m.user_id, p.family_name, p.given_name,
          coalesce(p.family_name || p.given_name, p.nickname),
          exists (select 1 from public.user_pins u where u.user_id = m.user_id)
            and exists (select 1 from auth.users a where a.id = m.user_id and a.email like '%@users.haenya.app'),
-         false
+         false,
+         exists (select 1 from auth.users a where a.id = m.user_id and a.email like '%@toss.haenya.app')
   from public.group_members m
   join public.profiles p on p.id = m.user_id
   where m.group_id = p_group

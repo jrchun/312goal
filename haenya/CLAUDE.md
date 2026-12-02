@@ -40,6 +40,7 @@
 | `/settings` | `src/app/settings.tsx` | STAGE 6 |
 | `/clip` 내 영상 (올해 인증샷 한 번에) | `src/app/clip.tsx` | 2026-11-24 |
 | `/event` 연말 2+1 이벤트 포스터 (로그인 없이 볼 수 있음) | `src/app/event.tsx` | 2026-12-01 |
+| `/?join=코드` 토스판 초대 링크 입구 → `/join/코드` | `src/app/index.tsx` | 2026-12-02 |
 
 `/join/*`은 `/join/[code]` 화면: Workers는 `worker/index.ts`가 `dist/join-code.html`(빌드 때 만든 사본)을 내주고, 옛 Pages는 `public/_redirects`.
 
@@ -301,11 +302,19 @@
 - **2026 나의 1년 카드(월중 작업 예정)**: 스토리 1080×1920, 큰 숫자 올해 누적/목표 + 1~12월 달력(월요일 시작, 3열×4줄), 인증한 날 칸은 그날 사진(작은 사진 `_t.jpg`). 2026년은 했냐 시작(11-10) 전 날짜가 없어 숫자 위주(옛 사이트 누적은 "날짜 없음"으로 한 줄). 시안은 천성우 실제 기록으로 만들어 봄.
 - 미룸: 그룹 잔디(디자인 더 필요), 그룹 여러 개 들기, 오픈 그룹(시즌제 자동 배정, 푸시가 있어야), 운동 외 활동 "뭘 했냐" 한 단어.
 
+## 토스 미니앱판 (2026-12-02 1차 시작, 자세히는 `docs/toss-miniapp.md`)
+
+- 같은 코드, 빌드만 따로: `npm run build:ait` → `haenya.ait`(EXPO_PUBLIC_TARGET=toss, `dist-toss/`). 토스판에서만 다른 코드는 `IS_TOSS`(`src/lib/target.ts`)로 가른다. 토스 SDK는 `src/lib/toss.ts`에서만, `import()`로.
+- 토스판 규칙: 로그인 화면 없음(토스 식별키 자동 로그인 `/api/toss-login`, 계정 `t…@toss.haenya.app`, 숫자 4자리 없음), 웹 계정 되찾기 길 없음, 라이트 모드만, 확대 금지, 공유 링크는 토스 링크(`intoss://haenya?join=코드`)만 — 웹 주소로 보내면 검수 반려.
+- 웹판 화면을 고칠 때 토스판이 같이 바뀐다. 웹 전용 문구(예: "웹에서 바로 시작")·기능(카카오·홈 화면 추가)은 `IS_TOSS`로 가린다.
+
 ## 명령
 
 ```bash
 npm run web          # 개발 서버 (브라우저)
 npm run build:web    # 정적 export → dist/
+npm run build:ait    # 토스 미니앱 번들 → haenya.ait
+bash scripts/test-toss-login.sh  # /api/toss-login 점검
 npm run typecheck    # 타입 검사
 npx serve dist       # export 결과 확인
 ```
