@@ -25,12 +25,20 @@ export async function onRequestPost({ request, env }: { request: Request; env: E
   }
   if (!/^[0-9a-f-]{36}$/.test(userId) || !/^[0-9A-Za-z]{8}$/.test(code)) return json({ error: 'BAD_REQUEST' }, 400);
 
-  const r = await fetch(`${url}/rest/v1/rpc/claim_account`, {
-    method: 'POST',
-    headers: { apikey: anon, Authorization: `Bearer ${anon}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ p_user: userId, p_code: code }),
-  });
-  const email = (await r.json().catch(() => null)) as string | null;
-  if (!r.ok || typeof email !== 'string' || !email) return json({ error: 'CLAIM_FAILED' }, 403);
-  return json({ email, password: await passwordFor(secret, email) });
+  const claim = async (password?: string) => {
+    const r = await fetch(`${url}/rest/v1/rpc/claim_account`, {
+      method: 'POST',
+      headers: { apikey: anon, Authorization: `Bearer ${anon}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_user: userId, p_code: code, ...(password ? { p_password: password } : {}) }),
+    });
+    const email = (await r.json().catch(() => null)) as string | null;
+    return r.ok && typeof email === 'string' && email ? email : null;
+  };
+
+  // 1) 자리 확인 → 이메일. 2) 비밀번호를 만들어 한 번 더 확인하며 DB가 계정 비밀번호를 그 값으로 맞춘다.
+  const email = await claim();
+  if (!email) return json({ error: 'CLAIM_FAILED' }, 403);
+  const password = await passwordFor(secret, email);
+  if ((await claim(password)) !== email) return json({ error: 'CLAIM_FAILED' }, 500);
+  return json({ email, password });
 }

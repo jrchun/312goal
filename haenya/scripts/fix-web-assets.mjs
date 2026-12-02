@@ -1,10 +1,15 @@
+// (Workers로 옮긴 뒤에도 옛 주소 Pages가 같은 결과를 올리므로 그대로 둔다.)
 // Cloudflare Pages는 이름이 node_modules 인 폴더를 올리지 않는다.
 // expo export 결과의 dist/assets/node_modules 를 dist/assets/_m 으로 옮기고, 참조하는 경로도 바꾼다.
-import { existsSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const dist = new URL('../dist/', import.meta.url).pathname;
 const from = join(dist, 'assets/node_modules');
+// Workers(worker/index.ts)는 /join/* 에 이 사본을 내준다. 정적 파일 처리기가 '[code]' 같은 대괄호 이름을
+// 제대로 못 찾아서(같은 주소로 계속 넘김) 대괄호 없는 이름으로 한 장 더 둔다.
+copyFileSync(join(dist, 'join/[code].html'), join(dist, 'join-code.html'));
+
 if (!existsSync(from)) {
   console.log('fix-web-assets: 옮길 것 없음');
   process.exit(0);
