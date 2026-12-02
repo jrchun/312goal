@@ -6,6 +6,9 @@ node_modules/
 # Expo
 .expo/
 dist/
+# 토스 미니앱 빌드 결과 (npm run build:ait)
+dist-toss/
+*.ait
 web-build/
 expo-env.d.ts
 

@@ -85,7 +85,7 @@ export type MyWeek = { week: string; cnt: number; achieved: boolean; is_current:
 export type PinStatus = { has_pin: boolean; is_temp: boolean };
 
 /** restore_candidates() 한 줄 */
-export type RestoreCandidate = { user_id: string; family_name: string | null; given_name: string | null; display_name: string; can_pin: boolean; claimable?: boolean };
+export type RestoreCandidate = { user_id: string; family_name: string | null; given_name: string | null; display_name: string; can_pin: boolean; claimable?: boolean; /** 토스 미니앱 계정 (웹에서 되찾기 없음) */ toss?: boolean };
 
 /** group_week_summary() */
 export type WeekSummary = { week: string; group_total: number; group_target: number | null; achieved_members: number; member_count: number; nudge_count: number };

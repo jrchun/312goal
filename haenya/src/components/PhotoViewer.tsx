@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Image, Modal, NativeScrollEvent, NativeSyntheticEvent, Platform, Pressable, ScrollView, ScrollViewInstance, StyleSheet, Text,
-  useColorScheme, useWindowDimensions, View,
+  useWindowDimensions, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BonusStar } from './BonusStar';
 import { LazyImage } from './LazyImage';
+import { useScheme } from '../lib/useScheme';
 import { color, font, layout, space, type } from '../theme';
 
 export type ViewerPhoto = {
@@ -47,7 +48,7 @@ export function PhotoViewer({
 }) {
   const { width: w } = useWindowDimensions();
   // 휴대폰 밝게/어둡게 설정을 따른다 (사진 앨범처럼, 주소창·하단 메뉴와 같은 색 — 사용자 요청 2026-11-10)
-  const dark = useColorScheme() === 'dark';
+  const dark = useScheme() === 'dark'; // 토스판은 항상 밝게
   const bg = dark ? color.black : color.cream;
   const fg = dark ? color.cream : color.black;
   const pager = useRef<ScrollViewInstance>(null);

@@ -110,7 +110,7 @@ export default function Restore() {
       <Text style={styles.title}>{picked ? `${picked.given_name ?? picked.display_name}?` : '너 누구?'}</Text>
       <Rule />
       <Text style={[type.sentence, styles.sentence]}>
-        {picked ? (picked.claimable ? '처음 왔다. 너 맞으면 들어가서 숫자 4자리 정하자.' : picked.can_pin ? '숫자 4자리 누르면 바로 들어간다.' : '카카오로 가입한 계정이다.') : found ? '우리 그룹에서 너를 눌러.' : byCode ? '우리 그룹 초대 링크나 코드를 넣어.' : '우리 그룹 골라.'}
+        {picked ? (picked.claimable ? '처음 왔다. 너 맞으면 들어가서 숫자 4자리 정하자.' : picked.can_pin ? '숫자 4자리 누르면 바로 들어간다.' : picked.toss ? '토스에서 쓰는 계정이다.' : '카카오로 가입한 계정이다.') : found ? '우리 그룹에서 너를 눌러.' : byCode ? '우리 그룹 초대 링크나 코드를 넣어.' : '우리 그룹 골라.'}
       </Text>
 
       {!found && !byCode ? (
@@ -183,6 +183,8 @@ export default function Restore() {
               {busy ? <Notice>들어가는 중.</Notice> : null}
               <Text style={[type.caption, styles.center]}>숫자를 잊었으면 그룹장한테 초기화해달라고 해.</Text>
             </>
+          ) : picked.toss ? (
+            <Text style={[type.sentence, { color: color.black }]}>토스 앱에서 했냐를 열면 바로 들어간다.</Text>
           ) : (
             <>
               <Text style={[type.sentence, { color: color.black }]}>카카오로 가입한 계정이다. 카카오로 이어가자.</Text>

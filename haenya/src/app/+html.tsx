@@ -1,5 +1,6 @@
 import { ScrollViewStyleReset, useServerDocumentContext } from 'expo-router/html';
 import type { PropsWithChildren } from 'react';
+import { IS_TOSS } from '../lib/target';
 
 /**
  * 웹 정적 HTML의 뼈대 (웹에서만 쓰임).
@@ -27,14 +28,29 @@ export default function Root({ children }: PropsWithChildren) {
       <head>
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
-        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+        {/* 토스판: 앱인토스 규칙대로 확대(핀치 줌)를 막는다. 웹은 그대로 */}
+        <meta
+          name="viewport"
+          content={
+            IS_TOSS
+              ? 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover'
+              : 'width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover'
+          }
+        />
         <meta name="theme-color" content="#F1EDE4" />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        <link rel="manifest" href="/api/manifest" />
-        <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-title" content="했냐" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        {/* 토스판은 라이트 모드만 (앱인토스 규칙) */}
+        {IS_TOSS ? <meta name="color-scheme" content="light only" /> : null}
+        {/* 홈 화면 추가용(웹만). 토스판에는 /api/manifest가 없다 */}
+        {IS_TOSS ? null : (
+          <>
+            <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+            <link rel="manifest" href="/api/manifest" />
+            <meta name="apple-mobile-web-app-capable" content="yes" />
+            <meta name="mobile-web-app-capable" content="yes" />
+            <meta name="apple-mobile-web-app-title" content="했냐" />
+            <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+          </>
+        )}
         <meta name="description" content="친구끼리 운동 인증. 사진 한 장이면 끝. 안 하면 단톡방에서 찔린다." />
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="했냐" />

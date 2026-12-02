@@ -31,6 +31,30 @@
 2. (선택) 클라우드 세션에서 콘솔 MCP 로그인 승인. 안 되면 내 컴퓨터 Claude Code에서.
 3. 결정: 웹 계정과 토스 계정을 **따로 둔다(추천)** / 잇는다(토스 채널톡에 "자체 로그인"으로 보는지 먼저 문의).
 
+### 1차 진행 상황 (2026-12-02 시작)
+
+**된 것 (코드, main 반영)**
+- 토스용 빌드: `npm run build:ait`(`scripts/build-ait.sh`) → `dist-toss/` → `haenya.ait`(약 1MB). 웹 빌드(`build:web`, `dist/`)는 그대로.
+  - 같은 코드에서 `EXPO_PUBLIC_TARGET=toss`로 가른다: `src/lib/target.ts`의 `IS_TOSS`. 토스 SDK(`@apps-in-toss/web-framework` 3.12.1)는 `src/lib/toss.ts`에서 `import()`로만 불러서 웹판 첫 화면엔 안 들어간다.
+  - 설정 `apps-in-toss.config.ts`: appName `haenya`(콘솔 이름과 같아야 함), 카메라·앨범 권한, 내비게이션 바(뒤로·홈, 라이트), 당겨서 새로고침·스와이프 뒤로 끔.
+  - 토스판 HTML: 확대 막기(`user-scalable=no`), `color-scheme: light only`, 홈 화면 추가용 태그 뺌. 하단 메뉴·사진 보기는 항상 밝게(`useScheme`).
+  - 토스판의 서버·그림 주소는 `https://haenya.woongstudio.com`(`siteUrl()`).
+- 로그인: 화면 없이 자동. `User.createAnonymousKeyAuthCode()` → `/api/toss-login`(`functions/api/toss-login.ts`) → 토스 서버(mTLS)에서 식별키로 교환 → 가짜 이메일 `t<식별키 해시 32자>@toss.haenya.app` + 비밀번호(HMAC, 웹과 같은 `HAENYA_AUTH_SECRET`) → 화면이 로그인, 처음이면 가입(`src/lib/toss-auth.ts`, `SessionProvider`).
+  - 토스 계정은 숫자 4자리 없음(`needsPin`). 처음 한 번 `/login`에서 성·이름·약관만.
+  - 자동 로그인이 실패하면 첫 화면에 [시작하기](다시 시도). 들어오자마자 창은 안 띄운다.
+  - CORS는 `haenya.apps.tossmini.com`, `haenya.private-apps.tossmini.com`만. 인증서 바인딩(`TOSS_MTLS`)이 없으면 503 `TOSS_NOT_CONFIGURED`.
+  - 점검: `bash scripts/test-toss-login.sh`(가짜 토스 서버로 성공·FAIL 봉투·봉투 없음·설정 없음·CORS 11가지).
+- 초대: 토스판 초대는 `Share.createLink('intoss://haenya?join=코드')` + 공유 창(`copyOrShareInvite`). 경로 대신 쿼리 → 첫 화면(`/?join=코드`)이 `/join/코드`로 보낸다. 토스판 초대 화면은 웹 계정 동그라미·빈 자리 묻기 없이 바로 새 멤버로.
+- 웹 그룹에 토스 사람이 섞여도 된다: 웹 초대·되찾기 화면은 그 사람을 "이름 · 토스" 동그라미로 보여 주고 "토스 앱에서 열면 바로 들어간다."(DB `restore_candidates*`에 `toss` 칸).
+
+**남은 것**
+- ★ 앱인토스 콘솔: 미니앱 등록(appName `haenya`로. 다르면 세 곳 같이 고침) → **mTLS 인증서 발급**(개발 › mTLS 인증서, zip 안에 `.crt`·`.key`).
+- ★/Claude: 인증서를 Worker에 올리기 `npx wrangler mtls-certificate upload --cert … --key … --name haenya-toss` → 나온 ID를 `wrangler.jsonc`의 `"mtls_certificates": [{ "binding": "TOSS_MTLS", "certificate_id": "…" }]`에 넣고 배포. 키 파일은 저장소에 올리지 않는다.
+- 공유(카톡 SDK 대신): 찌르기·나 했다 카드의 링크가 지금은 웹 주소다 → 토스판에서는 `tossShareLink` + 이미지 저장/공유로 바꿔야 한다(검수 전에 꼭).
+- 사진: 토스 웹뷰에서 `<input type=file>` 카메라·앨범이 되는지, 앨범 EXIF 날짜가 오는지 테스트앱에서 확인.
+- 설정 화면: 토스판에서 로그아웃 숨기기(다시 자동 로그인됨), 탈퇴는 유지. 약관·개인정보처리방침에 토스 식별키 추가.
+- 콘솔에 번들 올리기(`haenya.ait`) → QR로 실기기 테스트 → 검수.
+
 ### 1차 — 토스판 출시 (1월 중순 목표)
 1. 토스용 빌드: 지금 코드에 앱인토스 웹 SDK를 붙이고 `npm run build:ait`(가칭) 하나 더. 웹 빌드는 그대로.
 2. 로그인: `getAnonymousKey()` + 인증 코드 교환 → 우리 서버(Worker `/api/toss-login`, mTLS 인증서) → Supabase 계정 발급·로그인. DB `profiles`에 토스 식별키 칸(유일). 처음 들어오면 성·이름·약관만(숫자 4자리 없음).
