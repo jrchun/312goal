@@ -174,8 +174,8 @@
 
 - 약관·개인정보처리방침: `src/app/terms.tsx`, `privacy.tsx`(시행일 2027-01-01). 방침은 개인정보보호위원회 작성지침 항목 순서(0~14번, 2026-11-10 다시 씀) — 모으는 것·맡기는 곳·지우는 시점이 바뀌면 같이 고친다(예: 소식의 지난 줄은 그룹이 없어질 때까지 이름과 함께 남는다고 적혀 있음). 책임자 천성우 / jrchun1@naver.com(사용자 확정). 오픈 전 전문가 검토 권장.
 - DB 휴면 방지: `.github/workflows/haenya-keepalive.yml`(매일 06:17 KST, 공개 키로 읽기 1회). GitHub 예약 실행은 **main에 이 파일이 있어야** 돈다.
-- **312goal 2026 이어서 시험하기(사용자 결정 2026-11-10, 앞의 "이관 안 함"을 바꿈):** 그룹 `312_2026`(초대 코드 FB8SHE98, 주 3회)에 미리 만든 자리 5개(천·호·밤·혁·고, 천이 그룹장). 옛 사이트 누적(11-10 기준 천115·호108·밤106·혁58/120·고37)을 `season_results`(group_id·user_id 연결)에 두고 **시즌 누적 = 이전 기록 + 했냐 인증**(`group_week_board`, `submit_checkin`이 그 해 season_results를 더함). 2027년엔 자동으로 0부터. 날짜 기록은 없어서 52주 칸·4주 순위는 넘어온 날부터.
-- **"주간 목표 없음" 그룹 옵션(사용자 결정 2026-11-10):** `groups.weekly_goal` null = 연간 목표만(설정 → 그룹 설정 체크). 옛 312goal처럼: 순위 = 각자 올해 목표 대비 %(DB rank), 홈 큰 숫자 = 올해 누적/목표 + "연도 대비 N회 앞섰다/모자라다"(`src/lib/season.ts`, 오늘까지 있어야 할 횟수 = 목표×경과일/365), 52주 칸 = 한 번이라도 한 주, 스티커·카드 숫자 = 올해 누적/목표, 주간 결산 카드는 숨김. 312_2026이 이 모드.
+- **312goal 2026 이어서 시험하기(사용자 결정 2026-11-10, 앞의 "이관 안 함"을 바꿈):** 그룹 `312_2026`(지금 이름 `건강모임_2026`, 초대 코드 FB8SHE98 — 실제 운영 모임, 멤버 6명. 2026-12-02에 시험용 모임 `312`·`뭔데`와 그 계정들은 지움)에 미리 만든 자리 5개(천·호·밤·혁·고, 천이 그룹장). 옛 사이트 누적(11-10 기준 천115·호108·밤106·혁58/120·고37)을 `season_results`(group_id·user_id 연결)에 두고 **시즌 누적 = 이전 기록 + 했냐 인증**(`group_week_board`, `submit_checkin`이 그 해 season_results를 더함). 2027년엔 자동으로 0부터. 날짜 기록은 없어서 52주 칸·4주 순위는 넘어온 날부터.
+- **"주간 목표 없음" 그룹 옵션(사용자 결정 2026-11-10):** `groups.weekly_goal` null = 연간 목표만(설정 → 그룹 설정 체크). 옛 312goal처럼: 순위 = 각자 올해 목표 대비 %(DB rank), 홈 큰 숫자 = 올해 누적/목표 + "연도 대비 N회 앞섰다/모자라다"(`src/lib/season.ts`, 오늘까지 있어야 할 횟수 = 목표×경과일/365), 52주 칸 = 한 번이라도 한 주, 스티커·카드 숫자 = 올해 누적/목표, 주간 결산 카드는 숨김. 건강모임_2026이 이 모드.
 - 속도: DB 서버 preconnect + 글꼴 CSS가 첫 화면을 막지 않게(`media=print` → 다 받으면 `all`, 인라인 스크립트로 전환. React는 문자열 onLoad를 지우므로 쓰지 말 것).
 
 ## 전체 점검에서 고친 것 (2026-11-10) — 다시 만들지 말 것
@@ -281,21 +281,19 @@
 - 옮기는 날 허브 줄을 새 주소로: `POST https://hub.woongstudio.com/api/register {"url":"https://haenya.woongstudio.com","replaces":"https://haenya.pages.dev"}`(두 주소의 app.json이 같아서 옮겨진다). 그 뒤 허브 `OWNER_HOSTS`에서 빼도 된다.
 - 큰 기능을 바꾸면 `public/app.json`의 `updatedAt`을 그날로.
 
-## 새 주소로 옮기기: haenya.woongstudio.com (준비 완료 2026-11-24, 옮기는 날은 아직)
+## 새 주소로 옮기기: haenya.woongstudio.com (2026-12-02 진행 중)
 
-사용자가 `woongstudio.com`을 샀다(같은 Cloudflare 계정). **2027-01-01 오픈 전에** 옮긴다(오픈 뒤면 모두의 로그인이 한꺼번에 풀림).
-- 코드 준비(끝): 카카오 로그인 허용 주소에 새 주소(`functions/api/kakao-token.ts`), 링크 미리보기 이미지·되찾기 안내문은 `EXPO_PUBLIC_SITE_URL`에서 읽음(`+html.tsx`, `restore.tsx`), 초대 링크는 원래 "지금 열린 주소".
-- 넘겨주기 장치 `functions/_middleware.ts`: 환경 변수 `CANONICAL_ORIGIN`이 있을 때만 `haenya.pages.dev`의 화면 주소(GET)를 새 주소로 301. `/api/*`(카카오 웹훅 등)와 미리보기 배포는 안 넘김. 정적 파일은 `public/_routes.json`에서 함수를 거치지 않게 뺐다.
-- **브라우저 저장소는 주소마다 따로**라, 옮기면 모든 사람이 새 주소에서 이름 + 숫자 4자리로 한 번 되찾기를 해야 한다(홈 화면 아이콘도 새로 추가).
+사용자가 `woongstudio.com`을 샀다(같은 Cloudflare 계정). **2027-01-01 오픈 전에** 옮긴다. 옮기면서 Pages → Workers로 바꿨다(위 "배포").
+- **브라우저 저장소는 주소마다 따로**라, 모든 사람이 새 주소에서 이름 + 숫자 4자리로 한 번 되찾기를 해야 한다(홈 화면 아이콘도 새로 추가). 새 주소의 첫 되찾기 때 비밀번호가 새 비밀값으로 맞춰지고, 옛 주소 로그인은 풀리지 않는다.
+- 넘겨주기 장치 `functions/_middleware.ts`(옛 Pages에서만 돈다): 환경 변수 `CANONICAL_ORIGIN`이 있을 때만 `haenya.pages.dev`의 화면 주소(GET)를 새 주소로 301. `/api/*`와 `/app.json`은 안 넘김.
 
-옮기는 날 순서(★ 사람):
-1. ★ Cloudflare 대시보드 › Workers 및 Pages › `haenya` › 사용자 지정 도메인 › 설정 › `haenya.woongstudio.com` (같은 계정 도메인이라 DNS는 자동). 이 환경에서 Pages API가 되면 Claude가 한다.
-2. ★ 카카오 콘솔: 플랫폼 Web 사이트 도메인, JavaScript SDK 도메인, 제품 링크 관리 › 웹 도메인, 카카오 로그인 Redirect URI(`/auth/kakao`)에 `https://haenya.woongstudio.com` **추가**(옛 주소는 지우지 않는다).
-3. ★ Supabase › Authentication › URL Configuration: Redirect URLs에 `https://haenya.woongstudio.com/**` 추가, Site URL을 새 주소로.
-4. Pages 환경 변수 `EXPO_PUBLIC_SITE_URL` = `https://haenya.woongstudio.com`, `CANONICAL_ORIGIN` = 같은 값 → 다시 배포(빌드 때 들어가는 값이라 배포가 필요).
-5. 새 주소에서 전체 점검(가입·되찾기·인증·카톡 공유·찌르기), 옛 주소 `/join/코드`가 새 주소로 넘어가는지 확인. 카카오 "공유 디버거"로 미리보기 캐시 지우기(★). 허브 줄도 새 주소로(위 "앱 허브 연결").
-6. 카카오 연결 해제 웹훅 주소는 옛 주소 그대로 둬도 된다(`/api/*`는 안 넘김). 바꾸려면 콘솔에서 새 주소로.
-7. 멤버들에게 "새 주소에서 이름 + 숫자로 한 번 들어와 달라" 안내(312_2026 그룹).
+순서(★ 사람):
+1. (끝, 12-02) Worker `haenya` + Workers Builds 연결 + 사용자 지정 도메인 `haenya.woongstudio.com`(wrangler.jsonc routes, DNS 자동) + 새 HAENYA_AUTH_SECRET. 실서버 점검: 가입·그룹 만들기·홈·다른 브라우저 되찾기·건강모임 초대 화면 OK.
+2. ★ 카카오 콘솔: 플랫폼 Web 사이트 도메인, JavaScript SDK 도메인, 제품 링크 관리 › 웹 도메인, 카카오 로그인 Redirect URI(`/auth/kakao`)에 `https://haenya.woongstudio.com` **추가**(옛 주소는 지우지 않는다). **카톡 공유(찌르기·나 했다)가 이게 있어야 된다.**
+3. ★ Supabase › Authentication › URL Configuration: Redirect URLs에 `https://haenya.woongstudio.com/**` 추가, Site URL을 새 주소로(카카오 로그인용, 보조).
+4. 옛 Pages 환경 변수 `CANONICAL_ORIGIN` = `https://haenya.woongstudio.com` → 다시 배포(Claude, 프록시 토큰으로 가능). 옛 주소 `/join/코드`가 새 주소로 넘어가는지 확인.
+5. 새 주소에서 카톡 공유·인증샷 점검. 카카오 "공유 디버거"로 미리보기 캐시 지우기(★). 허브 줄도 새 주소로(위 "앱 허브 연결").
+6. 멤버들에게 "새 주소에서 이름 + 숫자로 한 번 들어와 달라" 안내(건강모임_2026).
 
 ## 명령
 
