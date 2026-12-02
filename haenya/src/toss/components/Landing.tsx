@@ -16,6 +16,7 @@ import { useScreenFocused } from '../../lib/useScreenFocused';
 import { color, space, type } from '../../theme';
 import { signInWithToss } from '../auth';
 import { BRAND } from '../copy/components';
+import { fitHeadline } from '../../lib/fit';
 
 export function Landing() {
   const s = useSession();
@@ -44,7 +45,7 @@ export function Landing() {
 
   return (
     <Screen>
-      <Text style={[type.headline, styles.headline]} adjustsFontSizeToFit numberOfLines={1}>
+      <Text style={[type.headline, styles.headline, fitHeadline(BRAND)]} adjustsFontSizeToFit numberOfLines={1}>
         {BRAND}
       </Text>
       <Rule />

@@ -14,6 +14,7 @@ import { IS_TOSS } from '../../lib/target';
 import type { InvitePreview, RestoreCandidate } from '../../lib/types';
 import { color, line, space, type } from '../../theme';
 import { T } from '../../copy/join';
+import { fitHeadline } from '../../lib/fit';
 
 /**
  * 초대 랜딩 (/join/[code]) — "너도 했냐?" 한 문장과 참여 버튼만.
@@ -92,7 +93,7 @@ export default function Join() {
         <Wordmark size={22} tone="black" />
         {inviter ? <Text style={[type.caption, { color: color.black }]}>{T.inviter(inviter)}</Text> : null}
       </View>
-      <Text style={[type.headline, styles.headline, invalid && styles.headlineSmall]} adjustsFontSizeToFit numberOfLines={2}>
+      <Text style={[type.headline, styles.headline, invalid ? styles.headlineSmall : fitHeadline(T.title)]} adjustsFontSizeToFit numberOfLines={2}>
         {invalid ? T.invalidTitle : T.title}
       </Text>
       <Rule />

@@ -1,7 +1,7 @@
 /** 토스판: 시작 흐름 화면 문구 (해요체) */
 export const LOGIN = {
   titleTemp: '새 숫자',
-  titleAlmost: '거의 다 됐어요.',
+  titleAlmost: '다 왔어요.',
   title: '시작해요.',
   introTemp: '임시 숫자로 들어왔어요. 내 숫자 4자리를 새로 정해 주세요.',
   introToss: '이름만 정하면 시작할 수 있어요. 친구들이 이 이름으로 나를 찾아요.',
