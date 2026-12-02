@@ -1090,21 +1090,43 @@ language sql stable security definer set search_path = public, auth as $$
   order by m.joined_at
 $$;
 
+-- 로그인 비밀번호 다시 맞추기(내부용). 서버 비밀값(HAENYA_AUTH_SECRET)이 바뀌어도(2026-12 Workers로 옮김)
+-- 숫자 4자리·미리 만든 자리 확인을 통과한 사람의 비밀번호를 서버가 새로 만든 값으로 맞춘다.
+-- 이미 같으면 아무것도 안 한다. 관리자 열쇠를 서버에 두지 않으려고 DB에서 한다(다른 기기 로그인도 안 풀림).
+create or replace function public.sync_login_password(p_user uuid, p_password text)
+returns void language plpgsql security definer set search_path = public, extensions, auth as $$
+begin
+  if p_password is null or length(p_password) < 20 then return; end if;
+  update auth.users
+     set encrypted_password = crypt(p_password, gen_salt('bf', 10)), updated_at = now()
+   where id = p_user and email like '%@users.haenya.app'
+     and (encrypted_password is null or encrypted_password = '' or encrypted_password <> crypt(p_password, encrypted_password));
+end $$;
+
 -- 미리 만든 자리에 처음 들어오기: 초대 코드 + 그 그룹의 미리 만든 멤버(숫자 아직 없음)일 때만 (가짜) 이메일을 돌려준다
 -- → 서버(/api/claim)가 비밀번호를 만들어 로그인 → 앱은 프로필 미완성이라 /login에서 성·이름·숫자·약관을 채운다
-create or replace function public.claim_account(p_user uuid, p_code text)
-returns text language sql stable security definer set search_path = public, auth as $$
-  select a.email
+-- p_password: 서버가 만든 비밀번호. 통과하면 그 값으로 맞춘다(sync_login_password).
+drop function if exists public.claim_account(uuid, text);
+create or replace function public.claim_account(p_user uuid, p_code text, p_password text default null)
+returns text language plpgsql security definer set search_path = public, auth as $$
+declare
+  addr text;
+begin
+  select a.email into addr
   from public.groups g
   join public.group_members m on m.group_id = g.id and m.user_id = p_user
   join public.profiles p on p.id = p_user and p.is_placeholder
   join auth.users a on a.id = p_user and a.email like '%@users.haenya.app'
   where g.invite_code = upper(trim(p_code))
-    and not exists (select 1 from public.user_pins u where u.user_id = p_user)
-$$;
+    and not exists (select 1 from public.user_pins u where u.user_id = p_user);
+  if addr is not null then perform public.sync_login_password(p_user, p_password); end if;
+  return addr;
+end $$;
 
 -- 4자리 확인. 맞으면 그 계정의 (가짜) 이메일을 돌려준다 → 서버(/api/restore)가 비밀번호를 만들어 로그인
-create or replace function public.verify_pin(p_user uuid, p_pin text)
+-- p_password: 서버가 만든 비밀번호. 맞으면 그 값으로 맞춘다(sync_login_password).
+drop function if exists public.verify_pin(uuid, text);
+create or replace function public.verify_pin(p_user uuid, p_pin text, p_password text default null)
 returns table (status text, email text)
 language plpgsql security definer set search_path = public, extensions, auth as $$
 #variable_conflict use_column
@@ -1122,6 +1144,7 @@ begin
   end if;
   if r.pin_hash = crypt(p_pin, r.pin_hash) then
     update public.user_pins set failed_count = 0, locked_until = null where user_id = p_user;
+    perform public.sync_login_password(p_user, p_password);
     return query select 'OK'::text, addr; return;
   end if;
   update public.user_pins
@@ -1298,6 +1321,7 @@ revoke execute on all functions in schema public from public, anon;
 revoke execute on function
   public.release_membership(uuid, uuid),
   public.delete_user_account(uuid),
+  public.sync_login_password(uuid, text),
   public.kakao_unlink_target(text),
   public.promote_next_checkin(),
   public.log_event(uuid, text, uuid, uuid, jsonb, text, timestamptz),
@@ -1340,8 +1364,8 @@ grant execute on function
 to authenticated;
 -- 서버(service_role) 전용
 grant execute on function public.kakao_unlink_target(text), public.delete_user_account(uuid) to service_role;
-grant execute on function public.restore_candidates(text), public.verify_pin(uuid, text), public.redeem_transfer_token(text),
-  public.claim_account(uuid, text), public.restore_groups(), public.restore_candidates_by_group(uuid) to anon, authenticated;
+grant execute on function public.restore_candidates(text), public.verify_pin(uuid, text, text), public.redeem_transfer_token(text),
+  public.claim_account(uuid, text, text), public.restore_groups(), public.restore_candidates_by_group(uuid) to anon, authenticated;
 grant execute on function public.get_invite_preview(text), public.haenya_today(),
   public.to_check_date(timestamptz), public.week_start(date)
 to anon, authenticated;

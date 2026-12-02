@@ -24,14 +24,22 @@ export async function onRequestPost({ request, env }: { request: Request; env: E
   }
   if (!/^[0-9a-f-]{36}$/.test(userId) || !/^[0-9]{4}$/.test(pin)) return json({ error: 'BAD_PIN' }, 400);
 
-  const r = await fetch(`${url}/rest/v1/rpc/verify_pin`, {
-    method: 'POST',
-    headers: { apikey: anon, Authorization: `Bearer ${anon}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ p_user: userId, p_pin: pin }),
-  });
-  const rows = (await r.json().catch(() => [])) as { status: string; email: string | null }[];
-  const row = Array.isArray(rows) ? rows[0] : undefined;
+  const verify = async (password?: string) => {
+    const r = await fetch(`${url}/rest/v1/rpc/verify_pin`, {
+      method: 'POST',
+      headers: { apikey: anon, Authorization: `Bearer ${anon}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_user: userId, p_pin: pin, ...(password ? { p_password: password } : {}) }),
+    });
+    const rows = (await r.json().catch(() => [])) as { status: string; email: string | null }[];
+    return Array.isArray(rows) ? rows[0] : undefined;
+  };
+
+  // 1) 숫자 확인 → 이메일. 2) 이메일로 비밀번호를 만들고, 한 번 더 확인하며 DB가 계정 비밀번호를 그 값으로 맞춘다.
+  const row = await verify();
   if (!row) return json({ error: 'RESTORE_FAILED' }, 500);
   if (row.status !== 'OK' || !row.email) return json({ error: row.status }, row.status === 'LOCKED' ? 429 : 401);
-  return json({ email: row.email, password: await passwordFor(secret, row.email) });
+  const password = await passwordFor(secret, row.email);
+  const synced = await verify(password);
+  if (synced?.status !== 'OK') return json({ error: 'RESTORE_FAILED' }, 500);
+  return json({ email: row.email, password });
 }

@@ -13,7 +13,7 @@
 
 ## 스택과 원칙
 
-- Expo SDK 58 + Expo Router(`src/app/`) + TypeScript. Supabase(Auth/DB/Storage). 웹은 `expo export --platform web` 정적 결과(`dist/`)를 Cloudflare Pages에 배포.
+- Expo SDK 58 + Expo Router(`src/app/`) + TypeScript. Supabase(Auth/DB/Storage). 웹은 `expo export --platform web` 정적 결과(`dist/`)를 Cloudflare Workers(`haenya`, 2026-12~)에 배포. 옛 Pages는 옛 주소 넘겨주기용.
 - 비즈니스 규칙(하루 1회, 날짜 판정, 찌르기 제한, 12명 제한)은 반드시 Supabase DB 함수와 RLS에 둔다. 화면은 얇게.
 - 플랫폼별로 다른 코드(카카오 공유, 이미지 저장)는 `*.web.ts` / `*.native.ts`로 분리.
 - 시간대는 항상 Asia/Seoul. 하루 기준은 새벽 3시(03:00 이전은 전날). 그래서 주간 리셋도 실제로는 월요일 03시(사용자 확인 완료).
@@ -41,7 +41,7 @@
 | `/clip` 내 영상 (올해 인증샷 한 번에) | `src/app/clip.tsx` | 2026-11-24 |
 | `/event` 연말 2+1 이벤트 포스터 (로그인 없이 볼 수 있음) | `src/app/event.tsx` | 2026-12-01 |
 
-`public/_redirects`가 `/join/*`을 `/join/[code]`로 돌린다(Cloudflare Pages).
+`/join/*`은 `/join/[code]` 화면: Workers는 `worker/index.ts`가 `dist/join-code.html`(빌드 때 만든 사본)을 내주고, 옛 Pages는 `public/_redirects`.
 
 로그인 = **기기 등록 + 이름·숫자 4자리로 되찾기** (사용자 확정 2026-11-09. 카카오 로그인은 나중에 확대용으로 남김):
 - 시작하기(`/login`): 성·이름·숫자 4자리·약관 한 화면 → `registerDevice()`(`src/lib/device-auth.ts`): `/api/register`가 가짜 이메일(무작위@users.haenya.app)+비밀번호를 주고 `supabase.auth.signUp`. 이 브라우저는 계속 자동 로그인.
@@ -49,7 +49,7 @@
 - 초대 링크 화면에 멤버 이름 동그라미가 바로 보인다 → 누르면 `/restore?code=&user=`로 숫자 입력, 4자리를 다 누르면 자동으로 들어간다.
 - **초대 코드 없이(`/restore`, 사용자 결정 2026-11-24):** 그룹 목록(`restore_groups`: 이름·인원, 누구나 볼 수 있음 — 사용자가 감수)에서 고르기 → 멤버 동그라미(`restore_candidates_by_group`) → 4자리 → `/home`. 초대 코드는 안 돌려주므로 목록으로는 **되찾기만**(새 가입·미리 만든 자리 첫 입장은 초대 링크로만). "초대 링크·코드로 찾기"로 예전 방식.
 - 나 이미 있어(`/restore?code=`): 초대 코드로 멤버 목록(`restore_candidates`) → 이름 고르고 4자리 → `/api/restore`가 DB `verify_pin`(5번 틀리면 15분 잠금)으로 확인 → 같은 비밀번호를 다시 만들어 `signInWithPassword`.
-- 비밀번호 = HMAC-SHA256(Cloudflare Secret `HAENYA_AUTH_SECRET`, 이메일). **⚠️ 이 Secret을 바꾸면 모든 사용자의 되찾기가 깨진다. 절대 바꾸지 말 것.**
+- 비밀번호 = HMAC-SHA256(Cloudflare Secret `HAENYA_AUTH_SECRET`, 이메일). Workers와 옛 Pages의 비밀값은 **서로 다르다**(2026-12 옮길 때 새로 만듦, 옛 값은 아무도 모름). 그래도 되찾기는 된다: 서버가 숫자 확인 뒤 새 비밀번호를 `verify_pin`/`claim_account`의 `p_password`로 넘기면 DB(`sync_login_password`, 내부용)가 계정 비밀번호를 그 값으로 맞춘다(다른 기기 로그인은 안 풀림). 관리자 열쇠를 서버에 두지 않으려고 이렇게 했다. 비밀값을 바꾸면 모두 다음 로그인 때 한 번 되찾기가 필요해지니 바꾸지 말 것.
 - 숫자 4자리는 `user_pins`(bcrypt, 앱에서 직접 접근 불가). 그룹장이 `reset_member_pin`으로 임시 숫자 발급 → 그 멤버는 들어오면 새 숫자를 정해야 한다(`is_temp`).
 - 이름은 성(`family_name`)·이름(`given_name`) 따로. 화면·찌르기에는 이름만(`displayName()`, 보드의 nickname = 이름). `nickname`은 성+이름 전체.
 - Supabase 설정: 이메일 로그인 ON, **"Confirm email" OFF** 여야 가입이 된다(사용자가 대시보드에서).
@@ -259,16 +259,18 @@
 - 스키마를 바꾸면 `docs/db-test/run.sh`로 로컬 Postgres에서 검증한다.
 - 환경변수: `.env.example` → `.env.local` (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`).
 
-## 배포 (Cloudflare Pages)
+## 배포 (Cloudflare Workers, 2026-12~)
 
-- 프로젝트 `haenya` → https://haenya.pages.dev (계정 56c12d77403c9e5d75ef71350ae5aad4). 같은 계정의 `312goal` 프로젝트는 별개(저장소 `312goal/` 폴더만 배포) — 했냐 작업 중에 건드리지 않는다.
-- GitHub `jrchun/312goal` 연결. **배포 브랜치 `main`**, 기준 폴더 `haenya`, 빌드 `npm run build:web`, 결과 `dist`, 빌드 감시 경로 `haenya/*`(다른 폴더가 바뀌면 다시 빌드 안 함). main에 들어가면 자동 배포.
-- 환경 변수: NODE_VERSION=22, EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_ANON_KEY(publishable), EXPO_PUBLIC_SITE_URL, EXPO_PUBLIC_KAKAO_REST_KEY, KAKAO_REST_KEY, KAKAO_CLIENT_SECRET(Secret, 사용자가 대시보드에서 입력).
-- `functions/` 폴더는 Cloudflare Pages Functions(서버 코드). 같은 주소의 `/api/...`로 돌아간다.
-- Cloudflare Pages는 `node_modules`라는 이름의 폴더를 올리지 않는다 → `build:web`이 `scripts/fix-web-assets.mjs`로 `dist/assets/node_modules`를 `assets/_m`으로 옮긴다.
+- Worker `haenya` → https://haenya.woongstudio.com (예비 workers.dev 주소, 계정 56c12d77403c9e5d75ef71350ae5aad4). 설정은 `wrangler.jsonc`(정적 파일 `dist/` + 진입점 `worker/index.ts`). 같은 계정의 Pages `312goal` 프로젝트는 별개 — 건드리지 않는다.
+- 자동 배포: Workers Builds가 GitHub `jrchun/312goal`의 **main**을 보고, 기준 폴더 `haenya`, 감시 경로 `haenya/*`, 빌드 `npm run build:web`, 배포 `npx wrangler@4 deploy`. 빌드 환경 변수(화면에 들어가는 공개 값): EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_ANON_KEY, EXPO_PUBLIC_SITE_URL(=새 주소), EXPO_PUBLIC_KAKAO_REST_KEY, EXPO_PUBLIC_KAKAO_JS_KEY, NODE_VERSION=22.
+- 서버가 쓰는 공개 값은 `wrangler.jsonc`의 vars(배포 때 덮어씀). 비밀값(Secret)은 Worker에 따로: HAENYA_AUTH_SECRET(만들 때 무작위로 생성, 아무도 모름). 카카오 로그인용 KAKAO_CLIENT_SECRET, 연결 해제 웹훅용 KAKAO_ADMIN_KEY·SUPABASE_SERVICE_ROLE_KEY는 아직 없음(카카오 계정 사용자 0명).
+- 서버 코드는 `functions/api/*.ts` 그대로(Pages 형식 `onRequestGet/Post`). `worker/index.ts`가 `/api/<이름>`을 그 파일로 연결한다 — 새 API를 만들면 여기 목록에도 추가.
+- `/api/*`는 Cloudflare에서만 돈다. 로컬은 `npm run build:web` 후 `npx wrangler@4 dev`(비밀값은 `.dev.vars`, git에 안 올라감).
+- **옛 주소 haenya.pages.dev(Pages 프로젝트 `haenya`)**: 같은 main을 계속 빌드한다(예전 설정 그대로). 할 일은 `functions/_middleware.ts`로 새 주소로 넘기는 것뿐(환경 변수 `CANONICAL_ORIGIN`). `/api/*`는 안 넘겨서 예전 비밀값으로도 계속 돈다.
+- Cloudflare(Pages)는 `node_modules`라는 이름의 폴더를 올리지 않는다 → `build:web`이 `scripts/fix-web-assets.mjs`로 `dist/assets/node_modules`를 `assets/_m`으로 옮긴다.
 - 웹 글꼴: 제목 Black Han Sans는 직접 올린 `public/fonts/black-han-sans.woff2`(한글 전체 185KB, preload + font-display:block — 얇은 기본 글꼴로 보였다가 굵게 바뀌던 문제, 사용자 제보 2026-11-10), 본문 Gothic A1은 Google Fonts(`src/app/+html.tsx`). 앱은 폰트 파일(`src/lib/fonts.native.ts`). 스타일에는 `...font.display`처럼 펼쳐 쓴다(웹은 굵기를 fontWeight로).
 - `+html.tsx`는 `useServerDocumentContext()`의 headNodes·bodyNodes를 꼭 넣는다(빠지면 JS·스타일이 안 들어가 화면이 깨짐).
-- Claude는 Cloudflare API(api.cloudflare.com, Pages 편집 토큰, 프록시 자동 주입)로 프로젝트 설정·배포 상태를 확인한다.
+- Claude는 Cloudflare MCP(`execute`, Workers·Workers Builds·도메인)와 프록시 토큰(api.cloudflare.com, Pages만)으로 설정·배포 상태를 확인한다.
 - 이 주소는 카카오 콘솔(플랫폼 Web, 앱 대표 도메인)과 Supabase Redirect URLs(`https://haenya.pages.dev/**`)에 등록돼 있어야 로그인이 된다.
   Supabase 로그인 설정 변경은 Claude가 직접 못 한다(안전장치) → 사용자가 대시보드에서.
 

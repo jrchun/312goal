@@ -195,6 +195,17 @@ select reset_member_pin(:'dgid', md5('dev2')::uuid) as temp_pin \gset
 select length(:'temp_pin') as "임시 숫자 길이(4)";
 reset role; set role anon;
 select status as "민지 임시 숫자로 되찾기" from verify_pin(md5('dev2')::uuid, :'temp_pin');
+select status as "비밀번호 맞추기(OK)" from verify_pin(md5('dev2')::uuid, :'temp_pin', 'new-password-from-server-xxxxxxxx');
+reset role;
+select encrypted_password = crypt('new-password-from-server-xxxxxxxx', encrypted_password) as "비밀번호 맞춰짐(t)" from auth.users where id = md5('dev2')::uuid;
+select encrypted_password as pw_before from auth.users where id = md5('dev2')::uuid \gset
+set role anon;
+select status as "틀린 숫자 + 비밀번호(WRONG)" from verify_pin(md5('dev2')::uuid, '0000', 'attacker-password-xxxxxxxxxxxxxxxx');
+select pg_temp.try($$select sync_login_password(md5('dev2')::uuid, 'attacker-password-xxxxxxxxxxxxxxxx')$$) as "직접 부르기(ERR)";
+select status as "같은 비밀번호 다시(OK)" from verify_pin(md5('dev2')::uuid, :'temp_pin', 'new-password-from-server-xxxxxxxx');
+reset role;
+select encrypted_password = :'pw_before' as "같으면 그대로(t)" from auth.users where id = md5('dev2')::uuid;
+set role anon;
 reset role; set role authenticated; select set_config('request.jwt.claim.sub', md5('dev2'), false);
 select is_temp as "임시 표시(t)" from my_pin_status();
 select pg_temp.try($$select set_my_pin('2468')$$) as "새 숫자", (select is_temp from my_pin_status()) as "임시 해제(f)";
@@ -234,6 +245,11 @@ insert into season_results (year, display_name, count, goal, source, group_id, u
 set role anon; select set_config('request.jwt.claim.sub', '', false);
 select display_name, can_pin, claimable from restore_candidates(:'dcode') order by 1;
 select claim_account(md5('ph1')::uuid, lower(:'dcode')) as "처음 들어오기(이메일)";
+select claim_account(md5('ph1')::uuid, :'dcode', 'claim-password-from-server-xxxxxxx') is not null as "처음 들어오기 + 비밀번호(t)";
+select claim_account(md5('ph1')::uuid, 'WRONG123', 'attacker-password-xxxxxxxxxxxxxxxx') is null as "틀린 코드 + 비밀번호(null)";
+reset role;
+select encrypted_password = crypt('claim-password-from-server-xxxxxxx', encrypted_password) as "자리 비밀번호 맞춰짐(t)" from auth.users where id = md5('ph1')::uuid;
+set role anon;
 select claim_account(md5('ph1')::uuid, 'WRONG123') is null as "틀린 코드(null)";
 select claim_account(md5('dev2')::uuid, :'dcode') is null as "숫자 있는 사람(null)";
 reset role; set role authenticated; select set_config('request.jwt.claim.sub', md5('ph1'), false);
