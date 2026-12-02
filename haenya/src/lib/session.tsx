@@ -3,8 +3,8 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, u
 import { clearCache } from './cache';
 import { clearSignedUrls } from './photos';
 import { isServer, supabase } from './supabase';
-import { IS_TOSS } from './target';
-import { isTossEmail, signInWithToss } from './toss-auth';
+import { isTossEmail } from './accounts';
+import { autoLogin } from './autoLogin';
 import type { Membership, PinStatus, Profile } from './types';
 
 type SessionState = {
@@ -90,16 +90,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (isServer) return;
     supabase.auth.getSession().then(async ({ data }) => {
-      // 토스판: 로그인 안 돼 있으면 바로 토스 자동 로그인. 성공하면 아래 SIGNED_IN에서 읽는다.
-      // 실패하면 로그인 없는 상태로 두고, 첫 화면(/)의 [다시 시작]으로 다시 시도한다.
-      if (IS_TOSS && !data.session) {
-        try {
-          await signInWithToss();
-          return;
-        } catch {
-          /* 아래 apply(null) */
-        }
-      }
+      // 로그인 안 돼 있으면 자동 로그인(웹판: 없음, 토스판: 토스 식별키 — src/toss/lib/autoLogin.ts).
+      // 성공하면 아래 SIGNED_IN에서 읽는다. 실패하면 로그인 없는 상태로 두고 첫 화면에서 다시 시도한다.
+      if (!data.session && (await autoLogin())) return;
       apply(data.session);
     });
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {

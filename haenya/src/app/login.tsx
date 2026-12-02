@@ -10,7 +10,6 @@ import { errorMessage } from '../lib/errors';
 import { isTossAccount, needsPin, nextRoute, profileComplete, useSession } from '../lib/session';
 import { supabase } from '../lib/supabase';
 import { IS_TOSS } from '../lib/target';
-import { signInWithToss } from '../lib/toss-auth';
 import { useScreenFocused } from '../lib/useScreenFocused';
 import { color, space, type } from '../theme';
 
@@ -56,8 +55,8 @@ export default function Start() {
     setBusy(true);
     setError('');
     try {
-      // 토스판은 토스 자동 로그인(보통은 이미 돼 있음. 실패했다가 여기 온 경우 한 번 더), 웹은 이 기기 등록
-      if (!loggedIn) await (IS_TOSS ? signInWithToss() : registerDevice({ family: f, given: g }));
+      // 이 기기 등록 (토스판은 src/toss/lib/device-auth.ts → 토스 자동 로그인 한 번 더)
+      if (!loggedIn) await registerDevice({ family: f, given: g });
       const { data: u } = await supabase.auth.getUser();
       const uid = u.user?.id;
       if (!uid) throw new Error('REGISTER_FAILED');

@@ -8,7 +8,7 @@ import { Screen } from '../components/Screen';
 import { deleteMyAccount, leaveGroup } from '../lib/account';
 import { errorMessage } from '../lib/errors';
 import { copyOrShareInvite } from '../lib/invite';
-import { nextRoute, profileComplete, useSession } from '../lib/session';
+import { isTossAccount, nextRoute, profileComplete, useSession } from '../lib/session';
 import { useScreenFocused } from '../lib/useScreenFocused';
 import { supabase } from '../lib/supabase';
 import type { RestoreCandidate } from '../lib/types';
@@ -113,6 +113,8 @@ export default function Settings() {
         ) : null}
       </Section>
 
+      {/* 토스 계정은 숫자 4자리가 없다(토스가 알아본다) */}
+      {isTossAccount(s) ? null : (
       <Section>
         <PinField label="내 숫자 4자리 바꾸기" value={newPin} onChange={setNewPin} />
         <Notice tone={msg.pin?.tone}>{msg.pin?.text}</Notice>
@@ -127,6 +129,7 @@ export default function Settings() {
           />
         ) : null}
       </Section>
+      )}
 
       {m && g ? (
         <Section>
@@ -192,7 +195,7 @@ export default function Settings() {
                   }}
                 />
               ) : (
-                <Text style={type.caption}>{mm.claimable ? '아직 안 들어옴' : '카카오 계정'}</Text>
+                <Text style={type.caption}>{mm.claimable ? '아직 안 들어옴' : mm.toss ? '토스 계정' : '카카오 계정'}</Text>
               )}
             </View>
           ))}
@@ -219,6 +222,8 @@ export default function Settings() {
         <Text style={[type.sentence, { color: color.black }]}>마이 화면에서 사진을 누르면 지울 수 있다.</Text>
       </Section>
 
+      {/* 토스 계정은 로그아웃이 없다(토스 앱에서 열면 다시 자동으로 들어온다) */}
+      {isTossAccount(s) ? null : (
       <Section>
         <Button
           variant="secondary"
@@ -230,6 +235,7 @@ export default function Settings() {
           }}
         />
       </Section>
+      )}
 
       <Section>
         <Label>위험</Label>

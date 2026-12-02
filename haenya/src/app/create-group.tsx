@@ -6,7 +6,7 @@ import { Field, Label, Notice, Stepper } from '../components/Form';
 import { Rule } from '../components/Rule';
 import { Screen } from '../components/Screen';
 import { errorMessage } from '../lib/errors';
-import { copyOrShareInvite, inviteUrl } from '../lib/invite';
+import { copyOrShareInvite, inviteLabel } from '../lib/invite';
 import { profileComplete, useSession } from '../lib/session';
 import { supabase } from '../lib/supabase';
 import type { Group } from '../lib/types';
@@ -77,7 +77,7 @@ function Created({ group }: { group: Group }) {
       </Text>
       <View style={styles.form}>
         <Label>초대 링크</Label>
-        <Text selectable style={styles.link}>{inviteUrl(group.invite_code)}</Text>
+        <Text selectable style={styles.link}>{inviteLabel(group.invite_code)}</Text>
       </View>
       <View style={styles.actions}>
         <Notice>{msg}</Notice>
