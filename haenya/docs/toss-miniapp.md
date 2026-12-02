@@ -79,7 +79,7 @@
 
 **남은 것**
 - ★ 앱인토스 콘솔: 미니앱 등록(appName `haenya`로. 다르면 세 곳 같이 고침) → **mTLS 인증서 발급**(개발 › mTLS 인증서, zip 안에 `.crt`·`.key`).
-- ★/Claude: 인증서를 Worker에 올리기 `npx wrangler mtls-certificate upload --cert … --key … --name haenya-toss` → 나온 ID를 `wrangler.jsonc`의 `"mtls_certificates": [{ "binding": "TOSS_MTLS", "certificate_id": "…" }]`에 넣고 배포. 키 파일은 저장소에 올리지 않는다.
+- (끝, 12-02) 인증서를 Cloudflare에 올림(사용자) → `wrangler.jsonc`에 `TOSS_MTLS` 바인딩(ID 3d3333a2-…). 참고용 예전 안내: 인증서를 Worker에 올리기 `npx wrangler mtls-certificate upload --cert … --key … --name haenya-toss` → 나온 ID를 `wrangler.jsonc`의 `"mtls_certificates": [{ "binding": "TOSS_MTLS", "certificate_id": "…" }]`에 넣고 배포. 키 파일은 저장소에 올리지 않는다.
 - 공유: 토스판은 카카오 SDK 대신 휴대폰 공유 창 + 토스 링크로 바꿨다(`src/toss/lib/kakao.ts`, `share.ts`). 토스 웹뷰에서 그림 파일 공유(navigator.share files)가 되는지 실기기 확인 필요(안 되면 문장+링크만 감). 공유 창에서 실제로 보냈는지는 알 수 없어 찌르기는 보낸 것으로 친다.
 - 사진: 토스 웹뷰에서 `<input type=file>` 카메라·앨범이 되는지, 앨범 EXIF 날짜가 오는지 테스트앱에서 확인.
 - (끝) 설정: 토스 계정은 로그아웃·숫자 바꾸기 숨김, 그룹장 멤버 목록에 "토스 계정". 남음: 약관·개인정보처리방침에 토스 식별키 추가.
