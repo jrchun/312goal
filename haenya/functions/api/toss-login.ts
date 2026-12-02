@@ -47,8 +47,12 @@ export async function tossEmail(anonKey: string): Promise<string> {
   return `t${hex.slice(0, 32)}@${TOSS_EMAIL_DOMAIN}`;
 }
 
-/** 코드 → 식별키. 실패면 null (사유는 로그) */
-export async function exchangeCode(mtls: Fetcher, code: string): Promise<string | null> {
+/**
+ * 코드 → 식별키. 실패 사유(로그에도 남김):
+ *  'rejected'    토스 서버가 답했지만 거절(코드 틀림·만료 등) = 인증서(mTLS)는 통과한 것
+ *  'unreachable' 토스 서버 답이 봉투 형식이 아님(인증서 문제면 520 등) 또는 연결 실패
+ */
+export async function exchangeCode(mtls: Fetcher, code: string): Promise<{ anonKey: string } | { fail: 'rejected' | 'unreachable' }> {
   let res: Response;
   try {
     res = await mtls.fetch(EXCHANGE_URL, {
@@ -58,7 +62,7 @@ export async function exchangeCode(mtls: Fetcher, code: string): Promise<string 
     });
   } catch (e) {
     console.log('toss-login: 교환 호출 실패', String(e));
-    return null;
+    return { fail: 'unreachable' };
   }
   const body = (await res.json().catch(() => null)) as
     | { resultType?: string; success?: { anonKey?: unknown } | null; error?: { errorCode?: unknown; reason?: unknown } | string }
@@ -66,9 +70,9 @@ export async function exchangeCode(mtls: Fetcher, code: string): Promise<string 
   if (!body || body.resultType !== 'SUCCESS' || typeof body.success?.anonKey !== 'string' || !body.success.anonKey) {
     const err = body && typeof body.error === 'object' ? body.error : body?.error;
     console.log('toss-login: 교환 거절', res.status, body?.resultType ?? '-', JSON.stringify(err ?? null).slice(0, 200));
-    return null;
+    return { fail: body && typeof body.resultType === 'string' ? 'rejected' : 'unreachable' };
   }
-  return body.success.anonKey;
+  return { anonKey: body.success.anonKey };
 }
 
 export async function onRequestOptions({ request }: { request: Request }): Promise<Response> {
@@ -86,9 +90,10 @@ export async function onRequestPost({ request, env }: { request: Request; env: E
   }
   if (!code || code.length > 512) return json(request, { error: 'BAD_REQUEST' }, 400);
 
-  const anonKey = await exchangeCode(env.TOSS_MTLS, code);
-  if (!anonKey) return json(request, { error: 'TOSS_AUTH_FAILED' }, 401);
+  const r = await exchangeCode(env.TOSS_MTLS, code);
+  // 거절(코드 문제) = 401 TOSS_AUTH_FAILED / 토스 서버에 못 닿음(인증서 문제 등) = 502 TOSS_UNREACHABLE
+  if ('fail' in r) return r.fail === 'rejected' ? json(request, { error: 'TOSS_AUTH_FAILED' }, 401) : json(request, { error: 'TOSS_UNREACHABLE' }, 502);
 
-  const email = await tossEmail(anonKey);
+  const email = await tossEmail(r.anonKey);
   return json(request, { email, password: await passwordFor(env.HAENYA_AUTH_SECRET, email) });
 }
