@@ -23,7 +23,7 @@ r = await post(env(mk({ resultType: 'FAIL', error: { errorCode: '4011', reason: 
 check('FAIL 봉투 → 401', r.status === 401 && (await r.json()).error === 'TOSS_AUTH_FAILED');
 // 3) 봉투 없는 실패(520 등)
 r = await post(env(mk('x', 520)), { code: 'abc' });
-check('봉투 없음 → 401', r.status === 401);
+check('봉투 없음(인증서 문제 등) → 502 UNREACHABLE', r.status === 502 && (await r.json()).error === 'TOSS_UNREACHABLE');
 // 4) 설정 없음
 r = await post({ HAENYA_AUTH_SECRET: 's', ASSETS: {} }, { code: 'abc' });
 check('인증서 없음 → 503', r.status === 503);
