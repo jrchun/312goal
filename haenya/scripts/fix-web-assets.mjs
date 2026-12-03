@@ -10,6 +10,9 @@ const from = join(dist, 'assets/node_modules');
 // Workers(worker/index.ts)는 /join/* 에 이 사본을 내준다. 정적 파일 처리기가 '[code]' 같은 대괄호 이름을
 // 제대로 못 찾아서(같은 주소로 계속 넘김) 대괄호 없는 이름으로 한 장 더 둔다.
 copyFileSync(join(dist, 'join/[code].html'), join(dist, 'join-code.html'));
+// 없는 주소(/hoem 등)는 404.html을 404 상태로 내준다(wrangler.jsonc not_found_handling "404-page", 옛 Pages도 404.html을 알아서 씀).
+// 예전엔 첫 화면 HTML을 대신 내줘서 화면이 바뀌며 React 오류(#418)가 났다.
+if (existsSync(join(dist, '+not-found.html'))) copyFileSync(join(dist, '+not-found.html'), join(dist, '404.html'));
 
 if (!existsSync(from)) {
   console.log('fix-web-assets: 옮길 것 없음');

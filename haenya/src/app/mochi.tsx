@@ -15,6 +15,7 @@ import { setPref } from '../lib/prefs';
 import { nextRoute, useSession } from '../lib/session';
 import { loadGroupTab } from '../lib/tabData';
 import { useScreenFocused } from '../lib/useScreenFocused';
+import { useHydrated } from '../lib/useHydrated';
 import { color, font, line, radius, space, type } from '../theme';
 import { T } from '../copy/mochi';
 
@@ -27,7 +28,7 @@ import { T } from '../copy/mochi';
 export default function MochiScreen() {
   const s = useSession();
   const params = useLocalSearchParams<{ first?: string; next?: string }>();
-  const first = params.first === '1';
+  const first = useHydrated() && params.first === '1'; // 정적 HTML과 첫 화면을 맞춘다(lib/useHydrated)
   const focused = useScreenFocused();
   const saved = useMemo(() => toAvatar(s.profile?.mochi), [s.profile?.mochi]);
   const [a, setA] = useState<Avatar>(saved);

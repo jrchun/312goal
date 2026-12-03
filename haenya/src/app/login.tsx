@@ -10,6 +10,7 @@ import { errorMessage } from '../lib/errors';
 import { isTossAccount, needsPin, nextRoute, profileComplete, useSession } from '../lib/session';
 import { supabase } from '../lib/supabase';
 import { IS_TOSS } from '../lib/target';
+import { useHydrated } from '../lib/useHydrated';
 import { useScreenFocused } from '../lib/useScreenFocused';
 import { color, space, type } from '../theme';
 import { LOGIN as T } from '../copy/start';
@@ -22,6 +23,7 @@ import { LOGIN as T } from '../copy/start';
  */
 export default function Start() {
   const { next } = useLocalSearchParams<{ next?: string }>();
+  const hydrated = useHydrated();
   const s = useSession();
   const [family, setFamily] = useState('');
   const [given, setGiven] = useState('');
@@ -49,7 +51,8 @@ export default function Start() {
   const f = family.trim();
   const g = given.trim();
   const ready = f.length >= 1 && f.length <= 5 && g.length >= 1 && g.length <= 10 && (!needPin || pin.length === 4) && (agreedBefore || allChecked);
-  const code = next?.startsWith('/join/') ? next.slice(6).split('?')[0] : '';
+  // 버튼 글자(참여하기/시작하기)가 주소 값에 달려 있어 정적 HTML과 첫 화면을 맞춘다(lib/useHydrated)
+  const code = hydrated && next?.startsWith('/join/') ? next.slice(6).split('?')[0] : '';
 
   const submit = async () => {
     if (!ready) return;

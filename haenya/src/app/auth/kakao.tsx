@@ -10,10 +10,11 @@ export default function KakaoCallback() {
   const { code, state, error } = useLocalSearchParams<{ code?: string; state?: string; error?: string }>();
   const { refresh } = useSession();
   // 사용자가 동의 화면에서 취소하면 error=access_denied 로 돌아온다
-  const [failed, setFailed] = useState(!!error);
+  const [failed, setFailed] = useState(false); // 처음엔 정적 HTML과 같게 "들어가는 중", 취소면 바로 아래에서 바꾼다
   const started = useRef(false);
 
   useEffect(() => {
+    if (error) setFailed(true);
     if (started.current || error) return;
     started.current = true;
     (async () => {
