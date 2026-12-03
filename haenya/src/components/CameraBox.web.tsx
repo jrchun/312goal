@@ -20,7 +20,7 @@ type CamState = 'starting' | 'live' | 'failed';
  * 사이트 안 카메라 (사용자 요청 2026-12-03): 브라우저 카메라(getUserMedia)를 화면 안 네모에 띄우고,
  * 직전 내 인증샷을 흐릿하게 겹쳐 같은 자세로 찍게 한다(나중에 몸 변화 타임랩스).
  * 겹친 사진은 화면에만 — 찍힌 사진에는 들어가지 않는다. 앞 카메라는 거울처럼 보이고 보이는 그대로 저장.
- * 셔터는 화면 아래 주 버튼("찍기")이 `ref.capture()`로 누른다. 네모 위 아이콘: 왼쪽 겹치기 켜고 끔, 오른쪽 앞뒤 바꾸기.
+ * 셔터는 화면 아래 주 버튼("찍기")이 `ref.capture()`로 누른다. 네모 위 아이콘: 왼쪽 겹치기 켜고 끔(꺼지면 사선), 오른쪽 앞뒤 바꾸기.
  * 카메라를 못 열면(권한 거절, 카톡·토스 안 브라우저 등) "기본 카메라로 찍기"(onFallback).
  * shotUrl이 있으면 찍은(고른) 사진을 그 자리에 멈춰 보여주고, 오른쪽 위 "다시 찍기"(onRetake).
  */
@@ -143,8 +143,8 @@ export function CameraBox({
       {!shotUrl && state === 'live' ? (
         <>
           {ghostUrl ? (
-            <Pressable accessibilityRole="switch" accessibilityLabel={T.ghost} accessibilityState={{ checked: ghost }} onPress={toggleGhost} style={[styles.icon, styles.left, ghost && styles.iconOn]}>
-              <GhostIcon stroke={ghost ? color.black : color.cream} />
+            <Pressable accessibilityRole="switch" accessibilityLabel={T.ghost} accessibilityState={{ checked: ghost }} onPress={toggleGhost} style={[styles.icon, styles.left]}>
+              <GhostIcon stroke={color.cream} off={!ghost} />
             </Pressable>
           ) : (
             <Text style={[styles.firstNote, styles.cream]}>{T.noGhost}</Text>
@@ -163,12 +163,13 @@ export function CameraBox({
   );
 }
 
-/** 겹치기: 어긋나게 겹친 네모 두 장 */
-function GhostIcon({ stroke }: { stroke: string }) {
+/** 겹치기: 어긋나게 겹친 네모 두 장. 꺼지면 사선 (두 아이콘은 같은 색 — 사용자 요청 2026-12-03) */
+function GhostIcon({ stroke, off }: { stroke: string; off?: boolean }) {
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2" strokeLinejoin="round">
       <rect x="3" y="3" width="13" height="13" rx="1.5" strokeDasharray="3 2.2" />
       <rect x="8" y="8" width="13" height="13" rx="1.5" />
+      {off ? <path d="M3 21L21 3" strokeLinecap="round" /> : null}
     </svg>
   );
 }
@@ -196,7 +197,6 @@ const styles = StyleSheet.create({
   fallbackText: { ...font.display, fontSize: 18, color: color.black },
   // 아이콘 버튼은 동그라미 (카메라 앱의 약속이라 "모서리 0"의 예외)
   icon: { position: 'absolute', top: space(3), width: ICON, height: ICON, borderRadius: ICON / 2, backgroundColor: color.black, alignItems: 'center', justifyContent: 'center' },
-  iconOn: { backgroundColor: color.cream },
   left: { left: space(3) },
   right: { right: space(3) },
   firstNote: { position: 'absolute', left: space(3), right: ICON + space(6), top: space(3), backgroundColor: color.black, paddingHorizontal: space(2), paddingVertical: space(1), ...font.bodySemi, fontSize: 11, lineHeight: 15 },
