@@ -67,7 +67,8 @@ export const line = {
   section: 1,
   row: 1,
   box: 0, // 토스판은 테두리 대신 연회색 바탕
-
+  /** 내 잔디의 빈 날 칸 테두리 (토스판은 테두리 대신 연회색 바탕) */
+  cell: 0,
 } as const;
 
 export const sticker = {

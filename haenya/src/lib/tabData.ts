@@ -8,7 +8,7 @@ import { supabase } from './supabase';
 import type { BoardRow, CheckinRow, MyStats, MyWeek, ReactionRow } from './types';
 
 export type GroupTab = { board: BoardRow[]; checkins: CheckinRow[]; reactions: ReactionRow[]; urls: Record<string, string> };
-export type MyTab = { stats: MyStats | null; weeks: MyWeek[]; photos: CheckinRow[]; urls: Record<string, string>; /** 연말 2+1 보너스 합계 */ bonus?: number };
+export type MyTab = { stats: MyStats | null; weeks: MyWeek[]; photos: CheckinRow[]; urls: Record<string, string>; /** 연말 2+1 보너스 합계 */ bonus?: number; /** 올해 횟수가 인정된 날(YYYY-MM-DD). 사진 지운 날 포함 → 잔디의 도장 */ days?: string[] };
 
 export const groupKey = (gid: string) => `group-tab:${gid}`;
 export const myKey = (gid: string, uid: string) => `my-tab:${gid}:${uid}`;
