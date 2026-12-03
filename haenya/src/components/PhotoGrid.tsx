@@ -28,10 +28,8 @@ export function PhotoGrid({ items, cols, onPress }: { items: GridItem[]; cols: n
           {it.mochi && (it.photoHidden || (!it.url && !it.thumb)) ? (
             <View style={styles.mochiCell}><Mochi avatar={it.mochi} exercise={it.exercise} /></View>
           ) : (
-            <>
-              <LazyImage key={it.thumb ?? it.url} src={it.thumb} fallback={it.url} />
-              {it.mochi ? <View style={styles.mochiBadge}><Mochi avatar={it.mochi} exercise={it.exercise} /></View> : null}
-            </>
+            // 공개 사진은 사진만 (요정 표시 없음 — 사용자 요청 2026-12-03)
+            <LazyImage key={it.thumb ?? it.url} src={it.thumb} fallback={it.url} />
           )}
           {it.label ? (
             <View style={[styles.tag, { backgroundColor: it.isMe ? color.red : color.black }]}>
@@ -59,5 +57,4 @@ const styles = StyleSheet.create({
   unverifiedText: { ...font.bodyBold, fontSize: 10, color: color.textRed },
   hiddenText: { ...font.bodyBold, fontSize: 10, color: color.black },
   mochiCell: { flex: 1, backgroundColor: color.mochiBg, alignItems: 'center', justifyContent: 'center', padding: '6%' },
-  mochiBadge: { position: 'absolute', right: 2, bottom: 2, width: '36%', aspectRatio: 1 },
 });

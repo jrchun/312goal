@@ -209,7 +209,7 @@ export function PhotoViewer({
         <View style={styles.bottom}>
           {photo?.photoPublic != null && onTogglePublic ? (
             <View style={styles.publicRow}>
-              {photo.mochi ? <Mochi avatar={photo.mochi} exercise={photo.exercise} size={28} /> : null}
+              {photo.mochi && !photo.photoPublic ? <Mochi avatar={photo.mochi} exercise={photo.exercise} size={28} /> : null}
               <Text style={[type.caption, { color: fg }]}>{photo.photoPublic ? T.mochiPublicNote : T.mochiHiddenNote}</Text>
               <Pressable accessibilityRole="button" disabled={busy} onPress={togglePublic} style={styles.publicTouch}>
                 <Text style={[type.caption, styles.underline, { color: fg }]}>{photo.photoPublic ? T.hidePhoto : T.showPhoto}</Text>

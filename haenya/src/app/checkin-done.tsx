@@ -75,7 +75,9 @@ export default function CheckinDone() {
   const win = web ? { width: web.w, height: web.h } : native;
   const colW = Math.min(win.width || layout.maxWidth, layout.maxWidth) - layout.gutter * 2;
   // 요정은 카드 옆(오른쪽 아래)에 따로 선다 → 카드 오른쪽 아래 "너도 했냐" 스티커를 가리지 않는다
-  const cardH = Math.max(240, Math.min((colW - MOCHI - space(2)) * 16 / 9, (win.height || 844) - CHROME));
+  // 요정은 사진을 숨긴 인증에만 (공개면 예전처럼 카드만 — 사용자 요청 2026-12-03)
+  const showMochi = r?.photoPublic === false;
+  const cardH = Math.max(240, Math.min((colW - (showMochi ? MOCHI + space(2) : 0)) * 16 / 9, (win.height || 844) - CHROME));
   const cardW = Math.round(cardH * 9 / 16);
 
   if (!r) return <Redirect href="/home" />;
@@ -144,8 +146,8 @@ export default function CheckinDone() {
             <Image source={{ uri: story?.url ?? r.previewUrl }} style={styles.card} resizeMode="cover" />
           )}
         </View>
-        {/* 그룹에 올라간 내 모찌 (오늘 한 운동) */}
-        <View style={styles.mochi}><Mochi avatar={toAvatar(profile?.mochi)} exercise={r.exercise} size={MOCHI} /></View>
+        {/* 사진을 숨겼으면 그룹에 올라간 내 요정 (오늘 한 운동) */}
+        {showMochi ? <View style={styles.mochi}><Mochi avatar={toAvatar(profile?.mochi)} exercise={r.exercise} size={MOCHI} /></View> : null}
       </View>
 
       <Text style={[type.rankName, styles.title]}>{title}</Text>
