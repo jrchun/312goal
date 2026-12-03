@@ -21,7 +21,7 @@ export const T = {
   summaryAnnual: (total: number, members: number, nudges: number) => `그룹 ${total}회 · ${members}명 운동 · ${nudges}번 찔렀어요.`,
   summaryWeekly: (total: number, target: number, members: number, nudges: number) => `그룹 ${total}/${target}회 · ${members}명 달성 · ${nudges}번 찔렀어요.`,
   weeklyCard: '주간 결산 카드',
-  eventLink: '연말 2+1 →',
+  eventLink: '연말 2+1 이벤트',
   season: (year: string, week: string) => `${year} 시즌 · W${week}`,
   headlineDone: '했어요.',
   headlineAsk: '했나요?',
