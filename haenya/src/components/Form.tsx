@@ -14,6 +14,7 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
       <Label>{label}</Label>
       <TextInput
         placeholderTextColor={color.gray}
+        accessibilityLabel={label} // 화면 읽기 프로그램이 칸 이름을 읽게
         {...props}
         style={[styles.input, props.style]}
       />
@@ -155,6 +156,7 @@ export function PinField({
         inputMode="numeric"
         secureTextEntry
         autoComplete="off"
+        accessibilityLabel={label}
         autoFocus={autoFocus}
         onSubmitEditing={onSubmit}
         placeholder="····"

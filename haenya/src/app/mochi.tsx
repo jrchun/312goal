@@ -64,8 +64,20 @@ export default function MochiScreen() {
     }
   };
 
+  // 저장 버튼은 화면 아래에 붙인다 (색 막대가 길어 버튼이 첫 화면 밖으로 밀렸다)
+  const footer = (
+    <>
+      <Notice tone="error">{error}</Notice>
+      <Button label={first ? T.firstSave : T.save} onPress={save} busy={busy} disabled={!first && !changed} />
+      <View style={styles.row}>
+        <Button variant="text" label={T.random} onPress={() => setA(randomAvatar())} />
+        {first ? null : <Button variant="text" label={T.reset} onPress={() => setA(DEFAULT_AVATAR)} />}
+        <Button variant="text" label={first ? T.later : T.close} onPress={close} />
+      </View>
+    </>
+  );
   return (
-    <Screen>
+    <Screen footer={footer}>
       <Text style={styles.title}>{first ? T.firstTitle : T.title}</Text>
       <Rule />
       {first ? <Text style={[type.sentence, styles.firstLine]}>{T.firstLine}</Text> : null}
@@ -75,7 +87,7 @@ export default function MochiScreen() {
         onPress={() => setPose(EXERCISES[(EXERCISES.indexOf(pose) + 1) % EXERCISES.length])}
         style={styles.stage}
       >
-        <Mochi avatar={a} exercise={pose} size={200} />
+        <Mochi avatar={a} exercise={pose} size={160} />
         <Text style={[type.caption, styles.poseText]}>{T.poseHint(T.exercise[pose])}</Text>
       </Pressable>
 
@@ -107,15 +119,6 @@ export default function MochiScreen() {
       <View style={styles.gap}><Label>{T.band}</Label></View>
       <ColorStrip kind="band" value={a.band} label={T.band} onChange={(band) => set({ band })} />
 
-      <View style={styles.actions}>
-        <Notice tone="error">{error}</Notice>
-        <Button label={first ? T.firstSave : T.save} onPress={save} busy={busy} disabled={!first && !changed} />
-        <View style={styles.row}>
-          <Button variant="text" label={T.random} onPress={() => setA(randomAvatar())} />
-          {first ? null : <Button variant="text" label={T.reset} onPress={() => setA(DEFAULT_AVATAR)} />}
-          <Button variant="text" label={first ? T.later : T.close} onPress={close} />
-        </View>
-      </View>
     </Screen>
   );
 }
@@ -133,6 +136,5 @@ const styles = StyleSheet.create({
   gradTextOn: { ...font.bodyBold, color: color.textRed },
   stripLabel: { color: color.black, paddingTop: space(3) },
   gap: { paddingTop: space(4) },
-  actions: { marginTop: 'auto', gap: space(2), paddingTop: space(6), paddingBottom: space(5) },
   row: { flexDirection: 'row', justifyContent: 'space-between' },
 });

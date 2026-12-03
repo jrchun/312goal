@@ -4,7 +4,7 @@ import { Button } from '../components/Button';
 import { Rule } from '../components/Rule';
 import { Screen } from '../components/Screen';
 import { Wordmark } from '../components/Wordmark';
-import { fitHeadline } from '../lib/fit';
+import { fitHeadline, useHeadlineWidth } from '../lib/fit';
 import { color, space, type } from '../theme';
 import { NOT_FOUND as T } from '../copy/common';
 
@@ -13,12 +13,13 @@ import { NOT_FOUND as T } from '../copy/common';
  * 로그인했으면 처음으로 → 갈 곳(홈)으로 다시 보내진다.
  */
 export default function NotFound() {
+  const headW = useHeadlineWidth();
   return (
     <Screen>
       <View style={styles.top}>
         <Wordmark />
       </View>
-      <Text style={[type.headline, styles.headline, fitHeadline(T.title, 96)]}>{T.title}</Text>
+      <Text style={[type.headline, styles.headline, fitHeadline(T.title, 96, headW)]}>{T.title}</Text>
       <Rule />
       <Text style={[type.sentence, styles.sentence]}>{T.body}</Text>
       <View style={styles.actions}>
