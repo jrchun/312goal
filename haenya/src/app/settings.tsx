@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { Redirect, router } from 'expo-router';
 import { ReactNode, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -16,6 +17,9 @@ import { color, line, space, type } from '../theme';
 import { T } from '../copy/settings';
 
 type Msg = { text: string; tone: 'info' | 'error' } | null;
+
+/** 문의처 (개인정보처리방침의 책임자 연락처와 같다, 사용자 확정) */
+const CONTACT = 'jrchun1@naver.com';
 
 /** 설정 — 닉네임, 내 올해 목표, (그룹장) 그룹 설정, 초대 링크, 로그아웃, 그룹 나가기, 회원 탈퇴 */
 export default function Settings() {
@@ -82,9 +86,10 @@ export default function Settings() {
         <Button variant="text" label={T.back} onPress={back} />
       </View>
       <Text style={styles.title}>{T.title}</Text>
-      <Rule />
 
-      <Section>
+      {/* 내 정보 / 그룹 / 계정 / 정보 로 묶는다 (예전엔 한 줄로 길게 이어지고 선이 겹쳤다) */}
+      <Group title={T.groupMe} />
+      <Section first>
         <View style={styles.nameRow}>
           <View style={styles.family}>
             <Field label={T.family} value={family} onChangeText={setFamily} maxLength={5} />
@@ -152,9 +157,10 @@ export default function Settings() {
         </Section>
       ) : null}
 
+      {g ? <Group title={T.groupGroup} /> : null}
       {isOwner && g ? (
-        <Section>
-          <Label>{T.groupSettings}</Label>
+        <Section first>
+          <Text style={type.caption}>{T.groupSettings}</Text>
           <Field label={T.groupName} value={gName} onChangeText={setGName} maxLength={20} />
           <Check checked={gWeekly == null} onToggle={() => setGWeekly(gWeekly == null ? 3 : null)}>
             {T.noWeekly}
@@ -208,7 +214,7 @@ export default function Settings() {
       ) : null}
 
       {g ? (
-        <Section>
+        <Section first={!isOwner}>
           <Label>{T.invite}</Label>
           <Notice tone={msg.invite?.tone}>{msg.invite?.text}</Notice>
           <Button
@@ -222,14 +228,10 @@ export default function Settings() {
         </Section>
       ) : null}
 
-      <Section>
-        <Label>{T.deleteCheckin}</Label>
-        <Text style={[type.sentence, { color: color.black }]}>{T.deleteCheckinNote}</Text>
-      </Section>
-
+      <Group title={T.groupAccount} />
       {/* 토스 계정은 로그아웃이 없다(토스 앱에서 열면 다시 자동으로 들어온다) */}
       {isTossAccount(s) ? null : (
-      <Section>
+      <Section first>
         <Button
           variant="secondary"
           label={T.logout}
@@ -242,7 +244,7 @@ export default function Settings() {
       </Section>
       )}
 
-      <Section>
+      <Section first={isTossAccount(s)}>
         <Label>{T.danger}</Label>
         <Notice tone={msg.danger?.tone}>{msg.danger?.text}</Notice>
         {g ? (
@@ -298,19 +300,45 @@ export default function Settings() {
           <Button variant="text" label={T.deleteAccount} onPress={() => setConfirm('delete')} />
         )}
       </Section>
+
+      {/* 약관·방침·문의·버전: 가입 뒤에도 다시 볼 수 있게 */}
+      <Group title={T.groupInfo} />
+      <Section first>
+        <View style={styles.links}>
+          <Button variant="text" label={T.terms} onPress={() => router.push('/terms')} />
+          <Button variant="text" label={T.privacy} onPress={() => router.push('/privacy')} />
+        </View>
+        <Text style={type.caption}>{T.contact(CONTACT)}</Text>
+        <Text style={type.caption}>{T.version(Constants.expoConfig?.version ?? '1.0.0')}</Text>
+      </Section>
       <View style={{ height: space(10) }} />
     </Screen>
   );
 }
 
-function Section({ children }: { children: ReactNode }) {
-  return <View style={styles.section}>{children}</View>;
+/** 묶음 제목 (구획 선 + 작은 제목) */
+function Group({ title }: { title: string }) {
+  return (
+    <View style={styles.group}>
+      <Rule />
+      <Text style={styles.groupTitle}>{title}</Text>
+    </View>
+  );
+}
+
+function Section({ children, first }: { children: ReactNode; first?: boolean }) {
+  return <View style={[styles.section, first && styles.sectionFirst]}>{children}</View>;
 }
 
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', paddingTop: space(2) },
   title: { ...type.rankName, fontSize: 56, lineHeight: 60, color: color.black, paddingBottom: space(3) },
-  section: { gap: space(3), paddingTop: space(6), borderBottomWidth: line.row, borderBottomColor: color.line, paddingBottom: space(6) },
+  group: { paddingTop: space(8) },
+  groupTitle: { ...type.rankName, fontSize: 26, lineHeight: 30, color: color.black, paddingTop: space(2) },
+  // 묶음 안의 칸은 선 없이 간격만 (입력칸 밑줄과 구분선이 겹쳐 보이던 문제)
+  section: { gap: space(3), paddingTop: space(6) },
+  sectionFirst: { paddingTop: space(4) },
+  links: { flexDirection: 'row', gap: space(5) },
   warn: { color: color.textRed },
   nameRow: { flexDirection: 'row', gap: space(4) },
   family: { width: 96 },

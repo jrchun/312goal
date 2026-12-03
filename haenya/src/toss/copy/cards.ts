@@ -21,6 +21,10 @@ export const T = {
   eventLine2: '하나 더 드려요.',
   eventBand1: '올해 누적에 +1',
   eventBand2: '우리 그룹도 했나요',
+  inviteTop: (group: string) => `${group} 초대`,
+  inviteHead: ['같이', '했나요?'],
+  inviteLine: '친구끼리 운동 인증해요. 안 하면 콕 찔러요.',
+  inviteBand: '눌러서 참여하기 →',
 };
 
 export const CLIP = {

@@ -2,6 +2,7 @@ import { Redirect, router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from './Button';
 import { Rule } from './Rule';
+import { SampleCard } from './SampleCard';
 import { Screen } from './Screen';
 import { nextRoute, useSession } from '../lib/session';
 import { useScreenFocused } from '../lib/useScreenFocused';
@@ -16,9 +17,6 @@ export function Landing() {
 
   return (
     <Screen>
-      <View style={styles.top}>
-        <Text style={[type.caption, { color: color.black }]}>HAENYA</Text>
-      </View>
       <Text style={[type.headline, styles.headline]} adjustsFontSizeToFit numberOfLines={1}>
         했냐?
       </Text>
@@ -26,6 +24,7 @@ export function Landing() {
       <Text style={[type.sentence, styles.sentence]}>
         친구끼리 운동 인증.{'\n'}사진 한 장이면 끝.{'\n'}안 하면 단톡방에서 찔린다.
       </Text>
+      <SampleCard />
       <View style={styles.actions}>
         <Button label="우리 그룹 만들기" onPress={() => router.push('/login?next=/create-group' as never)} />
         <Button variant="text" label="나 이미 있어. 내 기록 찾기" onPress={() => router.push('/restore')} />
@@ -36,9 +35,8 @@ export function Landing() {
 }
 
 const styles = StyleSheet.create({
-  top: { paddingTop: space(4) },
-  headline: { color: color.red, paddingTop: space(4), paddingBottom: space(2) },
+  headline: { color: color.red, paddingTop: space(8), paddingBottom: space(2) },
   sentence: { color: color.black, paddingTop: space(4) },
-  actions: { marginTop: 'auto', gap: space(2), paddingVertical: space(6) },
+  actions: { marginTop: 'auto', gap: space(2), paddingTop: space(5), paddingBottom: space(4) },
   center: { textAlign: 'center' },
 });

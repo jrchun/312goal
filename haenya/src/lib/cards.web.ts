@@ -12,7 +12,7 @@ const GOTHIC = "'Gothic A1'";
 export type DidCardInput = {
   photoUrl: string;
   groupName: string;
-  weekLabel: string; // "W46"
+  weekLabel: string; // "12월 1주"
   nickname: string;
   weekCount: number;
   weeklyGoal: number;
@@ -22,7 +22,7 @@ export type DidCardInput = {
 
 export type NudgeCardInput = {
   groupName: string;
-  weekLabel: string; // "W46 · 월요일 밤"
+  weekLabel: string; // "12월 1주 · 월요일 밤"
   callName: string; // "민지야" / 다 같이면 "얘들아"
   /** 다 같이 찌르기: 큰 숫자 자리에 "N명", 옆에 "오늘 아직 안 했다." + 이름들 */
   group?: { names: string[] };
@@ -233,7 +233,7 @@ export async function makeNudgeCard(i: NudgeCardInput): Promise<Blob> {
 
 export type WeeklyCardInput = {
   groupName: string;
-  weekLabel: string; // "2026 · W45 결산"
+  weekLabel: string; // "2026 · 12월 1주 결산"
   groupTotal: number;
   groupTarget: number;
   achievedMembers: number;
@@ -372,6 +372,48 @@ export async function makeEventCard(): Promise<Blob> {
   ctx.textAlign = 'right';
   ctx.fillText(T.eventBand1, W - m, H - bandH / 2 - 8);
   ctx.fillText(T.eventBand2, W - m, H - bandH / 2 + 42);
+  ctx.textAlign = 'left';
+  return toBlob(c);
+}
+
+/** 초대 카드 1200×1200 (카톡): 크림 바탕 + 빨간 "너도 했냐?" + 그룹 이름 + 아래 검정 띠(워드마크 + 유입 문구) */
+export async function makeInviteCard(i: { groupName: string }): Promise<Blob> {
+  const W = 1200;
+  const H = 1200;
+  const top = T.inviteTop(i.groupName);
+  await ensureFonts(`${T.logo}${top}${T.inviteHead.join('')}${T.inviteLine}${T.inviteBand}`);
+  const { c, ctx } = canvasOf(W, H);
+  const m = 72;
+  ctx.fillStyle = color.cream;
+  ctx.fillRect(0, 0, W, H);
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = color.black;
+  ctx.font = `800 36px ${GOTHIC}`;
+  ctx.fillText(top, m, m + 30);
+  ctx.fillRect(m, m + 56, W - m * 2, 8);
+
+  // 헤드라인 두 줄: 폭을 꽉 채우게
+  let size = 330;
+  ctx.font = `${size}px ${DISPLAY}`;
+  const widest = Math.max(...T.inviteHead.map((t) => ctx.measureText(t).width));
+  if (widest > W - m * 2) size = Math.floor((size * (W - m * 2)) / widest);
+  ctx.font = `${size}px ${DISPLAY}`;
+  const lh = size * 0.88;
+  ctx.fillStyle = color.red;
+  T.inviteHead.forEach((t, k) => ctx.fillText(t, m - 8, m + 100 + lh * (k + 1)));
+
+  ctx.fillStyle = color.black;
+  ctx.font = `800 40px ${GOTHIC}`;
+  ctx.fillText(T.inviteLine, m, m + 100 + lh * 2 + 100);
+
+  const bandH = 170;
+  ctx.fillRect(0, H - bandH, W, bandH);
+  ctx.fillStyle = color.cream;
+  ctx.font = `76px ${DISPLAY}`;
+  ctx.fillText(T.logo, m, H - bandH / 2 + 28);
+  ctx.font = `800 36px ${GOTHIC}`;
+  ctx.textAlign = 'right';
+  ctx.fillText(T.inviteBand, W - m, H - bandH / 2 + 14);
   ctx.textAlign = 'left';
   return toBlob(c);
 }

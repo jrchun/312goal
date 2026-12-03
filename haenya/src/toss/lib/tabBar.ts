@@ -1,5 +1,5 @@
 import type { BottomTabNavigationOptions } from 'expo-router/tabs';
-import { color, font } from '../../theme';
+import { color, font, layout } from '../../theme';
 
 /**
  * 토스판 하단 메뉴: 화면 아래에 떠 있는 둥근 메뉴 (앱인토스 규칙: 탭을 쓰면 떠 있는 탭 2~5개).
@@ -16,7 +16,10 @@ export function tabBarOptions(_dark: boolean): BottomTabNavigationOptions {
     tabBarStyle: {
       backgroundColor: color.cream,
       marginHorizontal: 16,
-      marginBottom: 12,
+      width: layout.maxWidth - 32,
+      maxWidth: '92%',
+      alignSelf: 'center',
+      marginBottom: 8,
       height: 56,
       borderRadius: 28,
       borderTopWidth: 0,
@@ -29,7 +32,7 @@ export function tabBarOptions(_dark: boolean): BottomTabNavigationOptions {
     },
     tabBarItemStyle: { borderRadius: 28 },
     tabBarActiveTintColor: color.black,
-    tabBarInactiveTintColor: color.gray,
+    tabBarInactiveTintColor: color.bodyGray, // 연한 회색은 잘 안 보였다
     tabBarLabelStyle: { ...font.bodyBold, fontSize: 14 },
     tabBarLabelPosition: 'beside-icon',
   };

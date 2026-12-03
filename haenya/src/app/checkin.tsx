@@ -60,7 +60,12 @@ export default function Checkin() {
   }, []);
   const win = web ? { width: web.w, height: web.h } : native;
   const colW = Math.min(win.width || layout.maxWidth, layout.maxWidth) - layout.gutter * 2;
-  const boxH = Math.max(240, Math.min(colW / SHOT_ASPECT, (win.height || 844) - 318));
+  // 네모 말고 나머지(제목·운동·버튼 등) 높이를 실제로 재서 뺀다. 토스판은 제목·칸이 더 커서
+  // 고정값(318)으로는 [찍기]가 아래로 잘렸다. 재기 전에는 318.
+  const [topH, setTopH] = useState(0);
+  const [botH, setBotH] = useState(0);
+  const chrome = topH && botH ? topH + botH + space(3) + space(2) : 318;
+  const boxH = Math.max(240, Math.min(colW / SHOT_ASPECT, (win.height || 844) - chrome));
   const boxW = Math.round(boxH * SHOT_ASPECT);
 
   // 찍고(고르고) 나면 아래(운동·올리기 버튼)가 보이게 내려 준다. 카메라 네모가 커서 버튼이 화면 밖에 있다
@@ -136,6 +141,7 @@ export default function Checkin() {
 
   return (
     <Screen>
+      <View onLayout={(e) => setTopH(Math.ceil(e.nativeEvent.layout.height))}>
       <View style={styles.titleRow}>
         <Text style={styles.title}>{T.title}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel={T.close} hitSlop={8} onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.x}>
@@ -143,6 +149,7 @@ export default function Checkin() {
         </Pressable>
       </View>
       <Rule />
+      </View>
       <View style={styles.cam}>
         {Platform.OS === 'web' && !web ? (
           <View style={{ height: boxH }} />
@@ -159,6 +166,7 @@ export default function Checkin() {
         )}
       </View>
 
+      <View style={styles.bottom} onLayout={(e) => setBotH(Math.ceil(e.nativeEvent.layout.height))}>
       <View style={styles.head}>
         <Label>{T.whatDid}</Label>
         <Pressable accessibilityRole="link" hitSlop={10} onPress={() => router.push('/mochi')}>
@@ -205,10 +213,12 @@ export default function Checkin() {
         <Notice tone="error">{error}</Notice>
         {busy === 'upload' ? <Notice>{T.uploading}</Notice> : null}
         {shot ? (
-          <Button label={T.upload} onPress={upload} busy={busy === 'upload'} disabled={!!busy} />
+          // 운동을 안 골랐으면 버튼을 꺼 둔다 (예전엔 눌러서 오류 문장이 끼면서 버튼이 화면 밖으로 밀렸다)
+          <Button label={exercise ? T.upload : T.pickFirst} onPress={upload} busy={busy === 'upload'} disabled={!!busy || !exercise} />
         ) : (
           <Button label={T.shutter} onPress={shoot} busy={busy === 'prepare'} disabled={!!busy} />
         )}
+      </View>
       </View>
     </Screen>
   );
@@ -222,10 +232,11 @@ const styles = StyleSheet.create({
   cam: { paddingTop: space(3) },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: space(3) },
   tiles: { flexDirection: 'row', gap: space(2), paddingTop: space(2), paddingBottom: space(1) },
-  tile: { flex: 1, alignItems: 'center', paddingVertical: space(1), borderWidth: line.box, borderRadius: radius.button, overflow: 'hidden', backgroundColor: color.mochiBg },
+  tile: { flex: 1, alignItems: 'center', paddingVertical: space(1), borderWidth: line.selected, borderRadius: radius.button, overflow: 'hidden', backgroundColor: color.mochiBg },
   tileOff: { borderColor: 'transparent' },
   tileOn: { borderColor: color.red },
   tileText: { ...font.bodySemi, fontSize: 12, color: color.black },
   tileTextOn: { ...font.bodyBold, color: color.textRed },
-  actions: { marginTop: 'auto', gap: space(2), paddingTop: space(3), paddingBottom: space(4) },
+  bottom: { marginTop: 'auto' },
+  actions: { gap: space(2), paddingTop: space(3), paddingBottom: space(4) },
 });

@@ -31,6 +31,13 @@ export function weekName(d: string): string {
   return `${x.getUTCMonth() + 1}월 ${['첫째', '둘째', '셋째', '넷째', '다섯째'][nth - 1]} 주`;
 }
 
+/** 공유 카드 스티커용 짧은 주 이름 "12월 1주" (화면의 "12월 첫째 주"와 같은 기준, 자리가 좁아 줄임) */
+export function weekShort(d: string): string {
+  const x = parse(d);
+  x.setUTCDate(x.getUTCDate() + 3 - ((x.getUTCDay() + 6) % 7)); // 그 주의 목요일
+  return `${x.getUTCMonth() + 1}월 ${Math.ceil(x.getUTCDate() / 7)}주`;
+}
+
 /** ISO 주차 번호 (W01~W53) */
 export function isoWeek(d: string): number {
   const x = parse(d);

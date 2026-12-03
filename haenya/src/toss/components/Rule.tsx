@@ -7,5 +7,5 @@ import { color, layout, line, space } from '../../theme';
  */
 export function Rule({ weight = 'section' }: { weight?: keyof typeof line }) {
   if (weight === 'row') return <View style={{ height: line.row, backgroundColor: color.line }} />;
-  return <View style={{ height: space(2), backgroundColor: color.surface, marginHorizontal: -layout.gutter, marginVertical: space(3) }} />;
+  return <View style={{ height: space(2), backgroundColor: color.surface, marginHorizontal: -layout.gutter, marginVertical: space(2) + 2 }} />;
 }

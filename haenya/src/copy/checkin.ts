@@ -20,5 +20,7 @@ export const T = {
   shutter: '찍기',
   retake: '다시 찍기',
   upload: '이걸로 올린다',
+  /** 사진은 있는데 운동을 안 골랐을 때 꺼진 버튼 글자 */
+  pickFirst: '운동부터 골라.',
   noGhost: '다음부터 직전 사진이 여기 흐릿하게 겹친다.',
 };

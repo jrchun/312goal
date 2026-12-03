@@ -11,3 +11,14 @@ export const NOT_FOUND = {
   body: '주소가 틀렸거나 없어진 화면이다.',
   home: '처음으로',
 };
+
+/** 초대 카드를 카톡으로 보낼 때 (src/lib/inviteShare.ts) */
+export const INVITE = {
+  title: (group: string) => `${group}. 너도 했냐?`,
+  description: '친구끼리 운동 인증. 사진 한 장이면 끝.',
+  button: '들어가기',
+  button2: '카톡으로 초대하기',
+  sent: '보냈다. 들어오면 순위에 뜬다.',
+  copied: '초대 링크 복사했다. 단톡방에 붙여넣어.',
+  failed: '안 보냈다.',
+};

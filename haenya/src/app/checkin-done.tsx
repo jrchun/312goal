@@ -11,7 +11,7 @@ import { SaveImageSheet } from '../components/SaveImageSheet';
 import { Screen } from '../components/Screen';
 import { DidCardInput, makeDidSquareCard, makeStoryCard } from '../lib/cards';
 import { lastCheckin } from '../lib/checkin';
-import { countWord, isoWeek, stickerTime } from '../lib/dates';
+import { countWord, stickerTime, weekShort } from '../lib/dates';
 import { siteUrl } from '../lib/invite';
 import { shareCardToKakao } from '../lib/kakao';
 import { ordinalWord } from '../lib/korean';
@@ -37,7 +37,7 @@ export default function CheckinDone() {
     return {
       photoUrl: r.previewUrl,
       groupName: membership.group.name,
-      weekLabel: `W${String(isoWeek(r.check_date)).padStart(2, '0')}`,
+      weekLabel: weekShort(r.check_date),
       nickname: displayName(profile),
       // 연간 목표만인 그룹: 스티커 숫자는 올해 누적/목표
       weekCount: r.weekly_goal == null ? r.season_count : r.week_count,

@@ -19,6 +19,10 @@ export const color = {
   scrim: 'rgba(0,0,0,0.45)',
   line: '#E5E8EB', // 가는 구분선
   surface: '#F2F4F6', // 카드·보조 버튼 바탕
+  panel: '#F2F4F6',
+  panelText: '#191F28',
+  checkLine: '#D1D6DB',
+  meTag: '#191F28',
   mochiBg: '#F2F4F6', // 모찌 캐릭터 칸 바탕
 } as const;
 
@@ -44,6 +48,7 @@ export const type = {
   sentence: { ...font.bodySemi, fontSize: 16, lineHeight: 16 * 1.45 },
   label: { ...font.bodySemi, fontSize: 13, letterSpacing: 0 },
   caption: { ...font.body, fontSize: 13, color: color.bodyGray },
+  tab: { ...font.bodyBold, fontSize: 15 },
 } as const;
 
 export const space = (n: number) => n * 4;
@@ -58,6 +63,8 @@ export const radius = {
   card: 20,
   button: 16,
   cell: 8, // 내 잔디 칸
+  photo: 10,
+  check: 6,
 } as const;
 
 export const home = {
@@ -71,6 +78,8 @@ export const line = {
   box: 0, // 토스판은 테두리 대신 연회색 바탕
   /** 내 잔디의 빈 날 칸 테두리 (토스판은 테두리 대신 연회색 바탕) */
   cell: 0,
+  selected: 2, // 고른 칸은 토스판도 테두리로 보여 준다 (box 0이면 안 보였다)
+  check: 2,
 } as const;
 
 export const sticker = {

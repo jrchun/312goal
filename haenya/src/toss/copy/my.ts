@@ -12,6 +12,7 @@ export const T = {
   short: (n: number) => `${n}회 모자라요.`,
   over: '목표를 넘길 수 있어요.',
   notStarted: '첫 인증을 하면 연말 예상이 나와요.',
+  tooEarly: (days: number) => `시작한 지 ${days}일째예요. 연말 예상은 2주 뒤부터 보여요.`,
   weeks: (n: number) => `${n}주`,
   count: (n: number) => `${n}번`,
   streak: '연속 달성',

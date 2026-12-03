@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
   stage: { alignItems: 'center', paddingVertical: space(3), marginTop: space(3), marginBottom: space(3), backgroundColor: color.mochiBg, borderRadius: radius.card },
   poseText: { color: color.bodyGray },
   grads: { flexDirection: 'row', gap: space(2), paddingTop: space(2), paddingBottom: space(1) },
-  grad: { flex: 1, alignItems: 'center', paddingBottom: space(1), borderWidth: line.box, borderRadius: radius.button, overflow: 'hidden', backgroundColor: color.mochiBg },
+  grad: { flex: 1, alignItems: 'center', paddingBottom: space(1), borderWidth: line.selected, borderRadius: radius.button, overflow: 'hidden', backgroundColor: color.mochiBg },
   gradOff: { borderColor: 'transparent' },
   gradOn: { borderColor: color.red },
   gradText: { ...font.bodySemi, fontSize: 11, color: color.black },

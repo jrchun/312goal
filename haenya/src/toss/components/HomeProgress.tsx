@@ -38,7 +38,7 @@ export function HomeProgress({
 const styles = StyleSheet.create({
   wrap: { gap: space(3) },
   sentence: { color: color.black, fontSize: 17 },
-  card: { backgroundColor: color.surface, borderRadius: radius.card, padding: space(4), gap: space(2) },
+  card: { backgroundColor: color.surface, borderRadius: radius.card, paddingHorizontal: space(4), paddingVertical: space(3), gap: space(2) },
   num: { color: color.black, fontSize: home.progress, lineHeight: home.progress * 1.1 },
   bar: { height: 8, borderRadius: 4, backgroundColor: color.line, overflow: 'hidden' },
   fill: { height: 8, borderRadius: 4, backgroundColor: color.red },

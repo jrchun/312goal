@@ -450,7 +450,8 @@ returns table (group_name text, owner_nickname text, member_count int, weekly_go
                week_total int, week_target int, season_year int, is_full boolean)
 language sql stable security definer set search_path = public as $$
   select g.name,
-         (select p.nickname from public.profiles p where p.id = g.owner_id),
+         -- 화면에는 이름만 (성+이름 전체는 비로그인에게 보이지 않게, 2026-12-03)
+         (select coalesce(nullif(p.given_name, ''), p.nickname) from public.profiles p where p.id = g.owner_id),
          m.cnt,
          g.weekly_goal,
          (select count(*)::int from public.checkins c
