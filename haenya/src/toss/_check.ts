@@ -36,6 +36,7 @@ export type Checks = [
   Same<typeof import('./components/PokePicker'), typeof import('../components/PokePicker')>,
   Same<typeof import('./components/HomeProgress'), typeof import('../components/HomeProgress')>,
   Same<typeof import('./lib/tabBar'), typeof import('../lib/tabBar')>,
+  Same<typeof import('./components/BonusStar'), typeof import('../components/BonusStar')>,
   // 토큰은 이름(모양)만 같으면 된다 (값은 토스판이 다름)
   Same<keyof typeof import('./theme'), keyof typeof import('../theme')>,
   Same<keyof typeof import('./theme').color, keyof typeof import('../theme').color>,
