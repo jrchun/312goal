@@ -1,8 +1,11 @@
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { type HostInstance, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { type HostInstance, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Button } from '../components/Button';
-import { CameraBox } from '../components/CameraBox';
+import { CameraBox, type CameraHandle } from '../components/CameraBox';
+
+/** 카메라 네모·찍히는 사진 비율 (CameraBox와 같게) */
+const SHOT_ASPECT = 4 / 5;
 import { Check, Label, Notice } from '../components/Form';
 import { Mochi } from '../components/Mochi';
 import { Rule } from '../components/Rule';
@@ -17,7 +20,7 @@ import { getPref, setPref } from '../lib/prefs';
 import { nextRoute, useSession } from '../lib/session';
 import { loadMyTab, myKey, type MyTab } from '../lib/tabData';
 import { useScreenFocused } from '../lib/useScreenFocused';
-import { color, font, line, radius, space, type } from '../theme';
+import { color, font, layout, line, radius, space, type } from '../theme';
 import { T } from '../copy/checkin';
 
 const PUBLIC_PREF = 'checkin-photo-public';
@@ -42,6 +45,23 @@ export default function Checkin() {
   const [busy, setBusy] = useState<'prepare' | 'upload' | null>(null);
   const [error, setError] = useState('');
   const bottom = useRef<HostInstance>(null);
+  const cam = useRef<CameraHandle>(null);
+  // 카메라 네모: 한 화면에 다 들어오게 화면 높이에 맞춘다 (4:5 유지, 남는 폭은 양옆 여백)
+  // (웹은 미리 그려 둔 페이지(크기 0 기준)와 첫 화면이 달라지면 크기가 안 바뀐 채 남는다 →
+  //  브라우저 창 크기를 읽은 뒤에 카메라 네모를 그린다)
+  const native = useWindowDimensions();
+  const [web, setWeb] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const f = () => setWeb({ w: window.innerWidth, h: window.innerHeight });
+    f();
+    window.addEventListener('resize', f);
+    return () => window.removeEventListener('resize', f);
+  }, []);
+  const win = web ? { width: web.w, height: web.h } : native;
+  const colW = Math.min(win.width || layout.maxWidth, layout.maxWidth) - layout.gutter * 2;
+  const boxH = Math.max(240, Math.min(colW / SHOT_ASPECT, (win.height || 844) - 318));
+  const boxW = Math.round(boxH * SHOT_ASPECT);
 
   // 찍고(고르고) 나면 아래(운동·올리기 버튼)가 보이게 내려 준다. 카메라 네모가 커서 버튼이 화면 밖에 있다
   useEffect(() => {
@@ -70,6 +90,8 @@ export default function Checkin() {
       setBusy(null);
     }
   }, []);
+
+  const onShot = useCallback((f: File) => take(f, 'camera'), [take]);
 
   // 로그인·그룹 없이 주소로 바로 들어오면 갈 곳으로 보낸다 (버튼이 아무 반응 없던 문제)
   if (focused && !s.loading && (!session || !membership)) return <Redirect href={nextRoute(s) as never} />;
@@ -108,14 +130,34 @@ export default function Checkin() {
     }
   };
 
+  const shoot = () => {
+    if (!cam.current?.capture()) pick('camera'); // 카메라가 안 켜져 있으면 기본 카메라
+  };
+
   return (
     <Screen>
-      <Text style={styles.title}>{T.title}</Text>
+      <View style={styles.titleRow}>
+        <Text style={styles.title}>{T.title}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={T.close} hitSlop={8} onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.x}>
+          <Text style={styles.xText}>✕</Text>
+        </Pressable>
+      </View>
       <Rule />
       <View style={styles.cam}>
-        <CameraBox ghostUrl={ghostUrl} shotUrl={shot?.previewUrl} onShot={(f) => take(f, 'camera')} onFallback={() => pick('camera')} />
+        {Platform.OS === 'web' && !web ? (
+          <View style={{ height: boxH }} />
+        ) : (
+        <CameraBox
+          ref={cam}
+          width={boxW}
+          ghostUrl={ghostUrl}
+          shotUrl={shot?.previewUrl}
+          onShot={onShot}
+          onFallback={() => pick('camera')}
+          onRetake={() => setShot(null)}
+        />
+        )}
       </View>
-      {!ghostUrl && !shot ? <Text style={[type.caption, styles.camNote]}>{T.noGhost}</Text> : null}
 
       <View style={styles.head}>
         <Label>{T.whatDid}</Label>
@@ -138,46 +180,52 @@ export default function Checkin() {
               }}
               style={[styles.tile, on ? styles.tileOn : styles.tileOff]}
             >
-              <Mochi avatar={avatar} exercise={e} size={60} />
+              <Mochi avatar={avatar} exercise={e} size={40} />
               <Text style={[styles.tileText, on && styles.tileTextOn]}>{T.exercise[e]}</Text>
             </Pressable>
           );
         })}
       </View>
 
-      <Check checked={!photoPublic} onToggle={() => choosePublic(!photoPublic)}>{T.hidePhoto}</Check>
-      <Text style={[type.caption, styles.note]}>{photoPublic ? T.hideOff : T.hideOn}</Text>
+      <Check
+        checked={!photoPublic}
+        onToggle={() => choosePublic(!photoPublic)}
+        right={
+          shot ? null : (
+            <Pressable accessibilityRole="button" hitSlop={10} onPress={() => pick('album')} disabled={!!busy}>
+              <Text style={[type.caption, { color: color.black }]}>{T.album}</Text>
+            </Pressable>
+          )
+        }
+      >
+        {T.hidePhoto}
+      </Check>
 
       <View style={styles.actions} ref={bottom}>
         <Notice tone="error">{error}</Notice>
         {busy === 'upload' ? <Notice>{T.uploading}</Notice> : null}
         {shot ? (
-          <>
-            <Button label={T.upload} onPress={upload} busy={busy === 'upload'} disabled={!!busy} />
-            <Button variant="secondary" label={T.retake} onPress={() => setShot(null)} disabled={!!busy} />
-          </>
+          <Button label={T.upload} onPress={upload} busy={busy === 'upload'} disabled={!!busy} />
         ) : (
-          <Button variant="secondary" label={T.album} onPress={() => pick('album')} busy={busy === 'prepare'} disabled={!!busy} />
+          <Button label={T.shutter} onPress={shoot} busy={busy === 'prepare'} disabled={!!busy} />
         )}
-        <Text style={[type.caption, styles.rule]}>{T.rule}</Text>
-        <Button variant="text" label={T.close} onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { ...type.rankName, fontSize: 44, lineHeight: 48, color: color.black, paddingTop: space(4), paddingBottom: space(2) },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  title: { ...type.rankName, fontSize: 44, lineHeight: 48, color: color.black, paddingTop: space(3), paddingBottom: space(2) },
+  x: { width: layout.minTouch, height: layout.minTouch, alignItems: 'flex-end', justifyContent: 'center' },
+  xText: { ...font.bodyBold, fontSize: 20, color: color.black },
   cam: { paddingTop: space(3) },
-  camNote: { paddingTop: space(2) },
-  head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: space(4) },
-  tiles: { flexDirection: 'row', gap: space(2), paddingTop: space(2), paddingBottom: space(2) },
-  tile: { flex: 1, alignItems: 'center', paddingTop: space(1), paddingBottom: space(1), borderWidth: line.box, borderRadius: radius.button, overflow: 'hidden', backgroundColor: color.mochiBg },
+  head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: space(3) },
+  tiles: { flexDirection: 'row', gap: space(2), paddingTop: space(2), paddingBottom: space(1) },
+  tile: { flex: 1, alignItems: 'center', paddingVertical: space(1), borderWidth: line.box, borderRadius: radius.button, overflow: 'hidden', backgroundColor: color.mochiBg },
   tileOff: { borderColor: 'transparent' },
   tileOn: { borderColor: color.red },
-  tileText: { ...font.bodySemi, fontSize: 13, color: color.black },
+  tileText: { ...font.bodySemi, fontSize: 12, color: color.black },
   tileTextOn: { ...font.bodyBold, color: color.textRed },
-  note: { paddingLeft: space(9) },
-  rule: { textAlign: 'center' },
-  actions: { marginTop: 'auto', gap: space(3), paddingTop: space(5), paddingBottom: space(5) },
+  actions: { marginTop: 'auto', gap: space(2), paddingTop: space(3), paddingBottom: space(4) },
 });

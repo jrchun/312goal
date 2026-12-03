@@ -7,8 +7,6 @@ export const T = {
   exercise: { strength: '근력', run: '러닝', yoga: '요가', home: '홈트' } as Record<'strength' | 'run' | 'yoga' | 'home', string>,
   pickExercise: '어떤 운동을 했는지 먼저 골라 주세요.',
   hidePhoto: '타인에게 사진 숨기기',
-  hideOn: '그룹에는 요정만 보여요.',
-  hideOff: '그룹 사람들도 사진을 볼 수 있어요.',
   uploading: '올리는 중이에요.',
   camera: '지금 찍기',
   album: '앨범에서 고르기',
@@ -21,5 +19,5 @@ export const T = {
   shutter: '찍기',
   retake: '다시 찍기',
   upload: '이걸로 올릴게요',
-  noGhost: '다음부터 직전 사진이 흐릿하게 겹쳐 보여요. 같은 자리에서 찍으면 몸 변화가 보여요.',
+  noGhost: '다음부터 직전 사진이 여기 흐릿하게 겹쳐 보여요.',
 };
