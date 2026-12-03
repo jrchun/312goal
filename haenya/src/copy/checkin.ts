@@ -16,6 +16,7 @@ export const T = {
   camFallback: '기본 카메라로 찍기',
   ghost: '직전 사진 겹치기',
   flip: '앞뒤 바꾸기',
+  zoom: '확대',
   shutter: '찍기',
   retake: '다시 찍기',
   upload: '이걸로 올린다',
