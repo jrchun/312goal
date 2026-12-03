@@ -3,21 +3,21 @@ import { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../../components/Button';
 import { Label } from '../../components/Form';
-import { PhotoGrid } from '../../components/PhotoGrid';
+import { MyWall } from '../../components/MyWall';
 import { PhotoViewer, ViewerPhoto } from '../../components/PhotoViewer';
 import { Rule } from '../../components/Rule';
 import { Screen } from '../../components/Screen';
 import { deleteCheckin } from '../../lib/account';
-import { checkDate, weekStart } from '../../lib/dates';
+import { checkDate } from '../../lib/dates';
 import { useCache } from '../../lib/cache';
 import { thumbOf } from '../../lib/photos';
 import { loadBoard, loadGroupTab, loadMyTab, MyTab, myKey } from '../../lib/tabData';
 import { loadFeed } from '../../lib/feed';
 import { displayName, useSession } from '../../lib/session';
-import { color, font, line, space, type } from '../../theme';
+import { color, font, space, type } from '../../theme';
 import { T } from '../../copy/my';
 
-/** 마이 — 시즌 누적을 가장 크게, 연말 예측으로 압박. 52주 칸, 찌른·찔린 횟수, 내 인증샷 */
+/** 마이 — 시즌 누적을 가장 크게, 연말 예측으로 압박. 내 잔디(사진 벽 + 도장), 연속 달성·찌른·찔린 횟수 */
 export default function My() {
   const { membership, profile, session } = useSession();
   const group = membership?.group;
@@ -40,17 +40,6 @@ export default function My() {
       load();
     }, [load]),
   );
-
-  // 52칸: 올해 주 + 남은 주(빈칸). 가입 전 주는 흐리게
-  const cells = useMemo(() => {
-    const joinedWeek = membership ? weekStart(checkDate(new Date(membership.joined_at))) : '';
-    const out: { key: string; state: 'done' | 'miss' | 'current' | 'before' | 'future' }[] = weeks.map((w) => ({
-      key: w.week,
-      state: w.is_current ? 'current' : w.week < joinedWeek ? 'before' : w.achieved ? 'done' : 'miss',
-    }));
-    while (out.length < 52) out.push({ key: `f${out.length}`, state: 'future' });
-    return out.slice(0, 53);
-  }, [weeks, membership]);
 
   const goal = stats?.season_goal ?? membership?.season_goal ?? 150;
   const count = stats?.season_count ?? 0;
@@ -102,48 +91,28 @@ export default function My() {
       <View style={styles.gapRule}><Rule /></View>
 
       <View style={styles.sectionHead}>
-        <Label>{T.weeks52}</Label>
-        <Text style={type.caption}>{T.legend}</Text>
+        <Label>{T.wall}</Label>
+        {photos.length ? (
+          <Pressable accessibilityRole="link" hitSlop={12} onPress={() => router.push('/clip')}>
+            <Text style={[type.caption, { color: color.black }]}>{T.clip}</Text>
+          </Pressable>
+        ) : null}
       </View>
-      <View style={styles.weeks}>
-        {cells.map((c) => (
-          <View
-            key={c.key}
-            style={[
-              styles.cell,
-              c.state === 'done' && { backgroundColor: color.black },
-              c.state === 'current' && { borderColor: color.red, backgroundColor: color.highlight },
-              (c.state === 'before' || c.state === 'future') && { borderColor: color.gray },
-            ]}
-          />
-        ))}
-      </View>
+      <MyWall
+        weeks={weeks}
+        days={data.days ?? []}
+        photos={photos}
+        urls={urls}
+        joinedAt={membership?.joined_at}
+        weeklyGoal={group?.weekly_goal ?? null}
+        onPress={setOpen}
+      />
+      <Text style={[type.caption, styles.legend]}>{T.wallLegend}</Text>
 
       <View style={styles.stats}>
         <Stat value={T.weeks(stats?.streak_weeks ?? 0)} label={T.streak} />
         <Stat value={T.count(stats?.nudges_sent ?? 0)} label={T.sent} />
         <Stat value={T.count(stats?.nudges_received ?? 0)} label={T.received} />
-      </View>
-      <Rule weight="row" />
-
-      <View style={styles.section}>
-        <View style={styles.sectionHead}>
-          <Label>{T.myPhotos}</Label>
-          {photos.length ? (
-            <Pressable accessibilityRole="link" hitSlop={12} onPress={() => router.push('/clip')}>
-              <Text style={[type.caption, { color: color.black }]}>{T.clip}</Text>
-            </Pressable>
-          ) : null}
-        </View>
-        {photos.length ? (
-          <PhotoGrid
-            cols={4}
-            items={photos.map((p) => ({ id: p.id, url: urls[p.photo_path], thumb: urls[thumbOf(p.photo_path)], unverified: !p.date_verified, bonus: p.bonus }))}
-            onPress={setOpen}
-          />
-        ) : (
-          <Text style={[type.sentence, { color: color.black }]}>{T.noPhotos}</Text>
-        )}
       </View>
       </>
       ) : null}
@@ -184,10 +153,8 @@ const styles = StyleSheet.create({
   big: { color: color.black, paddingTop: space(1) },
   gapRule: { paddingVertical: space(4) },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingBottom: space(2) },
-  weeks: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
-  cell: { width: `${(100 - (12 * 4 * 100) / 350) / 13}%`, aspectRatio: 1, borderWidth: line.row, borderColor: color.black },
-  stats: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: space(5) },
+  legend: { paddingTop: space(2) },
+  stats: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: space(5), paddingBottom: space(8) },
   stat: { gap: 2 },
-  section: { gap: space(1), paddingTop: space(5), paddingBottom: space(6) },
   loading: { paddingTop: space(5) },
 });

@@ -316,6 +316,7 @@ select id as pcid from checkins where group_id = :'dgid' and user_id = auth.uid(
 select pg_temp.try(format('select remove_checkin_photo(%L)', :'pcid')) as "사진만 지우기 ok";
 select season_count as "누적 그대로", week_count as "이번 주 그대로" from group_week_board(:'dgid') where is_me;
 select jsonb_array_length(my_tab(:'dgid') -> 'photos') as "내 사진 목록에서 빠짐(0)";
+select (my_tab(:'dgid') -> 'days') @> to_jsonb(array[(select check_date from checkins where id = :'pcid')]) as "잔디 도장으로 남음(t)";
 select jsonb_array_length(group_tab(:'dgid') -> 'checkins') as "그룹 사진에서도 빠짐";
 select kind, data - 'actor_name' - 'date' as data from group_feed(:'dgid', 1);
 select pg_temp.try(format('select remove_checkin_photo(%L)', :'pcid')) as "두 번은 안 됨(ERR)";

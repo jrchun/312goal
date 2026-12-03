@@ -901,6 +901,10 @@ returns jsonb language sql stable as $$
     -- 연말 2+1 이벤트로 받은 보너스 합계 (사진을 지운 인증 것도 포함)
     'bonus', (select count(*)::int from public.event_bonus(p_group_id) e where e.user_id = auth.uid()),
     'weeks', coalesce((select jsonb_agg(to_jsonb(w) order by w.week) from public.my_weeks(p_group_id) w), '[]'::jsonb),
+    -- 내 잔디(사진 벽 + 도장, 2026-12-03): 올해 횟수가 인정된 날. 사진을 지운 날도 들어간다(화면은 빨간 도장)
+    'days', coalesce((select jsonb_agg(distinct c.check_date order by c.check_date) from public.checkins c
+                      where c.group_id = p_group_id and c.user_id = auth.uid() and c.counted
+                        and c.check_date >= make_date(extract(year from public.haenya_today())::int, 1, 1)), '[]'::jsonb),
     'photos', coalesce((select jsonb_agg(to_jsonb(c) order by c.created_at desc) from (
         select id, user_id, check_date, photo_path, date_verified, counted, created_at,
                id in (select e.checkin_id from public.event_bonus(p_group_id) e) as bonus   -- 연말 2+1 황금별

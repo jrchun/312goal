@@ -154,7 +154,7 @@
 ## 그룹·마이·설정 (STAGE 6)
 
 - 그룹 탭: `group_week_board`(순위 = rank) + 이번 주 checkins + 서명 URL(`src/lib/photos.ts`, 1시간) + reactions(본인만 넣고 뺌). 사진 누르면 `PhotoViewer`.
-- 마이 탭: `my_stats`, `my_weeks`(52칸, 가입 전 주는 흐리게), 내 사진 → 눌러서 지우기(`deleteCheckin`). 내 사진은 전부 보여준다(사용자 결정: 쌓이는 게 보상).
+- 마이 탭: `my_stats` + **내 잔디**(사용자 확정 2026-12-03, 52주 칸과 내 사진 격자를 대신함, `src/components/MyWall.tsx`): 한 줄 = 한 주(월~일, 이번 주가 맨 위, 들어온 주부터), 칸 = 그날 인증샷(작은 사진, 여러 장이면 오른쪽 아래 숫자), 사진을 지운 날은 빨간 도장 "했"(토스판 "완료" — 동그라미는 "모서리 0"의 예외), 오늘은 빨간 테두리, 줄 끝 = 그 주 횟수(달성 주는 검정 블록, `my_weeks`). 도장용 날짜는 `my_tab.days`(올해 인정된 날). 칸을 누르면 `PhotoViewer`(내 사진 전부, 눌러서 지우기 `deleteCheckin`). 내 사진은 전부 보여준다(사용자 결정: 쌓이는 게 보상).
 - **작은 사진**(2026-11-10~): 인증할 때 긴 변 480px `…_t.jpg`(`thumbOf`)도 같이 올리고, 격자·작은 줄은 그걸 `LazyImage`(웹: `<img loading="lazy">`, 화면 가까이 올 때만 받음)로. 작은 사진이 없는 예전 인증은 큰 사진으로 대신. 지울 때 둘 다 지운다.
 - 설정: 닉네임·내 올해 목표·(그룹장) 그룹 설정·초대 링크·로그아웃·그룹 나가기·회원 탈퇴. 위험한 동작은 두 번 눌러야 실행. 저장 버튼은 바꾼 칸 아래에만 나타난다.
 - 삭제 순서: **사진 파일 먼저(Storage API) → DB 함수**(`src/lib/account.ts`). Supabase는 SQL로 storage.objects를 못 지우게 막는다(protect_objects_delete).
