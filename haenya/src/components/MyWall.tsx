@@ -4,7 +4,7 @@ import { BonusStar } from './BonusStar';
 import { LazyImage } from './LazyImage';
 import { checkDate, weekStart } from '../lib/dates';
 import { thumbOf } from '../lib/photos';
-import type { CheckinRow, MyWeek } from '../lib/types';
+import type { MyCheckinRow, MyWeek } from '../lib/types';
 import { color, font, line, radius } from '../theme';
 import { T } from '../copy/my';
 
@@ -26,7 +26,7 @@ export function MyWall({
 }: {
   weeks: MyWeek[];
   days: string[];
-  photos: CheckinRow[];
+  photos: MyCheckinRow[];
   urls: Record<string, string>;
   joinedAt?: string;
   weeklyGoal: number | null;
@@ -37,7 +37,7 @@ export function MyWall({
 
   // 날짜마다 대표 사진(인정된 것 먼저, 없으면 가장 최근)과 그날 사진 수
   const byDay = useMemo(() => {
-    const m = new Map<string, { photo: CheckinRow; n: number }>();
+    const m = new Map<string, { photo: MyCheckinRow; n: number }>();
     for (const p of photos) {
       const cur = m.get(p.check_date);
       if (!cur) m.set(p.check_date, { photo: p, n: 1 });

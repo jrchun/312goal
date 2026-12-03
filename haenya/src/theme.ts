@@ -25,6 +25,7 @@ export const color = {
   // 쓰임새 이름 (웹판은 위 색과 같다. 토스판 src/toss/theme.ts 에서만 다른 값)
   line: '#141414', // 구분선 (= 검정)
   surface: '#F1EDE4', // 카드처럼 묶은 칸의 바탕 (= 크림, 웹판은 바탕과 같아 안 보인다)
+  mochiBg: '#E6DFD2', // 모찌 캐릭터 칸 바탕 (크림보다 한 단계 진하게, 2026-12-03)
 } as const;
 
 const web = Platform.OS === 'web';

@@ -2,6 +2,7 @@
 export const T = {
   photoOnly: '사진만 저장',
   unverified: '날짜 미확인',
+  mochi: '내 모찌',
   settings: '설정',
   loading: '불러오는 중.',
   seasonTotal: (year: string | number) => `${year}년 누적`,

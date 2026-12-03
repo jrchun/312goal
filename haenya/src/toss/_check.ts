@@ -28,6 +28,7 @@ export type Checks = [
   Same<typeof import('./copy/clip'), typeof import('../copy/clip')>,
   Same<typeof import('./copy/event'), typeof import('../copy/event')>,
   Same<typeof import('./copy/settings'), typeof import('../copy/settings')>,
+  Same<typeof import('./copy/mochi'), typeof import('../copy/mochi')>,
   Same<typeof import('./components/docs/terms'), typeof import('../components/docs/terms')>,
   Same<typeof import('./components/docs/privacy'), typeof import('../components/docs/privacy')>,
   Same<typeof import('./components/Button'), typeof import('../components/Button')>,

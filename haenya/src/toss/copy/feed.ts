@@ -1,6 +1,7 @@
 /** 토스판: 그룹 소식 한 줄 문구 (해요체). 웹판은 src/copy/feed.ts. 새 종류를 DB에 추가하면 두 파일 다 고친다. */
 import type { FeedEvent } from '../../lib/feed';
 
+const EX: Record<string, string> = { strength: '근력', run: '러닝', yoga: '요가', home: '홈트' };
 const num = (v: unknown): number | null => (typeof v === 'number' ? v : null);
 const n = (name: string) => `${name} 님`;
 
@@ -16,7 +17,8 @@ export function feedText(e: FeedEvent): { text: string; warn?: boolean } | null 
       const min = num(d.after_nudge_min);
       const after = min == null ? '' : ` 찔리고 ${min < 60 ? `${Math.max(1, min)}분` : `${Math.round(min / 60)}시간`} 만이에요.`;
       const bonus = d.bonus === true ? ' 2+1 보너스.' : '';
-      return { text: `${a}이 인증했어요. ${count}${bonus}${d.verified === false ? ' 날짜 미확인.' : ''}${after}` };
+      const ex = EX[String(d.exercise)] ? ` ${EX[String(d.exercise)]}.` : '';
+      return { text: `${a}이 인증했어요.${ex} ${count}${bonus}${d.verified === false ? ' 날짜 미확인.' : ''}${after}` };
     }
     case 'nudge': {
       const k = num(d.week_nudged) ?? 1;

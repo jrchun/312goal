@@ -53,6 +53,11 @@ alter table public.profiles add column if not exists given_name  text check (cha
 -- 그룹장(또는 운영자)이 미리 만들어 둔 멤버 자리. 숫자 4자리를 아직 안 정했으면 초대 링크에서 "나 맞다"로 처음 들어올 수 있다.
 -- 앱에서 직접 못 바꾼다(아래 컬럼 권한에 없음). set_my_pin 하면 false가 된다.
 alter table public.profiles add column if not exists is_placeholder boolean not null default false;
+-- 모찌 캐릭터 꾸미기 (사용자 확정 2026-12-03): {"b1":"#RRGGBB","b2":"#RRGGBB","grad":"belly|v|d|top","band":"#RRGGBB"}. null이면 기본 모찌
+alter table public.profiles add column if not exists mochi jsonb;
+alter table public.profiles drop constraint if exists profiles_mochi_check;
+alter table public.profiles add constraint profiles_mochi_check
+  check (mochi is null or (jsonb_typeof(mochi) = 'object' and length(mochi::text) <= 200));
 
 -- 기기 등록 로그인의 "되찾기" 숫자 4자리. 암호화(bcrypt)해서 저장, 앱에서 직접 읽거나 쓸 수 없다(함수로만)
 create table if not exists public.user_pins (
@@ -141,6 +146,11 @@ create table if not exists public.checkins (
 );
 -- 사진만 지우고 횟수는 남긴 인증 (사용자 결정 2026-11-11: 지울 때 "횟수도 뺄까?"에 아니라고 하면). 사진 목록에서 빠진다
 alter table public.checkins add column if not exists photo_removed boolean not null default false;
+-- 모찌 캐릭터 인증 (사용자 확정 2026-12-03): 오늘 한 운동(인증마다 고름. 예전 인증은 null)과
+-- 사진 공개 여부(false = 그룹엔 캐릭터만, 사진은 나만). 예전 인증은 지금처럼 공개(true)
+alter table public.checkins add column if not exists exercise text check (exercise in ('strength', 'run', 'yoga', 'home'));
+alter table public.checkins add column if not exists photo_public boolean not null default true;
+create index if not exists checkins_photo_path on public.checkins (photo_path);
 -- 같은 사람·같은 그룹·같은 날 인정은 1건만 (동시에 두 번 눌러도 막힘)
 create unique index if not exists checkins_one_counted_per_day
   on public.checkins (group_id, user_id, check_date) where counted;
@@ -307,7 +317,7 @@ revoke all on public.user_pins from anon, authenticated;
 revoke all on public.transfer_tokens from anon, authenticated;
 revoke insert, update, delete on public.season_results from anon, authenticated;
 grant insert (id, nickname, avatar_url, terms_agreed_at, family_name, given_name) on public.profiles to authenticated;
-grant update (nickname, avatar_url, terms_agreed_at, family_name, given_name)     on public.profiles to authenticated;
+grant update (nickname, avatar_url, terms_agreed_at, family_name, given_name, mochi) on public.profiles to authenticated;
 grant update (name, weekly_goal, season_goal)            on public.groups to authenticated;
 grant update (season_goal)                               on public.group_members to authenticated;
 -- group_members 직접 삭제는 막는다: 나가기는 leave_group()으로만 (그룹장 넘기기·내 인증 정리가 빠지지 않게)
@@ -485,8 +495,11 @@ end $$;
 
 -- (돌려주는 칸이 늘면 지우고 다시 만든다 — bonus: 연말 2+1 이벤트, start_date: 내 시작일 2026-12-03)
 drop function if exists public.submit_checkin(uuid, text, timestamptz);
+drop function if exists public.submit_checkin(uuid, text, timestamptz, text, boolean);
+-- p_exercise: 오늘 한 운동(모찌 그림), p_photo_public: false면 사진은 나만 보고 그룹엔 캐릭터만 (2026-12-03)
 create or replace function public.submit_checkin(
-  p_group_id uuid, p_photo_path text, p_taken_at timestamptz default null
+  p_group_id uuid, p_photo_path text, p_taken_at timestamptz default null,
+  p_exercise text default null, p_photo_public boolean default true
 ) returns table (checkin_id uuid, check_date date, counted boolean, date_verified boolean,
                  week_count int, weekly_goal int, season_count int, season_goal int, bonus boolean,
                  start_date date)
@@ -518,6 +531,9 @@ begin
   if verified and public.to_check_date(p_taken_at) <> d then
     raise exception 'PHOTO_NOT_TODAY' using hint = '오늘 찍은 사진만 된다.';
   end if;
+  if p_exercise is not null and p_exercise not in ('strength', 'run', 'yoga', 'home') then
+    raise exception 'BAD_EXERCISE';
+  end if;
 
   is_counted := not exists (
     select 1 from public.checkins c
@@ -528,14 +544,14 @@ begin
   end if;
 
   begin
-    insert into public.checkins (group_id, user_id, check_date, photo_path, taken_at, date_verified, counted)
-    values (p_group_id, uid, d, p_photo_path, p_taken_at, verified, is_counted)
+    insert into public.checkins (group_id, user_id, check_date, photo_path, taken_at, date_verified, counted, exercise, photo_public)
+    values (p_group_id, uid, d, p_photo_path, p_taken_at, verified, is_counted, p_exercise, coalesce(p_photo_public, true))
     returning id into new_id;
   exception when unique_violation then
     -- 거의 동시에 두 번 올린 경우: 두 번째는 사진만 저장
     is_counted := false;
-    insert into public.checkins (group_id, user_id, check_date, photo_path, taken_at, date_verified, counted)
-    values (p_group_id, uid, d, p_photo_path, p_taken_at, verified, false)
+    insert into public.checkins (group_id, user_id, check_date, photo_path, taken_at, date_verified, counted, exercise, photo_public)
+    values (p_group_id, uid, d, p_photo_path, p_taken_at, verified, false, p_exercise, coalesce(p_photo_public, true))
     returning id into new_id;
   end;
 
@@ -554,6 +570,7 @@ begin
     perform public.log_event(p_group_id, 'checkin', uid, null, jsonb_strip_nulls(jsonb_build_object(
       'season_count', v_season, 'season_goal', v_goal, 'week_count', v_week, 'weekly_goal', v_weekly,
       'verified', verified,
+      'exercise', p_exercise,
       'bonus', case when v_bonus then true end,
       'after_nudge_min', (extract(epoch from now() - v_nudged) / 60)::int)));
     -- 기록 달성: 50회마다 / 올해 목표를 채운 순간. 2+1 보너스로 한 번에 2가 오를 수 있어서 "넘었는지"로 본다
@@ -886,7 +903,10 @@ create or replace function public.group_tab(p_group_id uuid)
 returns jsonb language sql stable as $$
   with wk as (select public.week_start(public.haenya_today()) as d),
   cs as (
-    select c.id, c.user_id, c.check_date, c.photo_path, c.date_verified, c.counted, c.created_at,
+    -- 사진을 숨긴 남의 인증은 사진 경로를 주지 않는다(화면은 모찌만). 저장소 권한도 따로 막혀 있다
+    select c.id, c.user_id, c.check_date,
+           case when c.photo_public or c.user_id = auth.uid() then c.photo_path end as photo_path,
+           c.date_verified, c.counted, c.created_at, c.exercise, c.photo_public,
            c.id in (select e.checkin_id from public.event_bonus(p_group_id) e) as bonus   -- 연말 2+1 황금별
     from public.checkins c, wk
     where c.group_id = p_group_id and c.check_date >= wk.d and not c.photo_removed
@@ -894,6 +914,10 @@ returns jsonb language sql stable as $$
   select jsonb_build_object(
     'board', coalesce((select jsonb_agg(to_jsonb(b)) from public.group_week_board(p_group_id) b), '[]'::jsonb),
     'checkins', coalesce((select jsonb_agg(to_jsonb(cs) order by cs.created_at desc) from cs), '[]'::jsonb),
+    -- 멤버별 모찌 꾸미기 {user_id: mochi}
+    'mochi', coalesce((select jsonb_object_agg(m.user_id, p.mochi) from public.group_members m
+                       join public.profiles p on p.id = m.user_id
+                       where m.group_id = p_group_id and p.mochi is not null), '{}'::jsonb),
     'reactions', coalesce((select jsonb_agg(jsonb_build_object('checkin_id', r.checkin_id, 'user_id', r.user_id, 'emoji', r.emoji))
                            from public.reactions r join cs on cs.id = r.checkin_id), '[]'::jsonb)
   )
@@ -911,7 +935,7 @@ returns jsonb language sql stable as $$
                       where c.group_id = p_group_id and c.user_id = auth.uid() and c.counted
                         and c.check_date >= make_date(extract(year from public.haenya_today())::int, 1, 1)), '[]'::jsonb),
     'photos', coalesce((select jsonb_agg(to_jsonb(c) order by c.created_at desc) from (
-        select id, user_id, check_date, photo_path, date_verified, counted, created_at,
+        select id, user_id, check_date, photo_path, date_verified, counted, created_at, exercise, photo_public,
                id in (select e.checkin_id from public.event_bonus(p_group_id) e) as bonus   -- 연말 2+1 황금별
         from public.checkins where group_id = p_group_id and user_id = auth.uid() and not photo_removed
         -- 내 사진은 전부 보여준다(사용자 결정). 화면은 작은 사진 + 화면 가까이 올 때만 받기라 많아도 가볍다
@@ -981,6 +1005,25 @@ begin
     perform public.log_event(c.group_id, 'photo_remove', c.user_id, null, jsonb_build_object('date', c.check_date));
   end if;
 end $$;
+
+-- 내 인증 사진을 그룹에 보여 주기/숨기기 (2026-12-03). 숨겨도 나는 계속 본다
+create or replace function public.set_checkin_photo_public(p_checkin_id uuid, p_public boolean)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'NOT_LOGGED_IN'; end if;
+  update public.checkins set photo_public = coalesce(p_public, false)
+   where id = p_checkin_id and user_id = auth.uid();
+  if not found then raise exception 'NOT_FOUND'; end if;
+end $$;
+
+-- 사진 파일을 남이 볼 수 있는지 (저장소 권한용): 그 사진의 인증이 공개이고 같은 그룹일 때. 작은 사진(_t.jpg)도 같은 규칙
+create or replace function public.checkin_photo_visible(p_name text)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.checkins c
+    where c.photo_path = regexp_replace(p_name, '_t\.jpg$', '.jpg')
+      and c.photo_public and public.is_group_member(c.group_id))
+$$;
 
 -- 그룹 나가기: 내 인증 기록도 그 그룹에서 지운다
 create or replace function public.leave_group(p_group_id uuid)
@@ -1353,7 +1396,9 @@ grant execute on function
   public.remove_checkin_photo(uuid),
   public.create_group(text, int, int),
   public.join_group(text),
-  public.submit_checkin(uuid, text, timestamptz),
+  public.submit_checkin(uuid, text, timestamptz, text, boolean),
+  public.set_checkin_photo_public(uuid, boolean),
+  public.checkin_photo_visible(text),
   public.send_nudge(uuid, uuid),
   public.send_group_nudge(uuid),
   public.my_nudges_today(uuid),
@@ -1392,8 +1437,10 @@ on conflict (id) do update
   set public = false, file_size_limit = 5242880, allowed_mime_types = array['image/jpeg'];
 
 drop policy if exists checkins_photos_select on storage.objects;
+-- 내 사진은 언제나, 남의 사진은 그 인증이 "사진도 공개"이고 같은 그룹일 때만 (2026-12-03 모찌 캐릭터 인증)
 create policy checkins_photos_select on storage.objects for select to authenticated
-  using (bucket_id = 'checkins' and public.is_group_member(public.path_group_id(name)));
+  using (bucket_id = 'checkins'
+         and (split_part(name, '/', 2) = auth.uid()::text or public.checkin_photo_visible(name)));
 
 drop policy if exists checkins_photos_insert on storage.objects;
 create policy checkins_photos_insert on storage.objects for insert to authenticated

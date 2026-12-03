@@ -4,6 +4,8 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import { BonusStar } from '../components/BonusStar';
 import { Button } from '../components/Button';
 import { Notice } from '../components/Form';
+import { Mochi } from '../components/Mochi';
+import { toAvatar } from '../lib/mochi';
 import { Rule } from '../components/Rule';
 import { SaveImageSheet } from '../components/SaveImageSheet';
 import { Screen } from '../components/Screen';
@@ -106,8 +108,12 @@ export default function CheckinDone() {
 
   return (
     <Screen>
-      <View style={styles.cardBox}>
-        <Image source={{ uri: story?.url ?? r.previewUrl }} style={styles.card} resizeMode="cover" />
+      <View style={styles.cardWrap}>
+        <View style={styles.cardBox}>
+          <Image source={{ uri: story?.url ?? r.previewUrl }} style={styles.card} resizeMode="cover" />
+        </View>
+        {/* 그룹에 올라간 내 모찌 (오늘 한 운동) */}
+        <View style={styles.mochi}><Mochi avatar={toAvatar(profile?.mochi)} exercise={r.exercise} /></View>
       </View>
 
       <Text style={[type.rankName, styles.title]}>{title}</Text>
@@ -123,6 +129,7 @@ export default function CheckinDone() {
         {displayName(profile) ? T.who(displayName(profile)) : ''}
         {sentence}
       </Text>
+      {r.photoPublic === false ? <Text style={[type.caption, styles.sentence]}>{T.mochiOnly}</Text> : null}
       {!r.date_verified ? (
         <Text style={[type.caption, styles.sentence]}>{T.unverifiedNote}</Text>
       ) : null}
@@ -139,7 +146,9 @@ export default function CheckinDone() {
 }
 
 const styles = StyleSheet.create({
-  cardBox: { marginTop: space(4), alignSelf: 'center', width: '78%', backgroundColor: color.black, borderRadius: radius.card, overflow: 'hidden' },
+  cardWrap: { marginTop: space(4), alignSelf: 'center', width: '78%' },
+  mochi: { position: 'absolute', right: -space(6), bottom: -space(5), width: 112, height: 112 },
+  cardBox: { width: '100%', backgroundColor: color.black, borderRadius: radius.card, overflow: 'hidden' },
   card: { width: '100%', aspectRatio: 9 / 16 },
   title: { fontSize: 44, lineHeight: 50, color: color.black, paddingTop: space(4), paddingBottom: space(2) },
   sentence: { color: color.black, paddingTop: space(3) },

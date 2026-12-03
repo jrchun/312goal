@@ -19,6 +19,7 @@ export const color = {
   scrim: 'rgba(0,0,0,0.45)',
   line: '#E5E8EB', // 가는 구분선
   surface: '#F2F4F6', // 카드·보조 버튼 바탕
+  mochiBg: '#F2F4F6', // 모찌 캐릭터 칸 바탕
 } as const;
 
 const web = Platform.OS === 'web';

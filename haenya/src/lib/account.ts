@@ -2,6 +2,7 @@
  * 인증 삭제 · 그룹 나가기 · 회원 탈퇴.
  * 사진 파일은 SQL로 못 지우므로(Storage 보호) 먼저 Storage API로 내 폴더를 비우고 DB 함수를 부른다.
  */
+import type { Avatar } from './mochi';
 import { thumbOf } from './photos';
 import { CHECKIN_BUCKET, supabase } from './supabase';
 
@@ -44,4 +45,16 @@ export async function deleteMyAccount(groupId: string | null, userId: string) {
   if (error) throw new Error(error.message);
   // 계정이 이미 지워졌으니 서버 로그아웃은 403이 난다 → 이 브라우저의 로그인 정보만 지운다
   await supabase.auth.signOut({ scope: 'local' });
+}
+
+/** 내 인증 사진을 그룹에 보여 주기/숨기기 (숨겨도 나는 계속 본다) */
+export async function setCheckinPhotoPublic(checkinId: string, isPublic: boolean) {
+  const { error } = await supabase.rpc('set_checkin_photo_public', { p_checkin_id: checkinId, p_public: isPublic });
+  if (error) throw new Error(error.message);
+}
+
+/** 내 모찌 꾸미기 저장 */
+export async function saveMochi(userId: string, mochi: Avatar) {
+  const { error } = await supabase.from('profiles').update({ mochi }).eq('id', userId);
+  if (error) throw new Error(error.message);
 }

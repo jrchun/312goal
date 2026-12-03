@@ -1,5 +1,6 @@
 /** 토스판: 인증 완료 화면 문구 (해요체) */
 export const T = {
+  mochiOnly: '그룹에는 모찌만 보여요. 사진은 나만 볼 수 있어요.',
   memoAnnual: (n: number) => `올해 ${n}번째`,
   memoWeekly: (ord: string) => `이번 주 ${ord} 번째`,
   memoExtra: '오늘 한 장 더',
