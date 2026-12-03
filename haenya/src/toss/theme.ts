@@ -56,6 +56,7 @@ export const layout = {
 export const radius = {
   card: 20,
   button: 16,
+  cell: 8, // 내 잔디 칸
 } as const;
 
 export const home = {

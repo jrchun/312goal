@@ -67,7 +67,7 @@ export default function CheckinDone() {
   const sentence = !r.counted
     ? T.already
     : annual
-      ? left > 0 ? T.annualLeft(left, paceSentence(seasonPace(r.season_count, r.season_goal, r.check_date).diff)) : T.annualDone
+      ? left > 0 ? T.annualLeft(left, paceSentence(seasonPace(r.season_count, r.season_goal, r.check_date, r.start_date).diff)) : T.annualDone
       : left > 0 ? T.weeklyLeft(countWord(left)) : T.weeklyDone;
 
   const toKakao = async () => {

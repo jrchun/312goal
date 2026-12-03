@@ -5,7 +5,7 @@ import { LazyImage } from './LazyImage';
 import { checkDate, weekStart } from '../lib/dates';
 import { thumbOf } from '../lib/photos';
 import type { CheckinRow, MyWeek } from '../lib/types';
-import { color, font, line, space } from '../theme';
+import { color, font, line, radius } from '../theme';
 import { T } from '../copy/my';
 
 /**
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
   wrap: { gap: GAP },
   row: { flexDirection: 'row', gap: GAP, alignItems: 'center' },
   slot: { flex: 1 },
-  cellBox: { width: '100%', aspectRatio: 1, overflow: 'hidden' },
+  cellBox: { width: '100%', aspectRatio: 1, overflow: 'hidden', borderRadius: radius.cell },
   head: { flex: 1, textAlign: 'center', ...font.bodyBold, fontSize: 11, color: color.bodyGray },
   side: { width: SIDE, alignItems: 'flex-end' },
   photo: { backgroundColor: color.gray },

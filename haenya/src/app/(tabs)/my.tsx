@@ -85,8 +85,15 @@ export default function My() {
         <Text style={{ color: color.gray, fontSize: 56 }}>/{goal}</Text>
       </Text>
       <Text style={[type.sentence, { color: color.black }]}>
-        {T.paceBefore}<Text style={{ color: color.textRed }}>{T.times(projected)}</Text>{T.paceAfter}{' '}
-        {short > 0 ? T.short(short) : T.over}
+        {count === 0 ? (
+          // 아직 한 번도 안 했으면 "연말 0회. N회 모자람" 대신 (막 시작한 사람에게 가혹해서, 2026-12-03)
+          T.notStarted
+        ) : (
+          <>
+            {T.paceBefore}<Text style={{ color: color.textRed }}>{T.times(projected)}</Text>{T.paceAfter}{' '}
+            {short > 0 ? T.short(short) : T.over}
+          </>
+        )}
       </Text>
       <View style={styles.gapRule}><Rule /></View>
 

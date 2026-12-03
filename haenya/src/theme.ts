@@ -76,6 +76,8 @@ export const layout = {
 export const radius = {
   card: 0,
   button: 0,
+  /** 내 잔디 칸 */
+  cell: 0,
 } as const;
 
 /** 홈만 쓰는 크기 (아이폰 Safari 보이는 높이 약 690px에 맞춤, 사용자 요청 2026-11-11) */

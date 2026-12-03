@@ -18,6 +18,8 @@ export type CheckinResult = {
   season_goal: number;
   /** 연말 2+1 이벤트: 연속 짝수째 날이라 올해 누적에 +1 더 */
   bonus?: boolean;
+  /** 올해 내 시작일 (앞섬/모자람 계산) */
+  start_date?: string;
   previewUrl: string;
   takenAt: Date | null;
 };

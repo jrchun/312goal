@@ -23,6 +23,14 @@ export function weekStart(d: string): string {
   return x.toISOString().slice(0, 10);
 }
 
+/** "12월 첫째 주" — 그 주 목요일이 속한 달 기준 (W49 같은 주차 번호 대신 화면에 쓰는 말, 2026-12-03) */
+export function weekName(d: string): string {
+  const x = parse(d);
+  x.setUTCDate(x.getUTCDate() + 3 - ((x.getUTCDay() + 6) % 7)); // 그 주의 목요일
+  const nth = Math.ceil(x.getUTCDate() / 7);
+  return `${x.getUTCMonth() + 1}월 ${['첫째', '둘째', '셋째', '넷째', '다섯째'][nth - 1]} 주`;
+}
+
 /** ISO 주차 번호 (W01~W53) */
 export function isoWeek(d: string): number {
   const x = parse(d);

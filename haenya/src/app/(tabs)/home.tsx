@@ -14,7 +14,7 @@ import { Screen } from '../../components/Screen';
 import { TopBar } from '../../components/TopBar';
 import { BonusStar } from '../../components/BonusStar';
 import { eventOn } from '../../lib/event';
-import { checkDate, countWord, isoWeek, weekdayLabel } from '../../lib/dates';
+import { checkDate, countWord, isoWeek, weekdayLabel, weekName } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
 import { makeNudgeCard, makeWeeklyCard } from '../../lib/cards';
 import { shareImage } from '../../lib/share';
@@ -84,7 +84,7 @@ export default function Home() {
   const goal = me?.weekly_goal ?? group?.weekly_goal ?? 3;
   const count = me?.week_count ?? 0;
   const left = Math.max(0, goal - count);
-  const pace = me ? seasonPace(me.season_count, me.season_goal, today) : null;
+  const pace = me ? seasonPace(me.season_count, me.season_goal, today, me.start_date) : null;
   const weekly = [...(rows ?? [])].sort(
     annual
       ? (a, b) => a.rank - b.rank || a.nickname.localeCompare(b.nickname, 'ko')
@@ -262,13 +262,13 @@ export default function Home() {
       {eventOn(today) ? (
         // 연말 2+1 이벤트 기간: 오른쪽 위를 이벤트 입구로 (높이는 그대로)
         <View style={styles.topRow}>
-          <Text style={[type.caption, { color: color.black }]} numberOfLines={1}>{`${group?.name ?? ''} · W${String(isoWeek(today)).padStart(2, '0')}`}</Text>
+          <Text style={[type.caption, { color: color.black }]} numberOfLines={1}>{`${group?.name ?? ''} · ${weekName(today)}`}</Text>
           <Pressable accessibilityRole="link" hitSlop={12} onPress={() => router.push('/event')} style={styles.eventLink}>
             <BonusStar size={12} label={T.eventLink} />
           </Pressable>
         </View>
       ) : (
-        <TopBar left={group?.name ?? ''} right={T.season(today.slice(0, 4), String(isoWeek(today)).padStart(2, '0'))} />
+        <TopBar left={group?.name ?? ''} right={T.season(weekName(today))} />
       )}
       <Text style={[type.headline, styles.headline]} adjustsFontSizeToFit numberOfLines={1}>
         {doneToday ? T.headlineDone : T.headlineAsk}
@@ -321,7 +321,7 @@ export default function Home() {
           <RankRow
             key={r.user_id}
             name={r.nickname}
-            value={annual ? `${seasonPace(r.season_count, r.season_goal, today).pct}%` : String(r.week_count)}
+            value={annual ? `${seasonPace(r.season_count, r.season_goal, today, r.start_date).pct}%` : String(r.week_count)}
             isMe={r.is_me}
             daysSilent={r.days_silent}
             compact

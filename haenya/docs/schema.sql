@@ -495,12 +495,13 @@ end $$;
 -- 거절(PHOTO_NOT_TODAY)되면 앱이 올린 사진을 지운다.
 -- 반환: 인정 날짜, 인정 여부, 날짜 확인 여부, 이번 주 n/목표, 시즌 누적
 
--- (돌려주는 칸에 bonus가 늘어서 지우고 다시 만든다 — 연말 2+1 이벤트)
+-- (돌려주는 칸이 늘면 지우고 다시 만든다 — bonus: 연말 2+1 이벤트, start_date: 내 시작일 2026-12-03)
 drop function if exists public.submit_checkin(uuid, text, timestamptz);
 create or replace function public.submit_checkin(
   p_group_id uuid, p_photo_path text, p_taken_at timestamptz default null
 ) returns table (checkin_id uuid, check_date date, counted boolean, date_verified boolean,
-                 week_count int, weekly_goal int, season_count int, season_goal int, bonus boolean)
+                 week_count int, weekly_goal int, season_count int, season_goal int, bonus boolean,
+                 start_date date)
 language plpgsql security definer set search_path = public as $$
 #variable_conflict use_column
 declare
@@ -599,7 +600,12 @@ begin
          + (select count(*)::int from public.event_bonus(p_group_id) e
              where e.user_id = uid and extract(year from e.check_date) = extract(year from d)),
          gm.season_goal,
-         v_bonus
+         v_bonus,
+         case when exists (select 1 from public.season_results sr
+                            where sr.group_id = p_group_id and sr.user_id = uid and sr.year = extract(year from d))
+              then date_trunc('year', d)::date
+              else greatest(date_trunc('year', d)::date, public.to_check_date(gm.joined_at))
+         end
   from public.groups g
   join public.group_members gm on gm.group_id = g.id and gm.user_id = uid
   where g.id = p_group_id;
@@ -744,10 +750,14 @@ $$;
 --                연속이 아니어도 된다. 이번 주는 진행 중이라 넣지 않는다. 같으면 시즌 누적이 많은 쪽이 위.
 --                (사용자 결정 2026-11-09: "연속 달성" 대신 이 방식, B안)
 --  days_silent:  마지막 인정 인증 이후 지난 날 수 (인증이 없으면 가입일부터). 3 이상이면 찌르기 대상
+-- start_date: 올해 "내 시작일"(사용자 결정 2026-12-03). 이전 기록(season_results)이 있으면 1월 1일,
+--             아니면 1월 1일과 들어온 날 중 늦은 날. 늦게 시작한 사람의 연말 예상·앞섬/모자람을 이 날부터 계산한다.
+drop function if exists public.group_week_board(uuid);
 create or replace function public.group_week_board(p_group_id uuid)
 returns table (user_id uuid, nickname text, avatar_url text, is_me boolean,
                week_count int, weekly_goal int, season_count int, season_goal int,
-               last_check_date date, days_silent int, streak_weeks int, rank_weeks int, rank int)
+               last_check_date date, days_silent int, streak_weeks int, rank_weeks int, rank int,
+               start_date date)
 language sql stable as $$
   with today as (select public.haenya_today() as d),
   weeks as (
@@ -795,6 +805,12 @@ language sql stable as $$
            (select max(c.check_date) from public.checkins c
              where c.group_id = m.group_id and c.user_id = m.user_id and c.counted) as last_check_date,
            public.to_check_date(m.joined_at) as joined_date,
+           case when exists (select 1 from public.season_results sr, today
+                              where sr.group_id = m.group_id and sr.user_id = m.user_id
+                                and sr.year = extract(year from today.d))
+                then date_trunc('year', (select d from today))::date
+                else greatest(date_trunc('year', (select d from today))::date, public.to_check_date(m.joined_at))
+           end as start_date,
            coalesce(s.streak_weeks, 0) as streak_weeks,
            coalesce(r.recent4_weeks, 0) as recent4_weeks
     from public.group_members m
@@ -811,7 +827,8 @@ language sql stable as $$
          b.recent4_weeks as rank_weeks,
          -- 연간 목표만인 그룹(weekly_goal null): 각자 올해 목표 대비 % 순. 아니면 최근 4주 달성 주 수 순
          rank() over (order by case when b.weekly_goal is null then b.season_count::numeric / b.season_goal end desc nulls last,
-                               b.recent4_weeks desc, b.season_count desc)::int as rank
+                               b.recent4_weeks desc, b.season_count desc)::int as rank,
+         b.start_date
   from base b
   order by rank, b.nickname
 $$;
@@ -827,11 +844,11 @@ language sql stable as $$
   select extract(year from t.d)::int,
          me.season_count,
          me.season_goal,
-         -- 현재 속도로 연말까지: 누적 / 경과일 × 시즌 전체 일수
+         -- 현재 속도로 연말까지: 누적 / 시작일부터 지난 날 × 시작일부터 연말까지 날 (내 시작일 기준, 2026-12-03)
          round(me.season_count::numeric
-               / greatest(1, t.d - coalesce(s.starts_on, date_trunc('year', t.d)::date) + 1)
+               / greatest(1, t.d - greatest(me.start_date, coalesce(s.starts_on, date_trunc('year', t.d)::date)) + 1)
                * (coalesce(s.ends_on, (date_trunc('year', t.d) + interval '1 year - 1 day')::date)
-                  - coalesce(s.starts_on, date_trunc('year', t.d)::date) + 1))::int,
+                  - greatest(me.start_date, coalesce(s.starts_on, date_trunc('year', t.d)::date)) + 1))::int,
          me.streak_weeks,
          (select count(*)::int from public.nudges n where n.group_id = p_group_id and n.from_user = auth.uid()
             and extract(year from n.nudge_date) = extract(year from t.d))
