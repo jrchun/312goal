@@ -16,10 +16,17 @@ export type CameraHandle = {
 
 type CamState = 'starting' | 'live' | 'failed';
 
+/** 확대: 기기가 렌즈 확대(zoom)를 주면 그걸(hw), 안 주면 화면을 키워 가운데를 잘라 찍는다(digital) */
+type ZoomInfo = { hw: boolean; min: number; max: number };
+const DIGITAL_MAX = 3;
+const clampZ = (z: number, i: ZoomInfo) => Math.min(i.max, Math.max(i.min, z));
+const fmtZ = (z: number) => `${Math.round(z * 10) / 10}x`;
+
 /**
  * 사이트 안 카메라 (사용자 요청 2026-12-03): 브라우저 카메라(getUserMedia)를 화면 안 네모에 띄우고,
  * 직전 내 인증샷을 흐릿하게 겹쳐 같은 자세로 찍게 한다(나중에 몸 변화 타임랩스).
  * 겹친 사진은 화면에만 — 찍힌 사진에는 들어가지 않는다. 앞 카메라는 거울처럼 보이고 보이는 그대로 저장.
+ * 확대: 두 손가락으로 벌리거나 아래 가운데 "1x" 버튼(누를 때마다 다음 단계). 기기가 렌즈 확대를 주면 그걸, 아이폰처럼 안 주면 화면 확대(가운데를 잘라 찍음).
  * 셔터는 화면 아래 주 버튼("찍기")이 `ref.capture()`로 누른다. 네모 위 아이콘: 왼쪽 겹치기 켜고 끔(꺼지면 사선), 오른쪽 앞뒤 바꾸기.
  * 카메라를 못 열면(권한 거절, 카톡·토스 안 브라우저 등) "기본 카메라로 찍기"(onFallback).
  * shotUrl이 있으면 찍은(고른) 사진을 그 자리에 멈춰 보여주고, 오른쪽 위 "다시 찍기"(onRetake).
@@ -41,6 +48,11 @@ export function CameraBox({
   const [state, setState] = useState<CamState>('starting');
   const [facing, setFacing] = useState<'user' | 'environment'>(() => (getPref(FACING_PREF) === 'user' ? 'user' : 'environment'));
   const [ghost, setGhost] = useState(() => getPref(GHOST_PREF) !== '0');
+  const [zoomInfo, setZoomInfo] = useState<ZoomInfo>({ hw: false, min: 1, max: DIGITAL_MAX });
+  const [zoom, setZoom] = useState(1);
+  const zoomRef = useRef({ info: zoomInfo, z: 1 });
+  zoomRef.current.info = zoomInfo;
+  const touchLayer = useRef<HTMLDivElement | null>(null);
 
   const stop = () => {
     stream.current?.getTracks().forEach((t) => t.stop());
@@ -60,6 +72,16 @@ export function CameraBox({
         if (!alive) return s.getTracks().forEach((t) => t.stop());
         stop();
         stream.current = s;
+        // 기기가 렌즈 확대를 주는지 (안드로이드 크롬 등). 아이폰처럼 안 주면 화면 확대로
+        const track = s.getVideoTracks()[0];
+        const caps = (track?.getCapabilities?.() ?? {}) as { zoom?: { min?: number; max?: number } };
+        const info: ZoomInfo =
+          caps.zoom && caps.zoom.max && caps.zoom.max > 1
+            ? { hw: true, min: Math.max(0.5, caps.zoom.min ?? 1), max: Math.min(caps.zoom.max, 10) }
+            : { hw: false, min: 1, max: DIGITAL_MAX };
+        setZoomInfo(info);
+        zoomRef.current = { info, z: 1 };
+        setZoom(1);
         const v = video.current;
         if (v) {
           v.srcObject = s;
@@ -78,6 +100,72 @@ export function CameraBox({
   // 화면을 떠나면 카메라를 끈다
   useEffect(() => stop, []);
 
+  /** 확대 바꾸기. 렌즈 확대가 안 먹으면 화면 확대로 바꾼다 */
+  const applyZoom = (z: number) => {
+    const info = zoomRef.current.info;
+    const nz = clampZ(z, info);
+    zoomRef.current.z = nz;
+    setZoom(nz);
+    if (info.hw) {
+      const track = stream.current?.getVideoTracks()[0];
+      track?.applyConstraints({ advanced: [{ zoom: nz } as MediaTrackConstraintSet] }).catch(() => {
+        const d = { hw: false, min: 1, max: DIGITAL_MAX };
+        zoomRef.current = { info: d, z: clampZ(nz, d) };
+        setZoomInfo(d);
+        setZoom(clampZ(nz, d));
+      });
+    }
+  };
+
+  // 두 손가락으로 벌려 확대 (페이지 자체가 확대되지 않게 막는다)
+  useEffect(() => {
+    const el = touchLayer.current;
+    if (!el) return;
+    let start: { d: number; z: number } | null = null;
+    let raf = 0;
+    const dist = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const onStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        start = { d: dist(e.touches), z: zoomRef.current.z };
+      }
+    };
+    const onMove = (e: TouchEvent) => {
+      if (!start || e.touches.length !== 2) return;
+      e.preventDefault();
+      const z = start.z * (dist(e.touches) / start.d);
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => applyZoom(z));
+    };
+    const onEnd = (e: TouchEvent) => {
+      if (e.touches.length < 2) start = null;
+    };
+    const stopGesture = (e: Event) => e.preventDefault(); // 아이폰 사파리 페이지 확대
+    el.addEventListener('touchstart', onStart, { passive: false });
+    el.addEventListener('touchmove', onMove, { passive: false });
+    el.addEventListener('touchend', onEnd);
+    el.addEventListener('touchcancel', onEnd);
+    el.addEventListener('gesturestart', stopGesture, { passive: false } as AddEventListenerOptions);
+    el.addEventListener('gesturechange', stopGesture, { passive: false } as AddEventListenerOptions);
+    return () => {
+      cancelAnimationFrame(raf);
+      el.removeEventListener('touchstart', onStart);
+      el.removeEventListener('touchmove', onMove);
+      el.removeEventListener('touchend', onEnd);
+      el.removeEventListener('touchcancel', onEnd);
+      el.removeEventListener('gesturestart', stopGesture);
+      el.removeEventListener('gesturechange', stopGesture);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, shotUrl]);
+
+  /** 누를 때마다 다음 단계 (0.5x가 되는 기기면 0.5 → 1 → 2 → 3) */
+  const zoomSteps = [...(zoomInfo.min < 1 ? [zoomInfo.min] : []), 1, 2, 3].filter((z) => z <= zoomInfo.max);
+  const nextZoom = () => {
+    const i = zoomSteps.findIndex((z) => z > zoom + 0.05);
+    applyZoom(i === -1 ? zoomSteps[0] : zoomSteps[i]);
+  };
+
   useImperativeHandle(ref, () => ({
     capture: () => {
       const v = video.current;
@@ -91,6 +179,10 @@ export function CameraBox({
         sh = vh;
         sw = vh * SHOT_ASPECT;
       }
+      // 화면 확대면 보이는 만큼만 (렌즈 확대는 이미 영상이 확대돼 있다)
+      const dz = zoomInfo.hw ? 1 : zoom;
+      sw /= dz;
+      sh /= dz;
       const c = document.createElement('canvas');
       c.width = Math.round(sw);
       c.height = Math.round(sh);
@@ -104,7 +196,7 @@ export function CameraBox({
       c.toBlob((b) => b && onShot(new File([b], 'shot.jpg', { type: 'image/jpeg', lastModified: Date.now() })), 'image/jpeg', 0.92);
       return true;
     },
-  }), [state, facing, onShot]);
+  }), [state, facing, onShot, zoom, zoomInfo.hw]);
 
   const toggleGhost = () => {
     setPref(GHOST_PREF, ghost ? '0' : '1');
@@ -112,6 +204,8 @@ export function CameraBox({
   };
   const flip = () => {
     const f = facing === 'user' ? 'environment' : 'user';
+    setZoom(1);
+    zoomRef.current.z = 1;
     setPref(FACING_PREF, f);
     setFacing(f);
   };
@@ -125,7 +219,11 @@ export function CameraBox({
         playsInline
         muted
         autoPlay
-        style={{ ...fill, transform: facing === 'user' ? 'scaleX(-1)' : undefined, opacity: state === 'live' ? 1 : 0 }}
+        style={{
+          ...fill,
+          transform: [facing === 'user' ? 'scaleX(-1)' : '', !zoomInfo.hw && zoom !== 1 ? `scale(${zoom})` : ''].join(' ').trim() || undefined,
+          opacity: state === 'live' ? 1 : 0,
+        }}
       />
       {ghostUrl && ghost && !shotUrl ? <img src={ghostUrl} alt="" draggable={false} style={{ ...fill, opacity: state === 'live' ? 0.35 : 0.25, pointerEvents: 'none' }} /> : null}
       {shotUrl ? <img src={shotUrl} alt="" draggable={false} style={fill} /> : null}
@@ -142,6 +240,10 @@ export function CameraBox({
 
       {!shotUrl && state === 'live' ? (
         <>
+          <div ref={touchLayer} style={{ position: 'absolute', inset: 0, touchAction: 'none' }} />
+          <Pressable accessibilityRole="button" accessibilityLabel={`${T.zoom} ${fmtZ(zoom)}`} onPress={nextZoom} style={styles.zoom}>
+            <Text style={styles.zoomText}>{fmtZ(zoom)}</Text>
+          </Pressable>
           {ghostUrl ? (
             <Pressable accessibilityRole="switch" accessibilityLabel={T.ghost} accessibilityState={{ checked: ghost }} onPress={toggleGhost} style={[styles.icon, styles.left]}>
               <GhostIcon stroke={color.cream} off={!ghost} />
@@ -200,6 +302,8 @@ const styles = StyleSheet.create({
   left: { left: space(3) },
   right: { right: space(3) },
   firstNote: { position: 'absolute', left: space(3), right: ICON + space(6), top: space(3), backgroundColor: color.black, paddingHorizontal: space(2), paddingVertical: space(1), ...font.bodySemi, fontSize: 11, lineHeight: 15 },
+  zoom: { position: 'absolute', bottom: space(3), alignSelf: 'center', minWidth: ICON, height: ICON, paddingHorizontal: space(2), borderRadius: ICON / 2, backgroundColor: color.black, alignItems: 'center', justifyContent: 'center' },
+  zoomText: { ...font.bodyBold, fontSize: 13, color: color.cream },
   chip: { position: 'absolute', top: space(3), minHeight: 36, paddingHorizontal: space(3), justifyContent: 'center', backgroundColor: color.black, borderWidth: 1.5, borderColor: color.cream, borderRadius: radius.button },
   chipText: { ...font.bodyBold, fontSize: 12, color: color.cream },
 });
