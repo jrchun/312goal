@@ -114,6 +114,10 @@ export default function Settings() {
         ) : null}
       </Section>
 
+      <Section>
+        <Button variant="secondary" label={T.mochi} onPress={() => router.push('/mochi')} />
+      </Section>
+
       {/* 토스 계정은 숫자 4자리가 없다(토스가 알아본다) */}
       {isTossAccount(s) ? null : (
       <Section>

@@ -364,3 +364,25 @@ reset role;
 select b.start_date = date_trunc('year', haenya_today())::date as "이전 기록 있는 사람 = 1월 1일(t)"
   from season_results sr, lateral (select set_config('request.jwt.claim.sub', sr.user_id::text, false)) x, group_week_board(sr.group_id) b
   where b.user_id = sr.user_id and sr.year = extract(year from haenya_today()) limit 1;
+
+\echo '== 26. 모찌 캐릭터 인증: 운동·사진 공개 여부 (2026-12-03)'
+reset role; set role authenticated; select set_config('request.jwt.claim.sub', md5('toss1'), false);
+update profiles set mochi = '{"b1":"#FFF4E4","b2":"#FFC9B5","grad":"belly","band":"#E0361C"}' where id = md5('toss1')::uuid;
+select pg_temp.try($$update profiles set mochi = to_jsonb(repeat('x', 300)) where id = md5('toss1')::uuid$$) as "너무 긴 모찌 설정(ERR)";
+select pg_temp.try(format('select submit_checkin(%L, %L, now(), %L, false)', :'dgid', :'dgid' || '/' || md5('toss1')::uuid || '/m.jpg', 'dance')) as "없는 운동(ERR BAD_EXERCISE)";
+select counted from submit_checkin(:'dgid', :'dgid' || '/' || md5('toss1')::uuid || '/m.jpg', now(), 'yoga', false);
+select exercise as "저장된 운동(yoga)", photo_public as "사진 공개(f)" from checkins where photo_path like '%/m.jpg';
+select (select c ->> 'photo_path' is not null from jsonb_array_elements(group_tab(:'dgid') -> 'checkins') c where c ->> 'user_id' = md5('toss1')::uuid::text) as "나는 내 사진 경로 보임(t)",
+       checkin_photo_visible(:'dgid' || '/' || md5('toss1')::uuid || '/m.jpg') as "공개 함수(f)";
+select set_config('request.jwt.claim.sub', md5('dev1'), false);
+select (select c ->> 'photo_path' is null from jsonb_array_elements(group_tab(:'dgid') -> 'checkins') c where c ->> 'user_id' = md5('toss1')::uuid::text) as "남한텐 경로 숨김(t)",
+       (select c ->> 'exercise' from jsonb_array_elements(group_tab(:'dgid') -> 'checkins') c where c ->> 'user_id' = md5('toss1')::uuid::text) as "운동(yoga)",
+       group_tab(:'dgid') -> 'mochi' ? md5('toss1')::uuid::text as "모찌 설정 보임(t)",
+       checkin_photo_visible(:'dgid' || '/' || md5('toss1')::uuid || '/m_t.jpg') as "남이 작은 사진(f)";
+select pg_temp.try(format('select set_checkin_photo_public(%L, true)', (select id from checkins where photo_path like '%/m.jpg'))) as "남의 인증 공개 바꾸기(ERR)";
+select set_config('request.jwt.claim.sub', md5('toss1'), false);
+select pg_temp.try(format('select set_checkin_photo_public(%L, true)', (select id from checkins where photo_path like '%/m.jpg'))) as "내 인증 공개로(ok)";
+select set_config('request.jwt.claim.sub', md5('dev1'), false);
+select checkin_photo_visible(:'dgid' || '/' || md5('toss1')::uuid || '/m_t.jpg') as "공개 후 남도 봄(t)";
+select data ->> 'exercise' as "소식에 운동(yoga)" from group_events where kind = 'checkin' and actor = md5('toss1')::uuid;
+reset role;

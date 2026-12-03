@@ -1,3 +1,4 @@
+import type { Exercise } from './mochi';
 /** docs/schema.sql 테이블과 맞춘 타입 (필요한 칸만) */
 export type Profile = {
   id: string;
@@ -6,6 +7,8 @@ export type Profile = {
   given_name: string | null;
   avatar_url: string | null;
   terms_agreed_at: string | null;
+  /** 모찌 캐릭터 꾸미기 (null이면 기본). 읽을 때 toAvatar()로 */
+  mochi?: unknown;
 };
 
 export type Group = {
@@ -59,13 +62,21 @@ export type CheckinRow = {
   id: string;
   user_id: string;
   check_date: string;
-  photo_path: string;
+  /** 남이 사진을 숨긴 인증이면 null (그룹 탭). 화면은 모찌만 */
+  photo_path: string | null;
   date_verified: boolean;
   counted: boolean;
   created_at: string;
+  /** 오늘 한 운동 (모찌 그림). 예전 인증은 null */
+  exercise?: Exercise | null;
+  /** false = 그룹엔 모찌만, 사진은 나만 */
+  photo_public?: boolean;
   /** 연말 2+1 이벤트 보너스(+1)를 받은 인증 → 황금별 */
   bonus?: boolean;
 };
+
+/** 내 인증 (마이 탭): 내 사진은 언제나 경로가 있다 */
+export type MyCheckinRow = CheckinRow & { photo_path: string };
 
 export type ReactionKey = 'fire' | 'muscle' | 'clap' | 'laugh';
 export type ReactionRow = { checkin_id: string; user_id: string; emoji: ReactionKey };

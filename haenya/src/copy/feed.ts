@@ -2,6 +2,7 @@
 import type { FeedEvent } from '../lib/feed';
 import { subj } from '../lib/korean';
 
+const EX: Record<string, string> = { strength: '근력', run: '러닝', yoga: '요가', home: '홈트' };
 const num = (v: unknown): number | null => (typeof v === 'number' ? v : null);
 
 /** 소식 한 줄. warn = 감시용(숫자 초기화)이라 빨간 글씨. 모르는 종류면 null */
@@ -16,7 +17,8 @@ export function feedText(e: FeedEvent): { text: string; warn?: boolean } | null 
       const min = num(d.after_nudge_min);
       const after = min == null ? '' : ` 찔리고 ${min < 60 ? `${Math.max(1, min)}분` : `${Math.round(min / 60)}시간`} 만에.`;
       const bonus = d.bonus === true ? ' 2+1 보너스.' : '';
-      return { text: `${a} 했다. ${count}${bonus}${d.verified === false ? ' 날짜 미확인.' : ''}${after}` };
+      const ex = EX[String(d.exercise)] ? ` ${EX[String(d.exercise)]}.` : '';
+      return { text: `${a} 했다.${ex} ${count}${bonus}${d.verified === false ? ' 날짜 미확인.' : ''}${after}` };
     }
     case 'nudge': {
       const n = num(d.week_nudged) ?? 1;

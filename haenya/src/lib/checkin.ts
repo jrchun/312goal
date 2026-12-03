@@ -3,6 +3,7 @@
  * 결과는 인증 완료 화면(/checkin-done)이 읽도록 잠깐 메모리에 둔다.
  */
 import { checkDate } from './dates';
+import type { Exercise } from './mochi';
 import type { PreparedPhoto } from './photo';
 import { thumbOf } from './photos';
 import { CHECKIN_BUCKET, supabase } from './supabase';
@@ -22,6 +23,9 @@ export type CheckinResult = {
   start_date?: string;
   previewUrl: string;
   takenAt: Date | null;
+  /** 오늘 한 운동 · 사진을 그룹에 보여 줬는지 (인증 완료 화면용) */
+  exercise?: Exercise;
+  photoPublic?: boolean;
 };
 
 let last: CheckinResult | null = null;
@@ -34,7 +38,12 @@ function uuid(): string {
 }
 
 /** 오류는 DB 오류 코드(message)로 던진다 → errorMessage()로 문구 변환 */
-export async function submitCheckin(groupId: string, userId: string, photo: PreparedPhoto): Promise<CheckinResult> {
+export async function submitCheckin(
+  groupId: string,
+  userId: string,
+  photo: PreparedPhoto,
+  opts: { exercise: Exercise; photoPublic: boolean },
+): Promise<CheckinResult> {
   // 서버에 올리기 전에 먼저 걸러서 쓸데없는 업로드를 막는다 (최종 판정은 DB)
   if (photo.takenAt && checkDate(photo.takenAt) !== checkDate()) {
     throw new Error('PHOTO_NOT_TODAY');
@@ -60,12 +69,20 @@ export async function submitCheckin(groupId: string, userId: string, photo: Prep
       p_group_id: groupId,
       p_photo_path: path,
       p_taken_at: photo.takenAt ? photo.takenAt.toISOString() : null,
+      p_exercise: opts.exercise,
+      p_photo_public: opts.photoPublic,
     })
     .single();
   if (error || !data) {
     await supabase.storage.from(CHECKIN_BUCKET).remove([path, thumbOf(path)]); // 거절되면 올린 사진도 지운다
     throw new Error(error?.message ?? 'SUBMIT_FAILED');
   }
-  last = { ...(data as Omit<CheckinResult, 'previewUrl' | 'takenAt'>), previewUrl: photo.previewUrl, takenAt: photo.takenAt };
+  last = {
+    ...(data as Omit<CheckinResult, 'previewUrl' | 'takenAt'>),
+    previewUrl: photo.previewUrl,
+    takenAt: photo.takenAt,
+    exercise: opts.exercise,
+    photoPublic: opts.photoPublic,
+  };
   return last;
 }

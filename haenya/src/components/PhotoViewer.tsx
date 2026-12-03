@@ -6,6 +6,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BonusStar } from './BonusStar';
 import { LazyImage } from './LazyImage';
+import { Mochi } from './Mochi';
+import type { Avatar, Exercise } from '../lib/mochi';
 import { useScheme } from '../lib/useScheme';
 import { color, font, layout, space, type } from '../theme';
 import { T } from '../copy/components';
@@ -22,6 +24,11 @@ export type ViewerPhoto = {
   bonus?: boolean;
   /** 지울 때 "횟수도 뺄까?"를 물을지 (그날 인정된 단 한 장일 때. 사진만 저장된 것·같은 날 다른 사진이 있으면 횟수가 안 변해서 안 묻는다) */
   askCount?: boolean;
+  /** 모찌 캐릭터: 사진이 없으면(남이 숨긴 사진) 사진 자리에 크게 */
+  mochi?: Avatar;
+  exercise?: Exercise | null;
+  /** 내 인증: 사진을 그룹에 보여 주는지. 정해져 있으면 아래에 "사진도 보여주기 / 사진 숨기기" */
+  photoPublic?: boolean;
 };
 
 const THUMB_W = 36;
@@ -38,7 +45,7 @@ const NEAR = 2;
  *  내 사진이면 줄 위에 작은 글자 "이 인증 지우기"(두 번 눌러야 지움). 횟수가 걸린 사진이면 "횟수도 뺄까?" → [횟수도 뺀다] [사진만 지운다]
  */
 export function PhotoViewer({
-  photos, startId, onClose, onDelete,
+  photos, startId, onClose, onDelete, onTogglePublic,
 }: {
   photos: ViewerPhoto[];
   /** 처음 열 사진. null이면 닫힘 */
@@ -46,6 +53,8 @@ export function PhotoViewer({
   onClose: () => void;
   /** keepCount: 사진만 지우고 횟수는 남긴다 */
   onDelete?: (photo: ViewerPhoto, keepCount: boolean) => Promise<void>;
+  /** 내 사진 공개/숨기기 */
+  onTogglePublic?: (photo: ViewerPhoto, makePublic: boolean) => Promise<void>;
 }) {
   const { width: w } = useWindowDimensions();
   // 휴대폰 밝게/어둡게 설정을 따른다 (사진 앨범처럼, 주소창·하단 메뉴와 같은 색 — 사용자 요청 2026-11-10)
@@ -127,6 +136,17 @@ export function PhotoViewer({
 
   const photo = photos[Math.min(index, photos.length - 1)];
 
+  const togglePublic = async () => {
+    if (!photo || !onTogglePublic || photo.photoPublic == null) return;
+    setBusy(true);
+    try {
+      await onTogglePublic(photo, !photo.photoPublic);
+    } catch {
+      setError(T.photoDeleteFailed);
+    }
+    setBusy(false);
+  };
+
   const remove = async (keepCount: boolean) => {
     if (!photo || !onDelete) return;
     setBusy(true);
@@ -175,12 +195,27 @@ export function PhotoViewer({
             <View key={p.id} style={{ width: w, height: '100%' }}>
               {Math.abs(i - index) <= NEAR && p.url ? (
                 <Image source={{ uri: p.url }} style={styles.photo} resizeMode="contain" />
+              ) : Math.abs(i - index) <= NEAR && p.mochi ? (
+                // 사진을 숨긴 인증: 모찌가 대신
+                <View style={styles.mochiPage}>
+                  <Mochi avatar={p.mochi} exercise={p.exercise} size={Math.min(w - layout.gutter * 2, 320)} />
+                  <Text style={[type.caption, { color: fg }]}>{T.othersSeeMochi}</Text>
+                </View>
               ) : null}
             </View>
           ))}
         </ScrollView>
 
         <View style={styles.bottom}>
+          {photo?.photoPublic != null && onTogglePublic ? (
+            <View style={styles.publicRow}>
+              {photo.mochi ? <Mochi avatar={photo.mochi} exercise={photo.exercise} size={28} /> : null}
+              <Text style={[type.caption, { color: fg }]}>{photo.photoPublic ? T.mochiPublicNote : T.mochiHiddenNote}</Text>
+              <Pressable accessibilityRole="button" disabled={busy} onPress={togglePublic} style={styles.publicTouch}>
+                <Text style={[type.caption, styles.underline, { color: fg }]}>{photo.photoPublic ? T.hidePhoto : T.showPhoto}</Text>
+              </Pressable>
+            </View>
+          ) : null}
           {photo?.canDelete && onDelete ? (
             <View style={styles.deleteBox}>
               {error ? <Text style={[type.caption, { color: dark ? color.highlight : color.textRed }]}>{error}</Text> : null}
@@ -230,7 +265,11 @@ export function PhotoViewer({
                   onPress={() => go(i)}
                   style={[styles.thumb, i === index && [styles.thumbOn, { borderColor: fg }]]}
                 >
-                  <LazyImage key={p.thumb ?? p.url} src={p.thumb} fallback={p.url} />
+                  {p.url || p.thumb || !p.mochi ? (
+                    <LazyImage key={p.thumb ?? p.url} src={p.thumb} fallback={p.url} />
+                  ) : (
+                    <View style={styles.thumbMochi}><Mochi avatar={p.mochi} exercise={p.exercise} size={THUMB_W} /></View>
+                  )}
                 </Pressable>
               ))}
             </ScrollView>
@@ -253,6 +292,10 @@ const styles = StyleSheet.create({
   closeText: { ...font.bodyBold, fontSize: 20 },
   pager: { flex: 1 },
   photo: { width: '100%', height: '100%' },
+  mochiPage: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space(3) },
+  publicRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: space(1), paddingHorizontal: layout.gutter },
+  publicTouch: { minHeight: layout.minTouch, justifyContent: 'center', paddingHorizontal: space(2) },
+  thumbMochi: { flex: 1, backgroundColor: color.mochiBg, justifyContent: 'center' },
   bottom: { width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center', paddingBottom: space(2) },
   deleteBox: { alignItems: 'center', gap: space(1) },
   choiceRow: { flexDirection: 'row', justifyContent: 'center' },

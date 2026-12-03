@@ -7,7 +7,8 @@ import { MyWall } from '../../components/MyWall';
 import { PhotoViewer, ViewerPhoto } from '../../components/PhotoViewer';
 import { Rule } from '../../components/Rule';
 import { Screen } from '../../components/Screen';
-import { deleteCheckin } from '../../lib/account';
+import { deleteCheckin, setCheckinPhotoPublic } from '../../lib/account';
+import { toAvatar } from '../../lib/mochi';
 import { checkDate } from '../../lib/dates';
 import { useCache } from '../../lib/cache';
 import { thumbOf } from '../../lib/photos';
@@ -28,6 +29,7 @@ export default function My() {
   const photos = data?.photos ?? [];
   const urls = data?.urls ?? {};
   const [open, setOpen] = useState<string | null>(null);
+  const avatar = useMemo(() => toAvatar(profile?.mochi), [profile?.mochi]);
 
   // 저장된 게 있으면 바로 보여주고, 탭에 올 때마다 뒤에서 새로 받는다 (요청 1번)
   const load = useCallback(async () => {
@@ -59,11 +61,14 @@ export default function My() {
           subtitle: notes.join(' · ') || undefined,
           canDelete: true,
           bonus: p.bonus,
+          mochi: avatar,
+          exercise: p.exercise,
+          photoPublic: p.photo_public !== false,
           // 그날 인정된 단 한 장이면 지울 때 "횟수도 뺄까?"를 묻는다
           askCount: p.counted && !photos.some((o) => o.id !== p.id && o.check_date === p.check_date),
         };
       }),
-    [photos, urls],
+    [photos, urls, avatar],
   );
 
   return (
@@ -73,6 +78,7 @@ export default function My() {
           {displayName(profile)} · {group?.name}
         </Text>
         <View style={styles.links}>
+          <Button variant="text" label={T.mochi} onPress={() => router.push('/mochi')} />
           <Button variant="text" label={T.settings} onPress={() => router.push('/settings')} />
         </View>
       </View>
@@ -138,6 +144,11 @@ export default function My() {
             loadFeed(group.id).catch(() => undefined);
           }
           // 지운 뒤에도 보기는 그대로 — 다음 사진이 그 자리에 온다. 마지막 한 장이었으면 저절로 닫힌다
+          await load();
+        }}
+        onTogglePublic={async (v, makePublic) => {
+          await setCheckinPhotoPublic(v.id, makePublic);
+          if (group) loadGroupTab(group.id).catch(() => undefined);
           await load();
         }}
       />

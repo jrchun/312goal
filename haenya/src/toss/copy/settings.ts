@@ -1,5 +1,6 @@
 /** 토스판: 설정 화면 문구 (해요체) */
 export const T = {
+  mochi: '내 모찌 꾸미기',
   back: '← 돌아가기',
   title: '설정',
   family: '성',

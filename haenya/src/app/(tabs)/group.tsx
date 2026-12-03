@@ -12,7 +12,8 @@ import { TopBar } from '../../components/TopBar';
 import { checkDate } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
 import { copyOrShareInvite } from '../../lib/invite';
-import { deleteCheckin } from '../../lib/account';
+import { deleteCheckin, setCheckinPhotoPublic } from '../../lib/account';
+import { toAvatar } from '../../lib/mochi';
 import { useCache } from '../../lib/cache';
 import { FeedEvent, feedClock, feedDay, feedKey, feedText, loadFeed, takeFeedView } from '../../lib/feed';
 import { thumbOf } from '../../lib/photos';
@@ -57,6 +58,13 @@ export default function Group() {
   );
 
   const names = useMemo(() => Object.fromEntries(board.map((r) => [r.user_id, r.nickname])), [board]);
+  // 멤버별 모찌 (꾸미지 않은 사람은 기본 모찌)
+  const mochiOf = useMemo(() => {
+    const m = data?.mochi ?? {};
+    return (uid: string) => toAvatar(m[uid]);
+  }, [data?.mochi]);
+  const urlOf = (path: string | null) => (path ? urls[path] : undefined);
+  const thumbUrlOf = (path: string | null) => (path ? urls[thumbOf(path)] : undefined);
   const ranked = [...board].sort((a, b) => a.rank - b.rank || a.nickname.localeCompare(b.nickname, 'ko'));
 
   // 크게 보기: 이번 주 사진 전체를 넘겨서 좌우로 넘기고 아래 줄에서 고른다
@@ -66,8 +74,12 @@ export default function Group() {
         const [, m, d] = p.check_date.split('-');
         return {
           id: p.id,
-          url: urls[p.photo_path],
-          thumb: urls[thumbOf(p.photo_path)],
+          // 사진을 숨긴 남의 인증은 주소가 없다 → 모찌가 대신
+          url: urlOf(p.photo_path),
+          thumb: thumbUrlOf(p.photo_path),
+          mochi: mochiOf(p.user_id),
+          exercise: p.exercise,
+          photoPublic: p.user_id === me ? p.photo_public !== false : undefined,
           title: names[p.user_id] ?? '',
           subtitle: `${Number(m)}월 ${Number(d)}일${p.date_verified ? '' : T.unverifiedTail}`,
           // 내 사진은 여기서도 지울 수 있다(마이 탭과 같은 동작, 사용자 요청 2026-11-11).
@@ -77,7 +89,7 @@ export default function Group() {
           askCount: p.user_id === me && p.counted && !photos.some((o) => o.id !== p.id && o.user_id === me && o.check_date === p.check_date),
         };
       }),
-    [photos, urls, names, me],
+    [photos, urls, names, me, mochiOf],
   );
 
   const invite = async () => {
@@ -110,8 +122,12 @@ export default function Group() {
   );
   const items = photos.map((p) => ({
     id: p.id,
-    url: urls[p.photo_path],
-    thumb: urls[thumbOf(p.photo_path)],
+    url: urlOf(p.photo_path),
+    thumb: thumbUrlOf(p.photo_path),
+    mochi: mochiOf(p.user_id),
+    exercise: p.exercise,
+    // 내 인증인데 사진을 숨겼으면: 남이 보는 대로 모찌 + "사진 나만"
+    photoHidden: p.user_id === me && p.photo_public === false,
     label: names[p.user_id],
     isMe: p.user_id === me,
     unverified: !p.date_verified,
@@ -191,12 +207,18 @@ export default function Group() {
         onClose={() => setOpen(null)}
         onDelete={async (v, keepCount) => {
           const p = photos.find((x) => x.id === v.id);
-          if (!p || !group) return;
-          await deleteCheckin(p, keepCount);
+          if (!p || !p.photo_path || !group) return;
+          await deleteCheckin({ id: p.id, photo_path: p.photo_path }, keepCount);
           // 지운 뒤에도 보기는 그대로 — 다음 사진이 그 자리에. 홈 숫자·마이 탭·소식도 새로
           await loadGroupTab(group.id);
           loadBoard(group.id).catch(() => undefined);
           loadFeed(group.id).catch(() => undefined);
+          if (me) loadMyTab(group.id, me).catch(() => undefined);
+        }}
+        onTogglePublic={async (v, makePublic) => {
+          if (!group) return;
+          await setCheckinPhotoPublic(v.id, makePublic);
+          await loadGroupTab(group.id);
           if (me) loadMyTab(group.id, me).catch(() => undefined);
         }}
       />
