@@ -2,7 +2,7 @@ import { Redirect, router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../components/Button';
-import { Label, Notice } from '../components/Form';
+import { Check, Label, Notice } from '../components/Form';
 import { Mochi } from '../components/Mochi';
 import { Rule } from '../components/Rule';
 import { Screen } from '../components/Screen';
@@ -13,7 +13,7 @@ import { pickPhoto, preparePhoto } from '../lib/photo';
 import { getPref, setPref } from '../lib/prefs';
 import { nextRoute, useSession } from '../lib/session';
 import { useScreenFocused } from '../lib/useScreenFocused';
-import { color, font, layout, line, radius, space, type } from '../theme';
+import { color, font, line, radius, space, type } from '../theme';
 import { T } from '../copy/checkin';
 
 const PUBLIC_PREF = 'checkin-photo-public';
@@ -109,28 +109,12 @@ export default function Checkin() {
             })}
           </View>
 
-          <Label>{T.photoLabel}</Label>
-          <View style={styles.seg}>
-            {[false, true].map((v) => {
-              const on = photoPublic === v;
-              return (
-                <Pressable
-                  key={String(v)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: on }}
-                  onPress={() => choosePublic(v)}
-                  style={[styles.segItem, on ? styles.segOn : styles.segOff]}
-                >
-                  <Text style={[type.label, { color: on ? color.cream : color.black }]}>{v ? T.photoPublic : T.photoPrivate}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-          <Text style={[type.caption, styles.note]}>{photoPublic ? T.photoPublicNote : T.photoPrivateNote}</Text>
-          <Text style={[type.sentence, styles.sentence]}>{T.rule}</Text>
+          <Check checked={!photoPublic} onToggle={() => choosePublic(!photoPublic)}>{T.hidePhoto}</Check>
+          <Text style={[type.caption, styles.note]}>{photoPublic ? T.hideOff : T.hideOn}</Text>
         </>
       )}
       <View style={styles.actions}>
+        <Text style={[type.caption, styles.rule]}>{T.rule}</Text>
         <Notice tone="error">{error}</Notice>
         {busy ? <Notice>{T.uploading}</Notice> : null}
         <Button label={T.camera} onPress={() => go('camera')} busy={busy === 'camera'} disabled={!!busy} />
@@ -150,12 +134,8 @@ const styles = StyleSheet.create({
   tileOn: { borderColor: color.red, backgroundColor: color.mochiBg },
   tileText: { ...font.bodySemi, fontSize: 13, color: color.black },
   tileTextOn: { ...font.bodyBold, color: color.textRed },
-  seg: { flexDirection: 'row', gap: space(2), paddingTop: space(2) },
-  segItem: { flex: 1, minHeight: layout.minTouch, alignItems: 'center', justifyContent: 'center', borderWidth: line.box, borderColor: color.black, borderRadius: radius.button },
-  segOn: { backgroundColor: color.black },
-  segOff: { backgroundColor: color.surface },
-  note: { paddingTop: space(2) },
-  sentence: { color: color.black, paddingTop: space(3) },
+  note: { paddingTop: space(1), paddingLeft: space(9) },
+  rule: { textAlign: 'center' },
   previewBox: { marginTop: space(5), borderWidth: 2, borderColor: color.black },
   preview: { width: '100%', aspectRatio: 3 / 4 },
   actions: { marginTop: 'auto', gap: space(3), paddingVertical: space(5) },
