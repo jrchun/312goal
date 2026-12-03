@@ -1,3 +1,5 @@
+import { useWindowDimensions } from 'react-native';
+import { useHydrated } from './useHydrated';
 import { layout, type } from '../theme';
 
 /**
@@ -11,4 +13,15 @@ export function fitHeadline(text: string, base: number = type.headline.fontSize,
   );
   const size = Math.min(base, Math.floor(width / Math.max(em, 0.1)));
   return { fontSize: size, lineHeight: size * 0.85, letterSpacing: -0.04 * size };
+}
+
+/**
+ * 큰 제목에 쓸 수 있는 실제 폭(화면이 390보다 좁은 폰: 375·360 등). fitHeadline의 세 번째 값으로 넘긴다.
+ * 웹은 화면이 뜬 뒤 창 폭을 읽는다(정적 HTML은 390 기준).
+ */
+export function useHeadlineWidth(): number {
+  const hydrated = useHydrated();
+  const { width } = useWindowDimensions();
+  const w = hydrated && width ? Math.min(width, layout.maxWidth) : layout.maxWidth;
+  return w - layout.gutter * 2 - 10;
 }

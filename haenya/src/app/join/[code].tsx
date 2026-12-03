@@ -14,7 +14,7 @@ import { IS_TOSS } from '../../lib/target';
 import type { InvitePreview, RestoreCandidate } from '../../lib/types';
 import { color, line, space, type } from '../../theme';
 import { T } from '../../copy/join';
-import { fitHeadline } from '../../lib/fit';
+import { fitHeadline, useHeadlineWidth } from '../../lib/fit';
 
 /**
  * 초대 랜딩 (/join/[code]) — "너도 했냐?" 한 문장과 참여 버튼만.
@@ -24,6 +24,7 @@ export default function Join() {
   const { code: rawCode, fresh } = useLocalSearchParams<{ code: string; fresh?: string }>();
   const code = (rawCode ?? '').toUpperCase();
   const s = useSession();
+  const headW = useHeadlineWidth();
   const [preview, setPreview] = useState<InvitePreview | null | undefined>(undefined); // undefined = 불러오는 중
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -87,13 +88,42 @@ export default function Join() {
   const inviter = preview?.owner_nickname;
   const pct = preview && preview.week_target ? Math.min(1, preview.week_total / preview.week_target) : 0;
 
+  // 주 버튼은 화면 아래에 붙인다: 멤버가 많아도 카톡으로 받은 사람이 바로 [참여하기]를 본다 (2026-12-03)
+  const footer = (
+    <>
+      <Notice tone="error">
+        {error ||
+          (preview?.is_full && !alreadyHere ? errorMessage({ message: 'GROUP_FULL' }) : '') ||
+          (otherGroup && (IS_TOSS || !members.length) ? errorMessage({ message: 'ALREADY_IN_GROUP' }) : '')}
+      </Notice>
+      {otherGroup ? (
+        <Button variant="text" label={T.backToGroup(s.membership?.group.name ?? '')} onPress={() => router.replace('/home')} />
+      ) : invalid ? (
+        <Button label={T.first} onPress={() => router.replace('/')} />
+      ) : alreadyHere ? (
+        <>
+          <Notice>{T.already}</Notice>
+          <Button label={T.home} onPress={() => router.replace('/home')} />
+        </>
+      ) : (
+        <Button
+          label={askSeat ? T.newSeat : members.length && !loggedIn && !IS_TOSS ? T.firstJoin : T.join}
+          onPress={join}
+          busy={busy || preview === undefined || (loggedIn && canAutoJoin)}
+          disabled={!!preview?.is_full}
+        />
+      )}
+      {IS_TOSS ? null : <Text style={[type.caption, styles.center]}>{T.noInstall}</Text>}
+    </>
+  );
+
   return (
-    <Screen>
+    <Screen footer={footer}>
       <View style={styles.top}>
         <Wordmark size={22} tone="black" />
         {inviter ? <Text style={[type.caption, { color: color.black }]}>{T.inviter(inviter)}</Text> : null}
       </View>
-      <Text style={[type.headline, styles.headline, invalid ? styles.headlineSmall : fitHeadline(T.title)]} adjustsFontSizeToFit numberOfLines={2}>
+      <Text style={[type.headline, styles.headline, invalid ? styles.headlineSmall : fitHeadline(T.title, undefined, headW)]} numberOfLines={2}>
         {invalid ? T.invalidTitle : T.title}
       </Text>
       <Rule />
@@ -144,31 +174,6 @@ export default function Join() {
         </View>
       ) : null}
 
-      <View style={styles.actions}>
-        <Notice tone="error">
-          {error ||
-            (preview?.is_full && !alreadyHere ? errorMessage({ message: 'GROUP_FULL' }) : '') ||
-            (otherGroup && (IS_TOSS || !members.length) ? errorMessage({ message: 'ALREADY_IN_GROUP' }) : '')}
-        </Notice>
-        {otherGroup ? (
-          <Button variant="text" label={T.backToGroup(s.membership?.group.name ?? '')} onPress={() => router.replace('/home')} />
-        ) : invalid ? (
-          <Button label={T.first} onPress={() => router.replace('/')} />
-        ) : alreadyHere ? (
-          <>
-            <Notice>{T.already}</Notice>
-            <Button label={T.home} onPress={() => router.replace('/home')} />
-          </>
-        ) : (
-          <Button
-            label={askSeat ? T.newSeat : members.length && !loggedIn && !IS_TOSS ? T.firstJoin : T.join}
-            onPress={join}
-            busy={busy || preview === undefined || (loggedIn && canAutoJoin)}
-            disabled={!!preview?.is_full}
-          />
-        )}
-        {IS_TOSS ? null : <Text style={[type.caption, styles.center]}>{T.noInstall}</Text>}
-      </View>
     </Screen>
   );
 }
@@ -179,12 +184,11 @@ const styles = StyleSheet.create({
   headlineSmall: { fontSize: 96, lineHeight: 96 * 0.9, letterSpacing: -4 },
   sentence: { color: color.black, paddingTop: space(4) },
   switchNote: { paddingBottom: space(3) },
-  card: { marginTop: space(6), borderWidth: 2, borderColor: color.black, padding: space(4), gap: space(3) },
+  card: { marginTop: space(5), borderWidth: 2, borderColor: color.black, padding: space(4), gap: space(3) },
   cardRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space(3) },
   groupName: { color: color.black, fontSize: 24, lineHeight: 30, flexShrink: 1 },
   bar: { height: line.section, backgroundColor: color.cream, borderWidth: 1, borderColor: color.black },
   barFill: { height: '100%', backgroundColor: color.black },
-  members: { gap: space(4), paddingTop: space(8) },
-  actions: { marginTop: 'auto', gap: space(2), paddingVertical: space(6) },
+  members: { gap: space(4), paddingTop: space(6), paddingBottom: space(4) },
   center: { textAlign: 'center' },
 });
