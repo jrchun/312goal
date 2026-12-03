@@ -84,7 +84,8 @@ export default function Root({ children }: PropsWithChildren) {
           <link rel="stylesheet" href={FONTS} />
         </noscript>
         <ScrollViewStyleReset />
-        <style dangerouslySetInnerHTML={{ __html: 'html,body{background-color:#F1EDE4;}' }} />
+        {/* 한글은 단어(띄어쓰기) 단위로 줄을 바꾼다. 없으면 "홈 화 / 면"처럼 글자 중간에서 끊긴다. 긴 주소는 그대로 꺾인다 */}
+        <style dangerouslySetInnerHTML={{ __html: 'html,body{background-color:#F1EDE4;}body{word-break:keep-all;}' }} />
         {headNodes}
       </head>
       <body {...bodyAttributes}>

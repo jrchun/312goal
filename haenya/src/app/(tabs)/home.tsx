@@ -122,7 +122,7 @@ export default function Home() {
   const canPoke = weekly.length > 1 && notToday.length > 0 && doneToday;
   // 찌르기는 오늘 내가 인증해야 열린다 (DB CHECKIN_FIRST, 사용자 결정 2026-11-10)
   const pokeLine = weekly.length < 2 || !rows ? null
-    : !notToday.length ? T.allDone
+    : !notToday.length ? (doneToday ? T.allDone : T.onlyYou)
     : !doneToday ? T.checkinFirst(notToday.length) : null;
 
   const openPicker = () => {

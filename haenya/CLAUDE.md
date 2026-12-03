@@ -192,6 +192,14 @@
 - DB: 내 사진 40장 제한 제거(전부 보여주기로 한 결정과 어긋났음) / `group_members` 직접 삭제 권한 회수(나가기는 `leave_group`으로만 — 그룹장 넘기기·인증 정리) / 찌른 횟수·주간 결산에 "얘들아"도 포함(`group_nudges` 조회 정책 추가).
 - 카카오 연결 해제 웹훅도 작은 사진(`_t.jpg`)까지 지운다. 큰·작은 사진은 동시에 올린다. `/settings`·`/checkin`은 로그인 없이 주소로 들어오면 갈 곳으로 보낸다.
 
+## 웹 공통 함정 (2026-12-03 점검에서 고침) — 다시 만들지 말 것
+
+- **주소 뒤 `?값`으로 첫 글자를 바꾸지 말 것**: 미리 만든 HTML에는 `?first=1` 같은 값이 없어서 첫 화면 글자가 달라지면 React 오류(#418)가 나고 통째로 다시 그린다. 그런 글자는 `useHydrated()`(`src/lib/useHydrated.ts`)가 true일 때만(`/mochi`, `/login` 버튼). `/restore`는 처음 빈 값으로 시작해 effect에서 읽는 방식.
+- **없는 주소**: `src/app/+not-found.tsx`(웹 "없는 화면이다." / 토스 "없는 화면이에요"). 빌드 때 `fix-web-assets.mjs`가 `404.html`로 복사하고 Worker는 `not_found_handling: "404-page"`(예전 SPA 방식은 첫 화면 HTML을 대신 내줘서 #418 + Expo 기본 영어 화면·주소 목록이 보였다).
+- **한글 줄바꿈**: `+html.tsx`의 `body{word-break:keep-all}` — 지우면 "홈 화 / 면"처럼 단어 중간에서 끊긴다.
+- **되찾기 그룹 목록**(`restore_groups`): 토스 계정만 있는 그룹은 뺀다(웹에서 되찾을 사람이 없고 이름이 공개되면 안 됨). 그룹이 8개를 넘으면 이름으로 찾는 칸.
+- 홈 찌르기 안내: 다른 사람은 다 했고 나만 안 했으면 "다들 했다. 너만 남았다."(예전엔 "오늘은 다 했다."로 잘못 나왔다).
+
 ## 탭 이동 속도 (사용자 요청으로 개선)
 
 - 탭마다 **요청 1번**: `group_tab(gid)`, `my_tab(gid)`(jsonb 묶음, security invoker라 RLS 그대로) → `src/lib/tabData.ts`.

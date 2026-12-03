@@ -3,6 +3,7 @@ import { callName } from '../lib/korean';
 
 export const T = {
   allDone: '오늘은 다 했다.',
+  onlyYou: '다들 했다. 너만 남았다.',
   checkinFirst: (n: number) => `오늘 안 한 사람 ${n}명. 너부터 인증하면 찌를 수 있다.`,
   kakaoButton: '눌러서 인증하기',
   notSent: '안 보냈다. 안 찔렀다.',

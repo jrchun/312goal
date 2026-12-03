@@ -1126,6 +1126,8 @@ language sql stable security definer set search_path = public as $$
   select g.id, g.name, count(m.user_id)::int
   from public.groups g join public.group_members m on m.group_id = g.id
   group by g.id, g.name
+  -- 토스 계정만 있는 그룹은 뺀다: 웹에서 되찾을 사람이 없고, 토스 그룹 이름이 웹에 공개되면 안 된다 (2026-12-03)
+  having bool_or(not exists (select 1 from auth.users a where a.id = m.user_id and a.email like '%@toss.haenya.app'))
   order by max(m.joined_at) desc, g.name
 $$;
 

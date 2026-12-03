@@ -43,6 +43,10 @@ export default function Restore() {
   // 초대 코드 없이: 그룹 목록에서 고르기 (사용자 결정 2026-11-24). 목록에서는 되찾기만 — 새 가입은 초대 링크로
   const [groups, setGroups] = useState<GroupItem[] | null>(null);
   const [groupId, setGroupId] = useState('');
+  // 그룹이 많으면(토스판 출시 뒤) 이름으로 거른다
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase();
+  const shownGroups = groups && q ? groups.filter((g) => g.name.toLowerCase().includes(q)) : groups;
   const [byCode, setByCode] = useState(false);
   useEffect(() => {
     if (params.code || groups) return;
@@ -116,7 +120,11 @@ export default function Restore() {
       {!found && !byCode ? (
         <View style={styles.groups}>
           {groups === null && !error ? <Notice>찾는 중.</Notice> : null}
-          {groups?.map((g) => (
+          {groups && groups.length > 8 ? (
+            <Field label="그룹 이름으로 찾기" value={query} onChangeText={setQuery} maxLength={20} placeholder="운동 4인방" />
+          ) : null}
+          {shownGroups && q && !shownGroups.length ? <Notice>그런 이름의 그룹이 없다.</Notice> : null}
+          {shownGroups?.map((g) => (
             <Pressable
               key={g.group_id}
               accessibilityRole="button"
