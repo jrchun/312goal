@@ -2,7 +2,7 @@
 export const T = {
   inviter: (name: string) => `${name} 님의 초대`,
   invalidTitle: '없는\n링크예요.',
-  title: '오늘\n했나요?',
+  title: '오늘 했나요?',
   invalid: '초대 링크가 틀렸거나 그룹이 없어졌어요.',
   intro: '친구들과 운동 인증을 해요.\n사진 한 장이면 끝나요.\n안 하면 친구가 찔러요.',
   goal: (weekly: number | null, year: number | string) => `${weekly == null ? '연간 목표' : `주 ${weekly}회`} · ${year}년`,

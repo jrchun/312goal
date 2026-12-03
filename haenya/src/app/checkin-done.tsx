@@ -1,6 +1,6 @@
 import { Redirect, router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { BonusStar } from '../components/BonusStar';
 import { Button } from '../components/Button';
 import { Notice } from '../components/Form';
@@ -17,7 +17,7 @@ import { shareCardToKakao } from '../lib/kakao';
 import { ordinalWord } from '../lib/korean';
 import { displayName, useSession } from '../lib/session';
 import { shareImage } from '../lib/share';
-import { color, radius, space, type } from '../theme';
+import { color, font, layout, radius, space, type } from '../theme';
 import { paceSentence, seasonPace } from '../lib/season';
 import { T } from '../copy/checkin-done';
 
@@ -60,6 +60,23 @@ export default function CheckinDone() {
       alive = false;
     };
   }, [input]);
+
+  // 카드 크기를 화면 높이에 맞춘다: 아래 버튼 두 개까지 첫 화면에 들어오게 (390×692에서 확인, 2026-12-03).
+  // 웹은 미리 그려 둔 페이지와 크기가 다를 수 있어 창 크기를 읽은 뒤에 정한다(인증 화면과 같은 방식)
+  const native = useWindowDimensions();
+  const [web, setWeb] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const f = () => setWeb({ w: window.innerWidth, h: window.innerHeight });
+    f();
+    window.addEventListener('resize', f);
+    return () => window.removeEventListener('resize', f);
+  }, []);
+  const win = web ? { width: web.w, height: web.h } : native;
+  const colW = Math.min(win.width || layout.maxWidth, layout.maxWidth) - layout.gutter * 2;
+  // 요정은 카드 옆(오른쪽 아래)에 따로 선다 → 카드 오른쪽 아래 "너도 했냐" 스티커를 가리지 않는다
+  const cardH = Math.max(240, Math.min((colW - MOCHI - space(2)) * 16 / 9, (win.height || 844) - CHROME));
+  const cardW = Math.round(cardH * 9 / 16);
 
   if (!r) return <Redirect href="/home" />;
 
@@ -107,13 +124,28 @@ export default function CheckinDone() {
   };
 
   return (
-    <Screen>
-      <View style={styles.cardWrap}>
-        <View style={styles.cardBox}>
-          <Image source={{ uri: story?.url ?? r.previewUrl }} style={styles.card} resizeMode="cover" />
+    <Screen
+      footer={
+        <>
+          {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
+          <Button label={T.toKakao} onPress={toKakao} busy={busy === 'kakao'} disabled={!input || !!busy} />
+          <Button variant="secondary" label={T.toStory} onPress={toStory} busy={busy === 'story'} disabled={!story || !!busy} />
+        </>
+      }
+    >
+      <View style={styles.topRow}>
+        <Pressable accessibilityRole="button" accessibilityLabel={T.later} hitSlop={8} onPress={() => router.replace('/home')} style={styles.x}>
+          <Text style={styles.xText}>✕</Text>
+        </Pressable>
+      </View>
+      <View style={styles.cardRow}>
+        <View style={[styles.cardBox, { width: cardW, height: cardH }]}>
+          {Platform.OS === 'web' && !web ? null : (
+            <Image source={{ uri: story?.url ?? r.previewUrl }} style={styles.card} resizeMode="cover" />
+          )}
         </View>
         {/* 그룹에 올라간 내 모찌 (오늘 한 운동) */}
-        <View style={styles.mochi}><Mochi avatar={toAvatar(profile?.mochi)} exercise={r.exercise} /></View>
+        <View style={styles.mochi}><Mochi avatar={toAvatar(profile?.mochi)} exercise={r.exercise} size={MOCHI} /></View>
       </View>
 
       <Text style={[type.rankName, styles.title]}>{title}</Text>
@@ -134,24 +166,25 @@ export default function CheckinDone() {
         <Text style={[type.caption, styles.sentence]}>{T.unverifiedNote}</Text>
       ) : null}
 
-      <View style={styles.actions}>
-        {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
-        <Button label={T.toKakao} onPress={toKakao} busy={busy === 'kakao'} disabled={!input || !!busy} />
-        <Button variant="secondary" label={T.toStory} onPress={toStory} busy={busy === 'story'} disabled={!story || !!busy} />
-        <Button variant="text" label={T.later} onPress={() => router.replace('/home')} />
-      </View>
       <SaveImageSheet uri={sheet} onClose={() => setSheet(null)} />
     </Screen>
   );
 }
 
+/** 요정 칸 크기 */
+const MOCHI = 96;
+/** 카드 말고 화면에 있는 것들의 높이 합(✕ 줄·제목·문장·아래 버튼 두 개, 여유 포함) */
+const CHROME = 380;
+
 const styles = StyleSheet.create({
-  cardWrap: { marginTop: space(4), alignSelf: 'center', width: '78%' },
-  mochi: { position: 'absolute', right: -space(6), bottom: -space(5), width: 112, height: 112 },
-  cardBox: { width: '100%', backgroundColor: color.black, borderRadius: radius.card, overflow: 'hidden' },
-  card: { width: '100%', aspectRatio: 9 / 16 },
-  title: { fontSize: 44, lineHeight: 50, color: color.black, paddingTop: space(4), paddingBottom: space(2) },
+  topRow: { flexDirection: 'row', justifyContent: 'flex-end' },
+  x: { width: layout.minTouch, height: layout.minTouch, alignItems: 'flex-end', justifyContent: 'center' },
+  xText: { ...font.bodyBold, fontSize: 20, color: color.black },
+  cardRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: space(2) },
+  mochi: { width: MOCHI, height: MOCHI },
+  cardBox: { backgroundColor: color.black, borderRadius: radius.card, overflow: 'hidden' },
+  card: { width: '100%', height: '100%' },
+  title: { fontSize: 44, lineHeight: 50, color: color.black, paddingTop: space(3), paddingBottom: space(2) },
   sentence: { color: color.black, paddingTop: space(3) },
   bonus: { flexDirection: 'row', alignItems: 'center', gap: space(2), paddingTop: space(3) },
-  actions: { marginTop: 'auto', gap: space(3), paddingVertical: space(5) },
 });
