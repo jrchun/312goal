@@ -343,7 +343,7 @@
 2. (끝, 12-02 사용자) 카카오 콘솔: 플랫폼 Web 사이트 도메인, JavaScript SDK 도메인, 제품 링크 관리 › 웹 도메인, 카카오 로그인 Redirect URI(`/auth/kakao`)에 `https://haenya.woongstudio.com` **추가**(옛 주소는 지우지 않는다). **카톡 공유(찌르기·나 했다)가 이게 있어야 된다.**
 3. (끝, 12-02 사용자) Supabase › Authentication › URL Configuration: Redirect URLs에 `https://haenya.woongstudio.com/**` 추가, Site URL을 새 주소로(카카오 로그인용, 보조).
 4. (끝, 12-02) 옛 Pages 환경 변수 `CANONICAL_ORIGIN` = `https://haenya.woongstudio.com` → 다시 배포. 옛 주소 화면(`/`, `/home`, `/join/코드`, `/restore?…`)은 301로 새 주소, `/api/*`·`/app.json`은 그대로 확인.
-5. (끝, 12-02) 새 주소에서 `Kakao.Share.uploadImage` 성공(등록 안 된 workers.dev는 "domain mismatched"로 거절 — 대조 확인). 허브 줄 새 주소로 옮김(replaced). 남은 것: 실제 폰에서 카톡 보내기·인증샷, 카카오 "공유 디버거"로 미리보기 캐시 지우기(★, 선택).
+5. (끝, 12-02) 새 주소에서 `Kakao.Share.uploadImage` 성공(등록 안 된 workers.dev는 "domain mismatched"로 거절 — 대조 확인). 허브 줄 새 주소로 옮김(replaced). 아이폰 사이트 안 카메라로 인증샷 찍기는 사용자가 확인(12-03). 남은 것: 실제 폰에서 카톡 보내기, 카카오 "공유 디버거"로 미리보기 캐시 지우기(★, 선택).
 6. 멤버들에게 "새 주소에서 이름 + 숫자로 한 번 들어와 달라" 안내(건강모임_2026).
 
 ## 2027 방향 (사용자와 정리 2026-12-02)
