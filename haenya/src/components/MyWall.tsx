@@ -155,7 +155,7 @@ const SIDE = 40;
 /** 이보다 줄이 많으면 잔디만 따로 스크롤 (약 6주가 한눈에) */
 const VISIBLE_ROWS = 6;
 
-/** 인증한 날 사진 위 도장: 빨강 동그라미 블록 + 검정 "했" (스티커처럼 단색, 반투명 없음) */
+/** 인증한 날 사진 위 도장: 속이 빈 빨간 원 + 빨간 "했" (사진을 가리지 않게, 사용자 요청 2026-12-03) */
 function Stamp() {
   return (
     <View pointerEvents="none" style={styles.stampWrap}>
@@ -186,18 +186,19 @@ const styles = StyleSheet.create({
   date: { ...font.bodySemi, fontSize: 10, color: color.bodyGray },
   today: { borderWidth: 2, borderColor: color.red },
   todayText: { ...font.bodyBold, fontSize: 10, color: color.textRed },
-  // 도장: 빨강 동그라미 + 검정 "했" (이름 동그라미처럼 "모서리 0"의 예외)
+  // 도장: 속이 빈 빨간 원 + 빨간 "했" (이름 동그라미처럼 "모서리 0"의 예외)
   stampWrap: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
   stamp: {
-    width: '58%',
+    width: '72%',
     aspectRatio: 1,
     borderRadius: 999,
-    backgroundColor: color.red,
+    borderWidth: 2.5,
+    borderColor: color.red,
     alignItems: 'center',
     justifyContent: 'center',
     transform: [{ rotate: '-8deg' }],
   },
-  stampText: { ...font.display, fontSize: 14, lineHeight: 17, color: color.black },
+  stampText: { ...font.display, fontSize: 15, lineHeight: 18, color: color.red },
   star: { position: 'absolute', left: 2, top: 2 },
   more: { position: 'absolute', right: 0, bottom: 0, backgroundColor: color.black, paddingHorizontal: 3 },
   moreText: { ...font.bodyBold, fontSize: 9, color: color.cream },
