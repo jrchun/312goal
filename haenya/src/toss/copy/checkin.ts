@@ -1,6 +1,6 @@
 /** 토스판: 인증샷 화면 문구 (해요체) */
 export const T = {
-  title: '인증샷',
+  title: '인증샷 남기기',
   rule: '오늘 찍은 사진만 올릴 수 있어요.',
   whatDid: '오늘 어떤 운동을 했나요?',
   editMochi: '내 요정 꾸미기',
@@ -13,4 +13,13 @@ export const T = {
   camera: '지금 찍기',
   album: '앨범에서 고르기',
   close: '닫기',
+  camStarting: '카메라를 켜는 중이에요.',
+  camOff: '카메라를 열 수 없어요.',
+  camFallback: '기본 카메라로 찍기',
+  ghost: '직전 사진 겹치기',
+  flip: '앞뒤 바꾸기',
+  shutter: '찍기',
+  retake: '다시 찍기',
+  upload: '이걸로 올릴게요',
+  noGhost: '다음부터 직전 사진이 흐릿하게 겹쳐 보여요. 같은 자리에서 찍으면 몸 변화가 보여요.',
 };
