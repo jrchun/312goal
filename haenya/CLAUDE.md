@@ -35,7 +35,7 @@
 | `/create-group` | `src/app/create-group.tsx` | STAGE 3 |
 | `/onboarding` 0번째 인증, 홈 화면 추가 안내 | `src/app/onboarding.tsx` | STAGE 7 |
 | `/home` `/group` `/my` (탭) | `src/app/(tabs)/` | STAGE 4·6 |
-| `/checkin` 인증샷 (모달) | `src/app/checkin.tsx` | STAGE 4 |
+| `/checkin` 인증샷 남기기 (사이트 안 카메라) | `src/app/checkin.tsx` | STAGE 4 |
 | `/checkin-done` 인증 완료 + 스티커 카드 | `src/app/checkin-done.tsx` | STAGE 5 |
 | `/settings` | `src/app/settings.tsx` | STAGE 6 |
 | `/clip` 내 영상 (올해 인증샷 한 번에) | `src/app/clip.tsx` | 2026-11-24 |
@@ -132,6 +132,9 @@
 쓰는 것: 마침표, 반말, 숫자, 이름. 줄이는 것: 느낌표, 존댓말, "~하세요". 쓰지 않는 것: 이모지, 외모·체중 언급, 욕설.
 
 ## 인증샷 (STAGE 4)
+
+- **사이트 안 카메라(사용자 요청 2026-12-03)**: 화면 이름 "인증샷 남기기". 위에 `CameraBox`(`src/components/CameraBox.web.tsx`, 브라우저 getUserMedia, 4:5 네모, 가운데를 잘라 저장) + **직전 내 인증샷을 35% 진하기로 겹쳐**(나중에 몸 변화 타임랩스, 겹친 사진은 저장 안 됨, "직전 사진 겹치기" 켜고 끔·"앞뒤 바꾸기" 기기에 기억, 앞 카메라는 거울처럼 보이는 그대로 저장). 셔터(동그라미 — "모서리 0" 예외) → 찍은 사진이 그 자리에 멈춤 → 화면이 아래로 내려가 운동 고르기·[이걸로 올린다]/[다시 찍기]. 촬영 시각은 셔터 누른 순간(`lastModified`)이라 날짜 미확인이 안 생김.
+  카메라를 못 열면(권한 거절·카톡·토스 안 브라우저 등) 네모 안에 "기본 카메라로 찍기"(예전 방식 `pickPhoto('camera')`). 앨범 사진도 같은 자리에 먼저 보여 주고 올린다. 앱(native) `CameraBox.tsx`는 기본 카메라 버튼만(앱 카메라는 2단계).
 
 - 흐름: `pickPhoto`(지금 찍기=capture / 앨범) → `preparePhoto`(`src/lib/photo.web.ts`: EXIF 촬영 시각 읽기 → 긴 변 1600px JPEG로 다시 그림) → `submitCheckin`(`src/lib/checkin.ts`: 오늘 사진인지 먼저 거름 → Storage 업로드 → `submit_checkin` → 거절되면 사진 삭제) → `/checkin-done`.
 - canvas로 다시 그려서 **EXIF가 전부 빠진다(GPS 포함)**. 테스트로 확인함. EXIF 읽기는 `exifr/dist/lite.esm.mjs` — lite는 `pick` 옵션을 쓰면 오류가 나니 쓰지 말 것.
