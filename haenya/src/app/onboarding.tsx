@@ -46,26 +46,29 @@ export default function Onboarding() {
   const focused = useScreenFocused();
   if (focused && !s.loading && (!s.session || !profileComplete(s) || !s.membership)) return <Redirect href={nextRoute(s) as never} />;
 
+  // 버튼은 화면 아래에 붙인다 (카드 때문에 첫 화면 밖으로 밀렸다)
   return (
-    <Screen>
+    <Screen
+      footer={
+        <>
+          <Button label={T.start} onPress={() => router.replace('/home')} />
+          <Button variant="secondary" label={T.real} onPress={() => router.replace('/checkin')} />
+        </>
+      }
+    >
       <Text style={styles.title}>{T.title}</Text>
       <Rule />
       <Text style={[type.sentence, styles.sentence]}>{T.line}</Text>
       <View style={styles.cardBox}>
         {card ? <Image source={{ uri: card }} style={styles.card} resizeMode="cover" /> : <View style={styles.card} />}
       </View>
-      <View style={styles.actions}>
-        <Button label={T.start} onPress={() => router.replace('/home')} />
-        <Button variant="secondary" label={T.real} onPress={() => router.replace('/checkin')} />
-      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { ...type.rankName, fontSize: 64, lineHeight: 66, color: color.black, paddingTop: space(6), paddingBottom: space(3) },
+  title: { ...type.rankName, fontSize: 56, lineHeight: 58, color: color.black, paddingTop: space(4), paddingBottom: space(3) },
   sentence: { color: color.black, paddingTop: space(4) },
-  cardBox: { marginTop: space(5), alignSelf: 'center', width: '62%', backgroundColor: color.black },
+  cardBox: { marginTop: space(4), marginBottom: space(4), alignSelf: 'center', width: '52%', backgroundColor: color.black },
   card: { width: '100%', aspectRatio: 9 / 16 },
-  actions: { marginTop: 'auto', gap: space(3), paddingVertical: space(6) },
 });
