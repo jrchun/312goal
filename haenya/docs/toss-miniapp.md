@@ -119,7 +119,8 @@
 - (끝, 12-02) 토스판 문구 전부 해요체 + "했나요?", 토스판 약관·개인정보처리방침(토스 식별값·비바리퍼블리카 위탁).
 - 번들 올리기: `npm run build:ait` → `AIT_API_KEY=proxy-injected npm run deploy:ait -- -m "메모"`. 콘솔 배포 키는 Claude 작업 환경에 저장돼 프록시가 붙인다(apps-in-toss.toss.im). Node 기본 fetch가 프록시를 쓰게 `NODE_USE_ENV_PROXY=1`(스크립트에 들어 있음). 사용자 컴퓨터에서는 `npx ait token add`로 키를 넣고 `npm run deploy:ait`.
   - (12-02) 첫 테스트 번들 올림: deploymentId 01a2378b-0796-7ddb-a250-4218450140fe. 남은 것: 콘솔 QR로 실기기 테스트 → 검수.
-  - (12-03) 두 번째 테스트 번들: 했나요정(요정 인증·꾸미기·처음 만들기), 인원 제한 풀기, 인증샷 남기기(사이트 안 카메라·직전 사진 겹치기) 포함. deploymentId 01a23b4b-140a-7050-a403-03b547073d9c. 카메라는 `apps-in-toss.config.ts`의 camera 권한 + `allowsInlineMediaPlayback`으로 열릴 것으로 보지만 실기기 확인 전(안 열리면 "기본 카메라로 찍기").
+  - (12-03) 두 번째 테스트 번들: 했나요정(요정 인증·꾸미기·처음 만들기), 인원 제한 풀기, 인증샷 남기기(사이트 안 카메라·직전 사진 겹치기) 포함. deploymentId 01a23b4b-140a-7050-a403-03b547073d9c. 카메라는 `apps-in-toss.config.ts`의 camera 권한 + `allowsInlineMediaPlayback`으로 열릴 것으로 보지만 → 사용자가 토스 앱에서 열리는 것 확인(웹 카메라 getUserMedia, 토스 `openCamera`는 안 씀).
+  - (12-03) 세 번째 테스트 번들: 카메라 확대(두 손가락·1x 버튼). deploymentId 01a23bdb-aa7e-7c10-b031-404f0e8ad845.
   - 주의: 출시 승인 전에는 `intoss://` 공유 링크가 안 열릴 수 있다(개발자 커뮤니티 사례). 테스트는 콘솔 QR(`intoss-private://`)로.
 
 ### 오픈 전에 지울 테스트 데이터 (사용자 결정 2026-12-03)
