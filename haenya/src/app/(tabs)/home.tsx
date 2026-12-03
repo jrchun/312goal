@@ -1,4 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
+import { needsMochiIntro } from '../../lib/mochiIntro';
 import { useCache } from '../../lib/cache';
 import { boardKey, loadBoard, loadGroupTab, loadMyTab, MyTab, myKey } from '../../lib/tabData';
 import { ClipToast } from '../../components/ClipToast';
@@ -31,7 +32,7 @@ import { T } from '../../copy/home';
 
 /** 홈 — "오늘 했냐?"에 답하는 화면. 이번 주 n/목표 + 인증 버튼 + 이번 주 순위 + 무소식 찌르기 */
 export default function Home() {
-  const { membership, session } = useSession();
+  const { membership, session, profile } = useSession();
   const [poked, setPoked] = useState<Record<string, boolean>>({});
   const [pokedAll, setPokedAll] = useState(false);
   const [picker, setPicker] = useState(false);
@@ -74,6 +75,15 @@ export default function Home() {
     useCallback(() => {
       load();
     }, [load]),
+  );
+
+  // 아직 요정(캐릭터)을 안 만든 사람: 처음 한 번 만들기 화면 (사용자 요청 2026-12-03)
+  useFocusEffect(
+    useCallback(() => {
+      if (!needsMochiIntro(profile)) return;
+      const t = setTimeout(() => router.push('/mochi?first=1'), 300);
+      return () => clearTimeout(t);
+    }, [profile]),
   );
 
   const today = checkDate();

@@ -52,6 +52,12 @@ export function paletteAt(t: number, kind: 'body' | 'band'): string {
   const [s, l] = kind === 'body' ? [0.85, 0.84] : [0.78, 0.52];
   return hslHex(h, s, l);
 }
+/** 아무 색이나: 몸은 비슷한 색 두 개(색상환 안에서 가까이), 머리띠는 아무 색 */
+export function randomAvatar(): Avatar {
+  const t = Math.random() * 0.84;
+  const t2 = (t + 0.04 + Math.random() * 0.12) % 0.84;
+  return { b1: paletteAt(t, 'body'), b2: paletteAt(t2, 'body'), grad: GRAD_TYPES[Math.floor(Math.random() * GRAD_TYPES.length)], band: paletteAt(Math.random(), 'band') };
+}
 /** 팔레트 막대에 쓰는 색 멈춤점 (그라데이션 배경) */
 export function paletteStops(kind: 'body' | 'band', n = 13): string[] {
   return Array.from({ length: n }, (_, i) => paletteAt(i / (n - 1), kind));

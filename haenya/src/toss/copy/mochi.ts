@@ -1,6 +1,6 @@
-/** 토스판: 내 모찌 꾸미기 화면 문구 (해요체) */
+/** 토스판: 내 요정 꾸미기 화면 문구 (해요체) */
 export const T = {
-  title: '내 모찌',
+  title: '내 했나요정',
   nextPose: '다른 운동 모습 보기',
   poseHint: (name: string) => `${name} · 누르면 다른 운동을 보여줘요`,
   exercise: { strength: '근력', run: '러닝', yoga: '요가', home: '홈트' } as Record<'strength' | 'run' | 'yoga' | 'home', string>,
@@ -12,6 +12,11 @@ export const T = {
   endEdge: '바깥 색',
   band: '머리띠 색',
   save: '저장하기',
-  reset: '기본 모찌로',
+  reset: '기본 색으로',
   close: '닫기',
+  firstTitle: '했나요정',
+  firstLine: '사진 대신 그룹에 보여 줄 내 요정이에요. 색만 고르면 돼요.',
+  firstSave: '이걸로 할게요',
+  later: '나중에 할게요',
+  random: '아무 색이나',
 };
