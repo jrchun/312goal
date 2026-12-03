@@ -61,12 +61,12 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: color.scrim, justifyContent: 'flex-end', alignItems: 'center' },
   sheet: { width: '100%', maxWidth: layout.maxWidth, backgroundColor: color.cream, padding: space(5), gap: space(3), maxHeight: '80%' },
   title: { ...font.display, fontSize: 40, lineHeight: 44, color: color.black },
-  rule: { height: line.section, backgroundColor: color.black },
+  rule: { height: line.section, backgroundColor: color.line },
   caption: { color: color.bodyGray },
   list: { flexGrow: 0 },
   row: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space(3),
-    minHeight: layout.minTouch + space(4), borderTopWidth: line.row, borderTopColor: color.black,
+    minHeight: layout.minTouch + space(4), borderTopWidth: line.row, borderTopColor: color.line,
   },
   left: { gap: 2, flexShrink: 1 },
 });

@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
   heroLabel: { ...font.bodyBold, fontSize: 13, letterSpacing: 1, color: color.black },
   dday: { backgroundColor: color.cream, paddingHorizontal: space(2), paddingVertical: 1, transform: [{ rotate: '2deg' }] },
   ddayText: { ...font.display, fontSize: 20, lineHeight: 24, color: color.black },
-  heroRule: { height: line.section, backgroundColor: color.black, marginTop: space(2) },
+  heroRule: { height: line.section, backgroundColor: color.line, marginTop: space(2) },
   // 웹은 글자 크기 자동 맞춤이 안 돼서 고정
   big: { ...font.display, fontSize: 150, lineHeight: 150 * 0.82, letterSpacing: -6, color: color.black, paddingTop: space(4), marginLeft: -3 },
   lineRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
   },
   priceArrow: { ...font.display, fontSize: 28, lineHeight: 48, color: color.black },
   priceNew: { ...font.display, fontSize: 64, lineHeight: 66, color: color.red },
-  ruleRow: { flexDirection: 'row', alignItems: 'baseline', gap: space(3), paddingVertical: space(2), borderBottomWidth: line.row, borderBottomColor: color.black },
+  ruleRow: { flexDirection: 'row', alignItems: 'baseline', gap: space(3), paddingVertical: space(2), borderBottomWidth: line.row, borderBottomColor: color.line },
   ruleKey: { width: 48, color: color.black },
   ruleVal: { flex: 1, color: color.black, lineHeight: 18 },
   mine: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: space(3), height: 38 },

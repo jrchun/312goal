@@ -50,12 +50,28 @@
 
   | `src/toss/copy/*.ts` | `src/copy/*.ts` | **화면 문구 전부**: 해요체 + 서비스 이름 "했나요?" (아래 "토스판 말투") |
   | `src/toss/components/docs/terms.tsx`·`privacy.tsx` | `src/components/docs/…` | 약관·개인정보처리방침(토스 식별값, 토스에 맡기는 일, 해요체) |
+  | `src/toss/theme.ts` | `src/theme.ts` | **화면 모양 B안**(아래 "토스판 디자인"): 흰 바탕·토스 글자색·연회색 칸·둥근 모서리, 제목 72px |
+  | `src/toss/components/Button.tsx` | `src/components/Button.tsx` | 둥근 56px 버튼, 글자 가운데·화살표 없음. 주=빨강, 보조=연회색, 찌르기=작은 빨강 |
+  | `src/toss/components/RankRow.tsx` | `src/components/RankRow.tsx` | 이름 동그라미 + 이름 + 숫자(TDS 목록 줄 모양), 나 = 연한 빨강 바탕 |
+  | `src/toss/components/Rule.tsx` | `src/components/Rule.tsx` | 검정 선 대신 화면 폭 연회색 띠 / 가는 선 |
+  | `src/toss/components/PokePicker.tsx` | `src/components/PokePicker.tsx` | 아래에서 올라오는 둥근 창 + 이름 동그라미 줄 |
+  | `src/toss/components/HomeProgress.tsx` | `src/components/HomeProgress.tsx` | 홈 진행 숫자를 연회색 둥근 카드 + 빨강 진행 막대로 |
+  | `src/toss/lib/tabBar.ts` | `src/lib/tabBar.ts` | 하단 메뉴를 떠 있는 둥근 메뉴로(앱인토스 규칙) |
 
   토스판에만 있는 것: `src/toss/sdk.ts`(토스 SDK를 부르는 유일한 곳), `auth.ts`(토스 로그인), `config.ts`(appName·서버 주소),
   `_check.ts`(토스판 파일이 원래 파일과 내보내는 모양이 같은지 타입 검사 — 새 토스판 파일을 만들면 한 줄 추가).
 - **화면 주소 파일(`src/app/`)과 `+html`은 갈아 끼울 수 없다.** 화면 전체가 다르면 내용을 `src/components/`의 부품으로 빼고 부품을 갈아 끼운다(첫 화면처럼).
   작은 차이만 `IS_TOSS`(`src/lib/target.ts`)로 가른다. 지금 쓰는 곳: `src/app/+html.tsx`(확대 막기·라이트·홈 화면 태그), `src/app/join/[code].tsx`(웹 계정 동그라미 숨김), `src/app/login.tsx`(문구). 확인: `grep -rn IS_TOSS src --exclude-dir=toss`
 - **계정 종류에 따른 차이**(웹 화면에도 토스 사람이 보이니까 떼어 내도 남는 것)는 공통 코드에 둔다: `isTossAccount`(숫자 4자리 없음, 로그아웃 없음, 설정의 "토스 계정"), `restore_candidates`의 `toss` 칸.
+
+### 토스판 디자인: B안 "TDS 뼈대 + 했나요 포인트" (사용자 결정 2026-12-03)
+
+- TDS(토스 디자인 시스템)는 필수가 아니라 권장. 토스가 주는 TDS 부품(`@toss/tds-mobile`)은 React 18 이하 + 웹 DOM 전용이라 우리(React 19 + react-native-web)에 못 쓴다 → **모양만 우리 부품으로 따라 그렸다.** (TDS 피그마 키트 복사는 라이선스상 금지)
+- 웹판은 그대로(포스터 디자인). 토스판만: 흰 바탕, 토스 글자색(#191F28·#6B7684), 연회색 칸(#F2F4F6)·가는 선(#E5E8EB), 둥근 모서리(카드 20·버튼 16), 떠 있는 하단 메뉴.
+  했나요다움으로 남긴 것: 빨강(주 버튼·찌르기·홈 제목), 큰 제목과 숫자만 Black Han Sans, 인증 스티커 카드.
+- 방법: 색·크기는 토큰 파일을 통째로 갈아 끼운다(`src/toss/theme.ts`). 웹 토큰에 쓰임새 이름을 더해 뒀다 — `color.line`(구분선), `color.surface`(칸 바탕), `radius`(모서리), `home`(홈 제목·숫자 크기), `line.box`(누르는 네모 테두리). **웹판에서는 전부 예전 값과 같다**(웹 화면 픽셀 비교로 확인).
+  구분선·칸 바탕은 `color.black`/`color.cream` 대신 이 이름을 쓴다(그래야 토스판이 따라 바뀐다).
+- 버튼·순위 줄·찌르기 창·홈 진행 카드·하단 메뉴는 토스판 부품으로 갈아 끼운다(위 표).
 
 ### 토스판 말투와 이름 (사용자 결정 2026-12-02)
 

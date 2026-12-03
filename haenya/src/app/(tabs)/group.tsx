@@ -20,7 +20,7 @@ import { GroupTab, groupKey, loadBoard, loadGroupTab, loadMyTab } from '../../li
 import { useSession } from '../../lib/session';
 import { isAnnual, seasonPace } from '../../lib/season';
 import { supabase } from '../../lib/supabase';
-import { color, font, layout, line, space, type } from '../../theme';
+import { color, font, layout, line, radius, space, type } from '../../theme';
 import { T } from '../../copy/group';
 
 /** 그룹 — 최근 4주 달성 순위 + 이번 주 인증샷 모음 + 초대 링크 */
@@ -208,13 +208,13 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: space(2) },
   title: { ...type.rankName, fontSize: 56, lineHeight: 60, color: color.black, paddingBottom: space(2) },
   seg: { flexDirection: 'row', gap: space(2), paddingTop: space(4), paddingBottom: space(3) },
-  segItem: { flex: 1, minHeight: layout.minTouch, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: color.black },
+  segItem: { flex: 1, minHeight: layout.minTouch, alignItems: 'center', justifyContent: 'center', borderWidth: line.box, borderColor: color.black, borderRadius: radius.button },
   segOn: { backgroundColor: color.black },
-  segOff: { backgroundColor: color.cream },
+  segOff: { backgroundColor: color.surface },
   note: { paddingTop: space(2) },
   feedDay: { color: color.black, paddingBottom: space(1) },
   feedDayGap: { paddingTop: space(4) },
-  feedRow: { flexDirection: 'row', alignItems: 'baseline', gap: space(3), paddingVertical: space(2), borderTopWidth: line.row, borderTopColor: color.black },
+  feedRow: { flexDirection: 'row', alignItems: 'baseline', gap: space(3), paddingVertical: space(2), borderTopWidth: line.row, borderTopColor: color.line },
   feedText: { flex: 1 },
   loading: { paddingTop: space(5) },
 });

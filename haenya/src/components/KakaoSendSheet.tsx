@@ -30,6 +30,6 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: color.scrim, justifyContent: 'flex-end', alignItems: 'center' },
   sheet: { width: '100%', maxWidth: layout.maxWidth, backgroundColor: color.cream, padding: space(5), gap: space(3) },
   title: { ...font.display, fontSize: 40, lineHeight: 44, color: color.black },
-  rule: { height: line.section, backgroundColor: color.black },
+  rule: { height: line.section, backgroundColor: color.line },
   img: { width: '100%', height: 220, alignSelf: 'center' },
 });

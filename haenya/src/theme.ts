@@ -21,6 +21,10 @@ export const color = {
   highlight: '#F3C8BE', // 순위표의 "나" 줄 밑줄 하이라이트
   gold: '#F2B90F', // 연말 2+1 이벤트 보너스 별(★)에만. 검정 블록 위에만 쓴다 (사용자 요청 2026-12-01, 강조색 예외)
   scrim: 'rgba(20,20,20,0.6)', // 아래에서 올라오는 창 뒤 어두운 막 (검정 60%)
+
+  // 쓰임새 이름 (웹판은 위 색과 같다. 토스판 src/toss/theme.ts 에서만 다른 값)
+  line: '#141414', // 구분선 (= 검정)
+  surface: '#F1EDE4', // 카드처럼 묶은 칸의 바탕 (= 크림, 웹판은 바탕과 같아 안 보인다)
 } as const;
 
 const web = Platform.OS === 'web';
@@ -68,11 +72,25 @@ export const layout = {
   minTouch: 44,
 } as const;
 
+/** 모서리. 웹판은 전부 0 (모서리 0 원칙). 토스판만 둥글게 */
+export const radius = {
+  card: 0,
+  button: 0,
+} as const;
+
+/** 홈만 쓰는 크기 (아이폰 Safari 보이는 높이 약 690px에 맞춤, 사용자 요청 2026-11-11) */
+export const home = {
+  headline: 124,
+  progress: 76,
+} as const;
+
 export const line = {
   /** 큰 구획 (머리와 몸 구분) */
   section: 6,
   /** 순위 행 */
   row: 1.5,
+  /** 버튼처럼 누르는 네모의 테두리 (그룹 탭 전환, −/+) */
+  box: 2,
 } as const;
 
 /** 스티커 기울기 범위 (-6° ~ +3°), 한 카드에 스티커 7개 이하 */
