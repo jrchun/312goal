@@ -18,7 +18,7 @@ export const T = {
   clip: '내 영상 보기 →',
   wall: '내 잔디',
   wallWeeks: (n: number) => `${n}주째`,
-  wallLegend: '사진 = 한 날 · 했 = 사진 지운 날',
+  wallLegend: '했 = 인증한 날 · 검정 칸 = 사진 지운 날',
   weekdays: ['월', '화', '수', '목', '금', '토', '일'],
   stamp: '했',
   today: '오늘',
