@@ -309,7 +309,7 @@
   `src/app/`·`+html`은 못 갈아 끼우니 작은 차이만 `IS_TOSS`, 큰 차이는 부품(`src/components/`)으로 빼서 갈아 끼운다. 목록·떼어 내는 법: `docs/toss-miniapp.md` "코드 구조".
 - 토스판 규칙: 로그인 화면 없음(토스 식별키 자동 로그인 `/api/toss-login`, 계정 `t…@toss.haenya.app`, 숫자 4자리 없음), 웹 계정 되찾기 길 없음, 라이트 모드만, 확대 금지, 공유 링크는 토스 링크(`intoss://haenya?join=코드`)만 — 웹 주소로 보내면 검수 반려.
 - **토스판 이름·말투(사용자 결정 2026-12-02): 서비스 이름 "했나요?", 문구는 해요체**(토스 화면 글 가이드). 화면 문구는 `src/copy/<화면>.ts`(웹판 반말)에서 가져다 쓰고, 토스판은 `src/toss/copy/<화면>.ts`(해요체)로 갈아 끼운다. **화면에 문구를 새로 넣으면 두 파일 다**(빠지면 `npm run typecheck` 오류). 약관·방침 본문은 `src/components/docs/`(토스판 `src/toss/components/docs/`).
-- **토스판 화면 모양 = B안 "TDS 뼈대 + 했나요 포인트"(사용자 결정 2026-12-03)**: 흰 바탕·연회색 칸·둥근 모서리·떠 있는 하단 메뉴 + 빨강·큰 제목은 유지. 웹판 디자인 규칙(모서리 0 등)은 웹판에만 적용. 토큰 `src/toss/theme.ts`, 부품 `src/toss/components/`(Button·RankRow·Rule·PokePicker·HomeProgress), `src/toss/lib/tabBar.ts`. 구분선·칸 바탕은 `color.line`·`color.surface`·`radius`·`line.box` 토큰으로(웹판에서는 예전 값과 같음). 자세히 `docs/toss-miniapp.md` "토스판 디자인".
+- **토스판 화면 모양 = B안 "TDS 뼈대 + 했나요 포인트"(사용자 결정 2026-12-03)**: 흰 바탕·연회색 칸·둥근 모서리·떠 있는 하단 메뉴 + 빨강·큰 제목은 유지. 웹판 디자인 규칙(모서리 0 등)은 웹판에만 적용. 토큰 `src/toss/theme.ts`, 부품 `src/toss/components/`(Button·RankRow·Rule·PokePicker·HomeProgress·BonusStar), `src/toss/lib/tabBar.ts`. 구분선·칸 바탕은 `color.line`·`color.surface`·`radius`·`line.box` 토큰으로(웹판에서는 예전 값과 같음). 자세히 `docs/toss-miniapp.md` "토스판 디자인".
 - 웹판 화면을 고칠 때 토스판이 같이 바뀐다. 웹 전용 문구(예: "웹에서 바로 시작")·기능(카카오·홈 화면 추가)은 `IS_TOSS`로 가린다.
 
 ## 명령

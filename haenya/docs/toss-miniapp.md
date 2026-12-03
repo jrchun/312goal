@@ -57,6 +57,7 @@
   | `src/toss/components/PokePicker.tsx` | `src/components/PokePicker.tsx` | 아래에서 올라오는 둥근 창 + 이름 동그라미 줄 |
   | `src/toss/components/HomeProgress.tsx` | `src/components/HomeProgress.tsx` | 홈 진행 숫자를 연회색 둥근 카드 + 빨강 진행 막대로 |
   | `src/toss/lib/tabBar.ts` | `src/lib/tabBar.ts` | 하단 메뉴를 떠 있는 둥근 메뉴로(앱인토스 규칙) |
+  | `src/toss/components/BonusStar.tsx` | `src/components/BonusStar.tsx` | 연말 2+1 표시: 검정 딱지 대신 연한 빨강 둥근 알약 |
 
   토스판에만 있는 것: `src/toss/sdk.ts`(토스 SDK를 부르는 유일한 곳), `auth.ts`(토스 로그인), `config.ts`(appName·서버 주소),
   `_check.ts`(토스판 파일이 원래 파일과 내보내는 모양이 같은지 타입 검사 — 새 토스판 파일을 만들면 한 줄 추가).
