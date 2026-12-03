@@ -1,0 +1,69 @@
+import { StyleSheet, Text, View } from 'react-native';
+import { color, font, radius, space, type } from '../../theme';
+import { Button } from '../../components/Button';
+import { T } from '../../copy/components';
+
+/** 무소식으로 보는 기준 (일) */
+export const SILENT_DAYS = 3;
+
+/**
+ * 토스판 순위 줄 (TDS ListRow 모양): 이름 동그라미 + 이름 + 오른쪽 숫자.
+ * 나 = 연한 빨강 바탕, 무소식 3일 이상 = 빨간 취소선 + "N일째" + 찌르기. 원래: src/components/RankRow.tsx
+ */
+export function RankRow({
+  name, value, isMe, daysSilent, onPoke, poked, compact, rank, sub,
+}: {
+  name: string;
+  value: string;
+  rank?: number;
+  sub?: string;
+  isMe?: boolean;
+  daysSilent?: number;
+  onPoke?: () => void;
+  poked?: boolean;
+  compact?: boolean;
+}) {
+  const silent = !isMe && (daysSilent ?? 0) >= SILENT_DAYS;
+  const av = compact ? 32 : 40;
+  return (
+    <View style={[styles.row, compact && styles.rowCompact, isMe && styles.me]}>
+      {rank !== undefined ? (
+        <Text numberOfLines={1} style={[styles.rank, rank === 1 && { color: color.red }]}>{rank}</Text>
+      ) : null}
+      <View style={[styles.avatar, { width: av, height: av, borderRadius: av / 2 }, isMe && styles.avatarMe]}>
+        <Text style={[styles.avatarText, isMe && { color: color.textRed }, compact && { fontSize: 12 }]} numberOfLines={1}>
+          {[...name].slice(0, 2).join('')}
+        </Text>
+      </View>
+      <View style={styles.mid}>
+        <Text numberOfLines={1} style={[styles.name, silent && styles.strike]}>{name}</Text>
+        {silent ? <Text style={styles.silent}>{T.silent(daysSilent ?? 0)}</Text> : null}
+      </View>
+      {silent && onPoke ? (
+        <Button variant="poke" label={poked ? T.poked : T.poke} onPress={onPoke} disabled={poked} />
+      ) : (
+        <View style={styles.right}>
+          <Text style={styles.value}>{value}</Text>
+          {sub ? <Text style={[type.caption, styles.sub]}>{sub}</Text> : null}
+        </View>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: space(3), minHeight: 60, paddingVertical: space(2) },
+  rowCompact: { minHeight: 44, paddingVertical: space(1) },
+  me: { backgroundColor: color.highlight, borderRadius: radius.button - 2, marginHorizontal: -space(3), paddingHorizontal: space(3) },
+  rank: { ...font.bodyBold, fontSize: 17, width: 22, color: color.black },
+  avatar: { backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center' },
+  avatarMe: { backgroundColor: '#FBDCD4' },
+  avatarText: { ...font.bodyBold, fontSize: 14, color: color.bodyGray },
+  mid: { flex: 1, gap: 2 },
+  name: { ...font.bodySemi, fontSize: 17, color: color.black },
+  strike: { textDecorationLine: 'line-through', textDecorationColor: color.red, color: color.bodyGray },
+  silent: { ...font.bodySemi, fontSize: 13, color: color.textRed },
+  right: { flexDirection: 'row', alignItems: 'baseline', gap: space(3) },
+  value: { ...font.bodyBold, fontSize: 17, color: color.black },
+  sub: { minWidth: 56, textAlign: 'right' },
+});

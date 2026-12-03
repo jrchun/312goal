@@ -15,7 +15,7 @@ import { shareCardToKakao } from '../lib/kakao';
 import { ordinalWord } from '../lib/korean';
 import { displayName, useSession } from '../lib/session';
 import { shareImage } from '../lib/share';
-import { color, space, type } from '../theme';
+import { color, radius, space, type } from '../theme';
 import { paceSentence, seasonPace } from '../lib/season';
 import { T } from '../copy/checkin-done';
 
@@ -139,7 +139,7 @@ export default function CheckinDone() {
 }
 
 const styles = StyleSheet.create({
-  cardBox: { marginTop: space(4), alignSelf: 'center', width: '78%', backgroundColor: color.black },
+  cardBox: { marginTop: space(4), alignSelf: 'center', width: '78%', backgroundColor: color.black, borderRadius: radius.card, overflow: 'hidden' },
   card: { width: '100%', aspectRatio: 9 / 16 },
   title: { fontSize: 44, lineHeight: 50, color: color.black, paddingTop: space(4), paddingBottom: space(2) },
   sentence: { color: color.black, paddingTop: space(3) },

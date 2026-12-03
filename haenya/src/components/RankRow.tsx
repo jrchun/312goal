@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
     gap: space(3),
     minHeight: 52,
     borderTopWidth: line.row,
-    borderTopColor: color.black,
+    borderTopColor: color.line,
     paddingVertical: space(1),
   },
   rowCompact: { minHeight: 36, paddingVertical: 0 },

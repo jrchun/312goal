@@ -8,6 +8,7 @@ import { Button } from '../../components/Button';
 import { Label, Notice } from '../../components/Form';
 import { PokePicker } from '../../components/PokePicker';
 import { RankRow } from '../../components/RankRow';
+import { HomeProgress } from '../../components/HomeProgress';
 import { Rule } from '../../components/Rule';
 import { Screen } from '../../components/Screen';
 import { TopBar } from '../../components/TopBar';
@@ -25,7 +26,7 @@ import { askFeedView, FeedEvent, feedKey, feedText, feedTime, loadFeed } from '.
 import { isAnnual, paceSentence, seasonPace } from '../../lib/season';
 import { supabase } from '../../lib/supabase';
 import type { BoardRow, WeekSummary } from '../../lib/types';
-import { color, space, type } from '../../theme';
+import { color, home, radius, space, type } from '../../theme';
 import { T } from '../../copy/home';
 
 /** 홈 — "오늘 했냐?"에 답하는 화면. 이번 주 n/목표 + 인증 버튼 + 이번 주 순위 + 무소식 찌르기 */
@@ -274,23 +275,18 @@ export default function Home() {
       </Text>
       <Rule />
 
-      {/* 연간 목표만이면 숫자가 세 자리라 문장을 아래로 (한 줄에 다 안 들어감) */}
-      <View style={[styles.progressRow, annual && styles.progressCol]}>
-        <Text style={[type.progress, styles.progress, { color: color.black }]}>
-          {rows ? (annual ? me?.season_count ?? 0 : count) : ' '}
-          <Text style={{ color: color.gray, ...(annual ? { fontSize: 46 } : null) }}>/{annual ? me?.season_goal ?? '' : goal}</Text>
-        </Text>
-        <Text style={[type.sentence, styles.sentence]}>
-          {me && annual && pace
-            ? T.paceLine(me.nickname, paceSentence(pace.diff))
-            : me ? T.weekLine(me.nickname, left, countWord(left)) : ''}
-        </Text>
-      </View>
-      <Text style={type.caption}>
-        {me && annual && pace
+      <HomeProgress
+        loaded={!!rows}
+        annual={annual}
+        count={annual ? me?.season_count ?? 0 : count}
+        goal={annual ? me?.season_goal ?? '' : goal}
+        sentence={me && annual && pace
+          ? T.paceLine(me.nickname, paceSentence(pace.diff))
+          : me ? T.weekLine(me.nickname, left, countWord(left)) : ''}
+        caption={me && annual && pace
           ? T.captionAnnual(pace.pct, me.week_count)
-          : me ? T.captionWeekly(me.season_count, me.season_goal, me.rank_weeks) : ' '}
-      </Text>
+          : me ? T.captionWeekly(me.season_count, me.season_goal, me.rank_weeks) : ''}
+      />
 
       <View style={styles.cta}>
         {canPoke ? (
@@ -387,11 +383,7 @@ const styles = StyleSheet.create({
   wrap: { flex: 1 },
   // 웹은 주소창·아래 막대만큼 화면이 짧다(아이폰 Safari 약 690px) → 홈은 제목·숫자를 조금 줄여 한 화면에 맞춘다
   // paddingTop: 줄 높이(0.85)가 글자보다 낮아 윗부분이 잘린다(한 줄 제한 = 넘침 숨김) → 위에 여유를 둔다
-  headline: { color: color.red, fontSize: 124, lineHeight: 124 * 0.85, paddingTop: space(3), paddingBottom: space(1) },
-  progress: { fontSize: 76, lineHeight: 76 },
-  progressRow: { flexDirection: 'row', alignItems: 'center', gap: space(4), paddingTop: space(2) },
-  progressCol: { flexDirection: 'column', alignItems: 'flex-start', gap: 0 },
-  sentence: { color: color.black, flexShrink: 1 },
+  headline: { color: color.red, fontSize: home.headline, lineHeight: home.headline * 0.85, paddingTop: space(3), paddingBottom: space(1) },
   cta: { paddingTop: space(2), paddingBottom: space(2), gap: space(1) },
   ctaPair: { flexDirection: 'row', gap: space(2) },
   ctaHalf: { flex: 1 },
@@ -403,5 +395,5 @@ const styles = StyleSheet.create({
   news: { paddingTop: space(2), paddingBottom: space(1), gap: 2 },
   newsRow: { flexDirection: 'row', gap: space(3), alignItems: 'baseline' },
   newsText: { flex: 1 },
-  summary: { backgroundColor: color.black, padding: space(4), gap: space(2), marginTop: space(3) },
+  summary: { backgroundColor: color.black, padding: space(4), gap: space(2), marginTop: space(3), borderRadius: radius.card },
 });

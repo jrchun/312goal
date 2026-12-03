@@ -306,7 +306,7 @@ function Section({ children }: { children: ReactNode }) {
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', paddingTop: space(2) },
   title: { ...type.rankName, fontSize: 56, lineHeight: 60, color: color.black, paddingBottom: space(3) },
-  section: { gap: space(3), paddingTop: space(6), borderBottomWidth: line.row, borderBottomColor: color.black, paddingBottom: space(6) },
+  section: { gap: space(3), paddingTop: space(6), borderBottomWidth: line.row, borderBottomColor: color.line, paddingBottom: space(6) },
   warn: { color: color.textRed },
   nameRow: { flexDirection: 'row', gap: space(4) },
   family: { width: 96 },

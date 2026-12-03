@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
   form: { gap: space(6), paddingTop: space(7), alignItems: 'stretch' },
   list: { paddingTop: space(8) },
   groups: { paddingTop: space(6) },
-  groupRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space(3), minHeight: layout.minTouch + space(4), borderBottomWidth: line.row, borderBottomColor: color.black },
+  groupRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space(3), minHeight: layout.minTouch + space(4), borderBottomWidth: line.row, borderBottomColor: color.line },
   groupName: { color: color.black, flexShrink: 1 },
   byCode: { paddingTop: space(4), alignItems: 'flex-start' },
   actions: { marginTop: 'auto', gap: space(2), paddingVertical: space(6) },

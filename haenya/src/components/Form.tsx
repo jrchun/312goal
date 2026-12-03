@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
-import { color, font, layout, line, space, type } from '../theme';
+import { color, font, layout, line, radius, space, type } from '../theme';
 
 /** 섹션 라벨: Gothic A1 800 · 12px · 자간 2px */
 export function Label({ children }: { children: ReactNode }) {
@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
     color: color.black,
     paddingVertical: space(2),
     borderBottomWidth: line.row,
-    borderBottomColor: color.black,
+    borderBottomColor: color.line,
     outlineStyle: 'none',
   } as object,
   pin: { ...font.display, fontSize: 40, letterSpacing: 18, paddingVertical: space(1) },
@@ -102,8 +102,10 @@ const styles = StyleSheet.create({
   stepBtn: {
     width: layout.minTouch + space(2),
     height: layout.minTouch + space(2),
-    borderWidth: 2,
+    borderWidth: line.box,
     borderColor: color.black,
+    borderRadius: radius.button,
+    backgroundColor: color.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
