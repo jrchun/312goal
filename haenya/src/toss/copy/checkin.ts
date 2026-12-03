@@ -19,5 +19,6 @@ export const T = {
   shutter: '찍기',
   retake: '다시 찍기',
   upload: '이걸로 올릴게요',
+  pickFirst: '운동을 먼저 골라 주세요',
   noGhost: '다음부터 직전 사진이 여기 흐릿하게 겹쳐 보여요.',
 };

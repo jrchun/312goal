@@ -24,7 +24,14 @@ export const color = {
 
   // 쓰임새 이름 (웹판은 위 색과 같다. 토스판 src/toss/theme.ts 에서만 다른 값)
   line: '#141414', // 구분선 (= 검정)
-  surface: '#F1EDE4', // 카드처럼 묶은 칸의 바탕 (= 크림, 웹판은 바탕과 같아 안 보인다)
+  surface: '#F1EDE4',
+  /** 결산 같은 강조 묶음 칸 바탕·글자 (웹판 검정 블록 / 토스판 연회색 칸) */
+  panel: '#141414',
+  panelText: '#F1EDE4',
+  /** 체크 상자 테두리 (안 고른 상태) */
+  checkLine: '#141414',
+  /** 사진 격자의 내 이름표 바탕 (웹판 빨강, 토스판은 튀지 않게 검정) */
+  meTag: '#E0361C', // 카드처럼 묶은 칸의 바탕 (= 크림, 웹판은 바탕과 같아 안 보인다)
   mochiBg: '#E6DFD2', // 모찌 캐릭터 칸 바탕 (크림보다 한 단계 진하게, 2026-12-03)
 } as const;
 
@@ -60,6 +67,8 @@ export const type = {
   sentence: { ...font.bodyBold, fontSize: 15, lineHeight: 15 * 1.35 },
   label: { ...font.bodyBold, fontSize: 12, letterSpacing: 2 },
   caption: { ...font.bodySemi, fontSize: 12, color: color.bodyGray },
+  /** 전환 버튼(순위/사진/소식) 글자 */
+  tab: { ...font.display, fontSize: 18 },
 } as const;
 
 /** 요소 간격은 4의 배수 */
@@ -79,6 +88,10 @@ export const radius = {
   button: 0,
   /** 내 잔디 칸 */
   cell: 0,
+  /** 사진 격자 칸 */
+  photo: 0,
+  /** 체크 상자 */
+  check: 0,
 } as const;
 
 /** 홈만 쓰는 크기 (아이폰 Safari 보이는 높이 약 690px에 맞춤, 사용자 요청 2026-11-11) */
@@ -96,6 +109,10 @@ export const line = {
   box: 2,
   /** 내 잔디의 빈 날 칸 테두리 (토스판은 테두리 대신 연회색 바탕) */
   cell: 1,
+  /** 고른 칸(운동·몸 색 모양) 테두리 */
+  selected: 2,
+  /** 체크 상자 테두리 */
+  check: 2,
 } as const;
 
 /** 스티커 기울기 범위 (-6° ~ +3°), 한 카드에 스티커 7개 이하 */

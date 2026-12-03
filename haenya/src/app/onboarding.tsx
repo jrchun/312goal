@@ -5,7 +5,7 @@ import { Button } from '../components/Button';
 import { Rule } from '../components/Rule';
 import { Screen } from '../components/Screen';
 import { makeStoryCard } from '../lib/cards';
-import { checkDate, isoWeek, stickerTime } from '../lib/dates';
+import { checkDate, stickerTime, weekShort } from '../lib/dates';
 import { siteUrl } from '../lib/invite';
 import { displayName, nextRoute, profileComplete, useSession } from '../lib/session';
 import { useScreenFocused } from '../lib/useScreenFocused';
@@ -29,7 +29,7 @@ export default function Onboarding() {
       // 웹은 같은 주소의 파일(토스판은 다른 주소에서 받으면 그림이 막혀 카드가 까맣게 나온다)
       photoUrl: `${Platform.OS === 'web' ? '' : siteUrl()}/sample-checkin.jpg`,
       groupName: g.name,
-      weekLabel: `W${String(isoWeek(today)).padStart(2, '0')}`,
+      weekLabel: weekShort(today),
       nickname: displayName(s.profile),
       weekCount: 0,
       weeklyGoal: g.weekly_goal ?? s.membership?.season_goal ?? g.season_goal,

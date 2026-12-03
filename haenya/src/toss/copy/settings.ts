@@ -1,5 +1,13 @@
 /** 토스판: 설정 화면 문구 (해요체) */
 export const T = {
+  groupMe: '내 정보',
+  groupGroup: '그룹',
+  groupAccount: '계정',
+  groupInfo: '정보',
+  terms: '이용약관',
+  privacy: '개인정보처리방침',
+  contact: (email: string) => `문의 ${email}`,
+  version: (v: string) => `버전 ${v}`,
   mochi: '내 요정 꾸미기',
   back: '← 돌아가기',
   title: '설정',
@@ -13,7 +21,7 @@ export const T = {
   myGoal: '내 올해 목표',
   unit: '회',
   saveGoal: '목표 저장',
-  groupSettings: '그룹 설정 · 그룹장만',
+  groupSettings: '그룹장만 바꿀 수 있어요.',
   groupName: '그룹 이름',
   noWeekly: '주간 목표 없이 각자 올해 목표만',
   weekly: '주간 목표 (모두 같이)',

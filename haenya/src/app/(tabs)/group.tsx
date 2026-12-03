@@ -192,7 +192,7 @@ export default function Group() {
                   onPress={() => setView(k)}
                   style={[styles.segItem, on ? styles.segOn : styles.segOff]}
                 >
-                  <Text style={{ ...font.display, fontSize: 18, color: on ? color.cream : color.black }}>{label}</Text>
+                  <Text style={[type.tab, { color: on ? color.cream : color.black }]}>{label}</Text>
                 </Pressable>
               );
             })}

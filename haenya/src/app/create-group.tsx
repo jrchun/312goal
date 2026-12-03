@@ -8,6 +8,8 @@ import { Screen } from '../components/Screen';
 import { errorMessage } from '../lib/errors';
 import { needsMochiIntro } from '../lib/mochiIntro';
 import { copyOrShareInvite, inviteLabel } from '../lib/invite';
+import { sendInviteCard } from '../lib/inviteShare';
+import { INVITE } from '../copy/common';
 import { profileComplete, useSession } from '../lib/session';
 import { supabase } from '../lib/supabase';
 import type { Group } from '../lib/types';
@@ -69,9 +71,16 @@ export default function CreateGroup() {
 function Created({ group }: { group: Group }) {
   const s = useSession();
   const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
   const share = async () => {
     const r = await copyOrShareInvite(group.invite_code);
     setMsg(r === 'copied' ? T.copied : r === 'failed' ? T.copyFailed : '');
+  };
+  // 바로 카톡으로 초대 카드 보내기 (예전엔 링크 복사뿐이었다)
+  const kakao = async () => {
+    setBusy(true);
+    setMsg(await sendInviteCard(group));
+    setBusy(false);
   };
   return (
     <Screen>
@@ -86,7 +95,8 @@ function Created({ group }: { group: Group }) {
       </View>
       <View style={styles.actions}>
         <Notice>{msg}</Notice>
-        <Button label={T.copy} onPress={share} />
+        <Button label={INVITE.button2} onPress={kakao} busy={busy} />
+        <Button variant="text" label={T.copy} onPress={share} />
         <Button variant="secondary" label={T.next} onPress={() => router.replace(needsMochiIntro(s.profile) ? '/mochi?first=1&next=/onboarding' : '/onboarding')} />
       </View>
     </Screen>

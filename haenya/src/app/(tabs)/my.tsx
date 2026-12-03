@@ -12,7 +12,8 @@ import { toAvatar } from '../../lib/mochi';
 import { checkDate } from '../../lib/dates';
 import { useCache } from '../../lib/cache';
 import { thumbOf } from '../../lib/photos';
-import { loadBoard, loadGroupTab, loadMyTab, MyTab, myKey } from '../../lib/tabData';
+import { boardKey, loadBoard, loadGroupTab, loadMyTab, MyTab, myKey } from '../../lib/tabData';
+import type { BoardRow } from '../../lib/types';
 import { loadFeed } from '../../lib/feed';
 import { displayName, useSession } from '../../lib/session';
 import { color, font, space, type } from '../../theme';
@@ -34,6 +35,7 @@ export default function My() {
   // 저장된 게 있으면 바로 보여주고, 탭에 올 때마다 뒤에서 새로 받는다 (요청 1번)
   const load = useCallback(async () => {
     if (!group || !session) return;
+    loadBoard(group.id).catch(() => undefined); // 내 시작일(연말 예상을 보여 줄지)
     await loadMyTab(group.id, session.user.id).catch(() => undefined);
   }, [group, session]);
 
@@ -46,6 +48,10 @@ export default function My() {
   const goal = stats?.season_goal ?? membership?.season_goal ?? 150;
   const count = stats?.season_count ?? 0;
   const projected = stats?.projected ?? 0;
+  // 내 시작일(이번 주 보드에 있음)부터 14일이 안 됐으면 예상 대신 "아직 이르다" (하루 1번 → "연말 29회"가 뜨던 문제)
+  const board = useCache<BoardRow[]>(group ? boardKey(group.id) : null);
+  const start = board?.find((r) => r.is_me)?.start_date;
+  const sinceStart = start ? Math.round((Date.parse(`${checkDate()}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86400000) + 1 : null;
   const short = goal - projected;
 
   const viewerPhotos: ViewerPhoto[] = useMemo(
@@ -94,6 +100,8 @@ export default function My() {
         {count === 0 ? (
           // 아직 한 번도 안 했으면 "연말 0회. N회 모자람" 대신 (막 시작한 사람에게 가혹해서, 2026-12-03)
           T.notStarted
+        ) : sinceStart != null && sinceStart < 14 ? (
+          T.tooEarly(sinceStart)
         ) : (
           <>
             {T.paceBefore}<Text style={{ color: color.textRed }}>{T.times(projected)}</Text>{T.paceAfter}{' '}

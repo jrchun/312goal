@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 import { color, font, layout, line, radius, space, type } from '../theme';
 
@@ -28,15 +28,34 @@ export function Stepper({
   label: string; value: number; onChange: (v: number) => void; min: number; max: number; step?: number; unit?: string;
 }) {
   const clamp = (v: number) => Math.min(max, Math.max(min, v));
+  // 숫자를 눌러 바로 입력할 수도 있다 (150으로 맞추려면 +를 14번 눌러야 했다). 다 쓰면(포커스 해제) 범위 안으로
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    if (draft == null) return;
+    const n = parseInt(draft, 10);
+    if (!Number.isNaN(n)) onChange(clamp(n));
+    setDraft(null);
+  };
   return (
     <View style={styles.block}>
       <Label>{label}</Label>
       <View style={styles.stepRow}>
         <StepButton label="−" onPress={() => onChange(clamp(value - step))} disabled={value <= min} />
-        <Text style={styles.stepValue}>
-          {value}
+        <View style={styles.stepMid}>
+          <TextInput
+            value={draft ?? String(value)}
+            onChangeText={(t) => setDraft(t.replace(/[^0-9]/g, '').slice(0, 4))}
+            onFocus={() => setDraft(String(value))}
+            onBlur={commit}
+            onSubmitEditing={commit}
+            keyboardType="number-pad"
+            inputMode="numeric"
+            selectTextOnFocus
+            accessibilityLabel={label}
+            style={[styles.stepValue, styles.stepInput, { width: Math.max(2, (draft ?? String(value)).length) * 40 + 4 }]}
+          />
           {unit ? <Text style={styles.stepUnit}>{unit}</Text> : null}
-        </Text>
+        </View>
         <StepButton label="+" onPress={() => onChange(clamp(value + step))} disabled={value >= max} />
       </View>
     </View>
@@ -109,13 +128,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepBtnText: { ...font.display, fontSize: 28, color: color.black },
+  // − 와 + 굵기·크기가 달라 보이던 문제: 제목 글꼴 대신 본문 굵은 글꼴, 같은 크기·줄 높이
+  stepBtnText: { ...font.bodyBold, fontSize: 26, lineHeight: 30, color: color.black, textAlign: 'center' },
   stepValue: { ...font.display, fontSize: 64, lineHeight: 70, color: color.black },
+  stepMid: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center' },
+  stepInput: { textAlign: 'right', padding: 0, outlineStyle: 'none' } as object,
   stepUnit: { ...font.display, fontSize: 28, color: color.gray },
   checkRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space(3), minHeight: layout.minTouch },
   checkTouch: { flexDirection: 'row', alignItems: 'center', gap: space(3), flex: 1, minHeight: layout.minTouch },
-  box: { width: 24, height: 24, borderWidth: 2, borderColor: color.black, alignItems: 'center', justifyContent: 'center' },
-  boxOn: { backgroundColor: color.black },
+  box: { width: 24, height: 24, borderWidth: line.check, borderColor: color.checkLine, borderRadius: radius.check, alignItems: 'center', justifyContent: 'center' },
+  boxOn: { backgroundColor: color.black, borderColor: color.black },
   tick: { color: color.cream, ...font.bodyBold, fontSize: 15, lineHeight: 18 },
 });
 

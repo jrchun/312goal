@@ -11,6 +11,7 @@ import { Button } from '../../components/Button';
 import { Notice } from '../../components/Form';
 import { Rule } from '../../components/Rule';
 import { Screen } from '../../components/Screen';
+import { SampleCard } from '../../components/SampleCard';
 import { nextRoute, useSession } from '../../lib/session';
 import { useScreenFocused } from '../../lib/useScreenFocused';
 import { color, space, type } from '../../theme';
@@ -52,6 +53,7 @@ export function Landing() {
       <Text style={[type.sentence, styles.sentence]}>
         친구들과 운동 인증을 해요.{'\n'}사진 한 장이면 끝나요.{'\n'}안 하면 친구가 찔러요.
       </Text>
+      <SampleCard />
       <View style={styles.actions}>
         <Notice tone="error">{error}</Notice>
         <Button label="시작하기" onPress={start} busy={busy || s.loading} />
@@ -63,5 +65,5 @@ export function Landing() {
 const styles = StyleSheet.create({
   headline: { color: color.red, paddingTop: space(8), paddingBottom: space(2) },
   sentence: { color: color.black, paddingTop: space(4) },
-  actions: { marginTop: 'auto', gap: space(2), paddingVertical: space(6) },
+  actions: { marginTop: 'auto', gap: space(2), paddingTop: space(5), paddingBottom: space(4) },
 });

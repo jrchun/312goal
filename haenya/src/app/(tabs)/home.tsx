@@ -15,7 +15,7 @@ import { Screen } from '../../components/Screen';
 import { TopBar } from '../../components/TopBar';
 import { BonusStar } from '../../components/BonusStar';
 import { eventOn } from '../../lib/event';
-import { checkDate, countWord, isoWeek, weekdayLabel, weekName } from '../../lib/dates';
+import { checkDate, countWord, weekdayLabel, weekName, weekShort } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
 import { makeNudgeCard, makeWeeklyCard } from '../../lib/cards';
 import { shareImage } from '../../lib/share';
@@ -29,6 +29,8 @@ import { supabase } from '../../lib/supabase';
 import type { BoardRow, WeekSummary } from '../../lib/types';
 import { color, home, radius, space, type } from '../../theme';
 import { T } from '../../copy/home';
+import { INVITE } from '../../copy/common';
+import { sendInviteCard } from '../../lib/inviteShare';
 
 /** 홈 — "오늘 했냐?"에 답하는 화면. 이번 주 n/목표 + 인증 버튼 + 이번 주 순위 + 무소식 찌르기 */
 export default function Home() {
@@ -42,6 +44,7 @@ export default function Home() {
   const [summary, setSummary] = useState<WeekSummary | null>(null);
   const [sheet, setSheet] = useState<string | null>(null);
   const [cardBusy, setCardBusy] = useState(false);
+  const [inviteBusy, setInviteBusy] = useState(false);
 
   const myData = useCache<MyTab>(group && session ? myKey(group.id, session.user.id) : null);
   const rows = useCache<BoardRow[]>(group ? boardKey(group.id) : null) ?? null;
@@ -130,7 +133,7 @@ export default function Home() {
     loadPoked();
   };
 
-  const weekLabel = () => `W${String(isoWeek(today)).padStart(2, '0')} · ${weekdayLabel()}`;
+  const weekLabel = () => `${weekShort(today)} · ${weekdayLabel()}`;
 
   // 공유 링크는 그룹 초대 주소: 받은 사람이 이 그룹 계정이면 바로 홈, 다른 그룹 계정(카톡 브라우저에 예전 계정 등)이면 내 자리 고르기
   const groupLink = () => (group ? `${siteUrl()}/join/${group.invite_code}` : `${siteUrl()}/home`);
@@ -242,7 +245,7 @@ export default function Home() {
     try {
       const blob = await makeWeeklyCard({
         groupName: group.name,
-        weekLabel: T.weeklyLabel(summary.week.slice(0, 4), String(isoWeek(summary.week)).padStart(2, '0')),
+        weekLabel: T.weeklyLabel(summary.week.slice(0, 4), weekShort(summary.week)),
         groupTotal: summary.group_total,
         groupTarget: summary.group_target ?? 0,
         achievedMembers: summary.achieved_members,
@@ -260,8 +263,8 @@ export default function Home() {
     <Screen>
       {summary && summary.member_count > 0 ? (
         <View style={styles.summary}>
-          <Text style={[type.label, { color: color.cream }]}>{T.lastWeek}</Text>
-          <Text style={[type.sentence, { color: color.cream }]}>
+          <Text style={[type.label, { color: color.panelText }]}>{T.lastWeek}</Text>
+          <Text style={[type.sentence, { color: color.panelText }]}>
             {summary.group_target == null
               ? T.summaryAnnual(summary.group_total, summary.achieved_members, summary.nudge_count)
               : T.summaryWeekly(summary.group_total, summary.group_target, summary.achieved_members, summary.nudge_count)}
@@ -339,8 +342,17 @@ export default function Home() {
         ))}
         {news.length ? null : <Rule weight="row" />}
       </View>
-      {weekly.length === 1 ? (
-        <Text style={[type.caption, styles.alone]}>{T.alone}</Text>
+      {weekly.length === 1 && group ? (
+        // 혼자면 할 일(초대)을 바로 누를 수 있게 (예전엔 문장만 있었다)
+        <View style={styles.alone}>
+          <Text style={type.caption}>{T.alone}</Text>
+          <Button variant="secondary" label={INVITE.button2} busy={inviteBusy} onPress={async () => {
+            setInviteBusy(true);
+            const t = await sendInviteCard(group);
+            setInviteBusy(false);
+            if (t) setNotice({ text: t, tone: 'info' });
+          }} />
+        </View>
       ) : null}
       {notice ? (
         <View style={styles.notice}>
@@ -400,10 +412,10 @@ const styles = StyleSheet.create({
   pokeLine: { color: color.black },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: space(6) },
   under: { textDecorationLine: 'underline' },
-  alone: { paddingTop: space(3) },
+  alone: { paddingTop: space(3), gap: space(2) },
   notice: { paddingTop: space(2) },
   news: { paddingTop: space(2), paddingBottom: space(1), gap: 2 },
   newsRow: { flexDirection: 'row', gap: space(3), alignItems: 'baseline' },
   newsText: { flex: 1 },
-  summary: { backgroundColor: color.black, padding: space(4), gap: space(2), marginTop: space(3), borderRadius: radius.card },
+  summary: { backgroundColor: color.panel, padding: space(4), gap: space(2), marginTop: space(3), borderRadius: radius.card },
 });

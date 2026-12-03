@@ -26,6 +26,11 @@ export const T = {
   eventLine2: '하나 더 준다.',
   eventBand1: '올해 누적에 +1',
   eventBand2: '너네 그룹도 했냐',
+  /** 초대 카드 (그룹 만든 직후·혼자인 홈) */
+  inviteTop: (group: string) => `${group} 초대`,
+  inviteHead: ['너도', '했냐?'],
+  inviteLine: '친구끼리 운동 인증. 안 하면 찔린다.',
+  inviteBand: '눌러서 들어와 →',
 };
 
 /** 내 영상(canvas) 위 글자 (웹판) */

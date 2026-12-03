@@ -18,7 +18,7 @@ export const T = {
   allTitle: '얘들아 했냐?',
   allDescription: (names: string[]) => `오늘 아직 ${names.length}명. ${names.join(', ')}. 다들 기다리는 중.`,
   allDone2: '다 같이 찔렀다.',
-  weeklyLabel: (year: string, week: string) => `${year} · W${week} 결산`,
+  weeklyLabel: (year: string, week: string) => `${year} · ${week} 결산`,
   cardFailed: '카드를 못 만들었다. 다시 해봐.',
   lastWeek: '지난주 결산',
   summaryAnnual: (total: number, members: number, nudges: number) => `그룹 ${total}회 · ${members}명 운동 · ${nudges}번 찔렀다.`,

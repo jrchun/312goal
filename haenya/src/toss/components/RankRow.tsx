@@ -52,9 +52,11 @@ export function RankRow({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space(3), minHeight: 60, paddingVertical: space(2) },
+  // 모든 줄에 같은 안쪽 여백 → "나" 줄 바탕이 다른 줄과 같은 끝선 안에 들어온다
+  row: { flexDirection: 'row', alignItems: 'center', gap: space(3), minHeight: 60, paddingVertical: space(2), paddingHorizontal: space(3) },
   rowCompact: { minHeight: 44, paddingVertical: space(1) },
-  me: { backgroundColor: color.highlight, borderRadius: radius.button - 2, marginHorizontal: -space(3), paddingHorizontal: space(3) },
+  // 바탕이 좌우 여백 밖으로 나가지 않게 (다른 줄과 끝선 맞춤). 안쪽 여백만 준다
+  me: { backgroundColor: color.highlight, borderRadius: radius.button - 2 },
   rank: { ...font.bodyBold, fontSize: 17, width: 22, color: color.black },
   avatar: { backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center' },
   avatarMe: { backgroundColor: '#FBDCD4' },

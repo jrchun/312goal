@@ -19,3 +19,4 @@ export type WeeklyCardInput = {
 };
 export const makeWeeklyCard = (_i: WeeklyCardInput) => notYet();
 export const makeEventCard = () => notYet();
+export const makeInviteCard = (_i: { groupName: string }) => notYet();
