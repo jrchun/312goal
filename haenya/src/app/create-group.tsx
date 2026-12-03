@@ -6,6 +6,7 @@ import { Field, Label, Notice, Stepper } from '../components/Form';
 import { Rule } from '../components/Rule';
 import { Screen } from '../components/Screen';
 import { errorMessage } from '../lib/errors';
+import { needsMochiIntro } from '../lib/mochiIntro';
 import { copyOrShareInvite, inviteLabel } from '../lib/invite';
 import { profileComplete, useSession } from '../lib/session';
 import { supabase } from '../lib/supabase';
@@ -66,6 +67,7 @@ export default function CreateGroup() {
 }
 
 function Created({ group }: { group: Group }) {
+  const s = useSession();
   const [msg, setMsg] = useState('');
   const share = async () => {
     const r = await copyOrShareInvite(group.invite_code);
@@ -85,7 +87,7 @@ function Created({ group }: { group: Group }) {
       <View style={styles.actions}>
         <Notice>{msg}</Notice>
         <Button label={T.copy} onPress={share} />
-        <Button variant="secondary" label={T.next} onPress={() => router.replace('/onboarding')} />
+        <Button variant="secondary" label={T.next} onPress={() => router.replace(needsMochiIntro(s.profile) ? '/mochi?first=1&next=/onboarding' : '/onboarding')} />
       </View>
     </Screen>
   );

@@ -12,6 +12,7 @@ import { useScreenFocused } from '../lib/useScreenFocused';
 import { color, space, type } from '../theme';
 import { JOINED as T } from '../copy/start';
 import { suggestSeasonGoal } from '../lib/season';
+import { needsMochiIntro } from '../lib/mochiIntro';
 
 /** 그룹 합류 확인: 그룹 정보 + 내 올해 목표 */
 export default function Joined() {
@@ -47,7 +48,7 @@ export default function Joined() {
       }
       await s.refresh();
     }
-    router.replace('/onboarding');
+    router.replace(needsMochiIntro(s.profile) ? '/mochi?first=1&next=/onboarding' : '/onboarding');
   };
 
   return (

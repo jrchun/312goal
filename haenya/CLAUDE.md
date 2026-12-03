@@ -41,7 +41,7 @@
 | `/clip` 내 영상 (올해 인증샷 한 번에) | `src/app/clip.tsx` | 2026-11-24 |
 | `/event` 연말 2+1 이벤트 포스터 (로그인 없이 볼 수 있음) | `src/app/event.tsx` | 2026-12-01 |
 | `/?join=코드` 토스판 초대 링크 입구 → `/join/코드` | `src/app/index.tsx` | 2026-12-02 |
-| `/mochi` 내 모찌 꾸미기 | `src/app/mochi.tsx` | 2026-12-03 |
+| `/mochi` 내 요정(했나요정) 꾸미기, `?first=1` 처음 만들기 | `src/app/mochi.tsx` | 2026-12-03 |
 
 `/join/*`은 `/join/[code]` 화면: Workers는 `worker/index.ts`가 `dist/join-code.html`(빌드 때 만든 사본)을 내주고, 옛 Pages는 `public/_redirects`.
 
@@ -247,6 +247,9 @@
 - 토스판 잔디 칸은 둥글게(`radius.cell`, 웹판 0).
 
 ## 모찌 캐릭터 인증 (사용자 결정 2026-12-03)
+
+- **이름은 "했나요정"**(사용자 결정 2026-12-03, 웹·토스 둘 다): 화면 문장에선 줄여서 "요정"("요정만 보여주기", "내 요정 꾸미기"). 코드·DB 이름은 `mochi` 그대로. 이 문서의 "모찌" = 했나요정.
+- **처음 한 번 만들기**: 가입 직후(`/joined`·그룹 만들기 → `/mochi?first=1&next=/onboarding` → 0번째 인증), 이미 쓰던 사람은 홈이 한 번 `/mochi?first=1`을 띄운다(`needsMochiIntro`, `src/lib/mochiIntro.ts`: 프로필 mochi 없음 + 이 기기에서 안 봄). 저장하거나 "나중에"를 누르면 기기에 기억(`mochi-intro`). "아무 색이나"(`randomAvatar`) 버튼.
 
 토스판에서 모두 한 그룹에 넣을 때 인증샷 부담을 낮추려고. 그룹 인원 12명 제한도 같은 날 풀었다.
 - **모찌**(`src/lib/mochi.ts`): 말랑한 한 덩어리 + 머리띠. SVG 문자열 하나(`mochiSvg`)로 그린다 → 화면 `Mochi`(웹 `Mochi.web.tsx`는 `<img>` data 주소, 앱은 `react-native-svg` SvgXml). 외곽선은 "진한 색으로 크게 한 번 → 몸 색으로 덮기"라 팔·다리가 몸에 붙은 곳에 선이 안 생긴다.

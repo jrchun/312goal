@@ -1,4 +1,4 @@
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../components/Button';
@@ -9,7 +9,9 @@ import { Rule } from '../components/Rule';
 import { Screen } from '../components/Screen';
 import { saveMochi } from '../lib/account';
 import { errorMessage } from '../lib/errors';
-import { type Avatar, DEFAULT_AVATAR, EXERCISES, type Exercise, GRAD_TYPES, toAvatar } from '../lib/mochi';
+import { type Avatar, DEFAULT_AVATAR, EXERCISES, type Exercise, GRAD_TYPES, randomAvatar, toAvatar } from '../lib/mochi';
+import { MOCHI_INTRO_PREF } from '../lib/mochiIntro';
+import { setPref } from '../lib/prefs';
 import { nextRoute, useSession } from '../lib/session';
 import { loadGroupTab } from '../lib/tabData';
 import { useScreenFocused } from '../lib/useScreenFocused';
@@ -19,9 +21,13 @@ import { T } from '../copy/mochi';
 /**
  * 내 모찌 꾸미기 (사용자 확정 2026-12-03): 몸 색(그라데이션 모양 + 시작색·끝색) / 머리띠 색.
  * 색은 연속 팔레트 막대에서 고른다. 위 큰 모찌를 누르면 운동 4가지 모습으로 바뀐다.
+ * 캐릭터 이름은 "했나요정"(화면 문장에선 "요정", 사용자 결정 2026-12-03). 코드 이름은 mochi 그대로.
+ * `?first=1`: 처음 한 번 만들기(가입 직후 `next=/onboarding`, 이미 쓰던 사람은 홈에서 한 번 띄움). 나중에도 된다.
  */
 export default function MochiScreen() {
   const s = useSession();
+  const params = useLocalSearchParams<{ first?: string; next?: string }>();
+  const first = params.first === '1';
   const focused = useScreenFocused();
   const saved = useMemo(() => toAvatar(s.profile?.mochi), [s.profile?.mochi]);
   const [a, setA] = useState<Avatar>(saved);
@@ -33,7 +39,12 @@ export default function MochiScreen() {
 
   const changed = a.b1 !== saved.b1 || a.b2 !== saved.b2 || a.grad !== saved.grad || a.band !== saved.band;
   const set = (patch: Partial<Avatar>) => setA((v) => ({ ...v, ...patch }));
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/my'));
+  const close = () => {
+    if (first) setPref(MOCHI_INTRO_PREF, '1');
+    if (first && params.next) router.replace(params.next as never);
+    else if (router.canGoBack()) router.back();
+    else router.replace(first ? '/home' : '/my');
+  };
 
   const save = async () => {
     const uid = s.session?.user.id;
@@ -54,8 +65,9 @@ export default function MochiScreen() {
 
   return (
     <Screen>
-      <Text style={styles.title}>{T.title}</Text>
+      <Text style={styles.title}>{first ? T.firstTitle : T.title}</Text>
       <Rule />
+      {first ? <Text style={[type.sentence, styles.firstLine]}>{T.firstLine}</Text> : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={T.nextPose}
@@ -96,10 +108,11 @@ export default function MochiScreen() {
 
       <View style={styles.actions}>
         <Notice tone="error">{error}</Notice>
-        <Button label={T.save} onPress={save} busy={busy} disabled={!changed} />
+        <Button label={first ? T.firstSave : T.save} onPress={save} busy={busy} disabled={!first && !changed} />
         <View style={styles.row}>
-          <Button variant="text" label={T.reset} onPress={() => setA(DEFAULT_AVATAR)} />
-          <Button variant="text" label={T.close} onPress={close} />
+          <Button variant="text" label={T.random} onPress={() => setA(randomAvatar())} />
+          {first ? null : <Button variant="text" label={T.reset} onPress={() => setA(DEFAULT_AVATAR)} />}
+          <Button variant="text" label={first ? T.later : T.close} onPress={close} />
         </View>
       </View>
     </Screen>
@@ -108,6 +121,7 @@ export default function MochiScreen() {
 
 const styles = StyleSheet.create({
   title: { ...type.rankName, fontSize: 56, lineHeight: 60, color: color.black, paddingTop: space(4), paddingBottom: space(2) },
+  firstLine: { color: color.black, paddingTop: space(3) },
   stage: { alignItems: 'center', paddingVertical: space(3), marginTop: space(3), marginBottom: space(3), backgroundColor: color.mochiBg, borderRadius: radius.card },
   poseText: { color: color.bodyGray },
   grads: { flexDirection: 'row', gap: space(2), paddingTop: space(2), paddingBottom: space(1) },

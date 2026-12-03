@@ -1,6 +1,6 @@
 /** 설정 화면 문구 (웹판). 토스판은 src/toss/copy/settings.ts */
 export const T = {
-  mochi: '내 모찌 꾸미기',
+  mochi: '내 요정 꾸미기',
   back: '← 돌아가기',
   title: '설정.',
   family: '성',

@@ -10,7 +10,7 @@ export const T = {
   back: '돌아가기',
   close: '닫기',
   photoOnlyMe: '사진 나만',
-  mochiHiddenNote: '사진은 나만 본다. 그룹엔 모찌만.',
+  mochiHiddenNote: '사진은 나만 본다. 그룹엔 요정만.',
   mochiPublicNote: '그룹도 이 사진을 본다.',
   showPhoto: '사진도 보여주기',
   hidePhoto: '사진 숨기기',

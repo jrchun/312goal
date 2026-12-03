@@ -1,6 +1,6 @@
-/** 내 모찌 꾸미기 화면 문구 (웹판). 토스판은 src/toss/copy/mochi.ts */
+/** 내 요정 꾸미기 화면 문구 (웹판). 토스판은 src/toss/copy/mochi.ts */
 export const T = {
-  title: '내 모찌.',
+  title: '내 했나요정.',
   nextPose: '다른 운동 모습 보기',
   poseHint: (name: string) => `${name} · 누르면 다른 운동`,
   exercise: { strength: '근력', run: '러닝', yoga: '요가', home: '홈트' } as Record<'strength' | 'run' | 'yoga' | 'home', string>,
@@ -12,6 +12,11 @@ export const T = {
   endEdge: '바깥 색',
   band: '머리띠 색',
   save: '이걸로 한다',
-  reset: '기본 모찌로',
+  reset: '기본 색으로',
   close: '닫기',
+  firstTitle: '했나요정.',
+  firstLine: '사진 대신 그룹에 보여줄 너의 요정. 색만 골라.',
+  firstSave: '이걸로 한다',
+  later: '나중에',
+  random: '아무 색이나',
 };
