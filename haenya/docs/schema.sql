@@ -7,7 +7,7 @@
 --  · 시간대는 Asia/Seoul, 하루 기준은 새벽 3시 (03:00 이전은 전날).
 --  · 한 주는 월요일 시작. 주 판정도 인정 날짜(check_date) 기준이라
 --    월요일 00:00~02:59 인증은 지난주 일요일로 들어간다.
---  · 비즈니스 규칙(하루 1회, 날짜 판정, 찌르기 제한, 12명 제한)은
+--  · 비즈니스 규칙(하루 1회, 날짜 판정, 찌르기 제한)은
 --    전부 이 파일의 함수·제약·RLS에 있다. 앱은 함수만 부른다.
 -- =====================================================================
 
@@ -276,23 +276,11 @@ exception when others then
 end $$;
 
 -- ---------------------------------------------------------------------
--- 4. 12명 제한 (트리거: 어떤 경로로 넣어도 막힘)
+-- 4. 인원 제한 없음 (사용자 결정 2026-12-03: 12명 제한을 풀었다. 토스판에서 모두 한 그룹)
 -- ---------------------------------------------------------------------
 
-create or replace function public.enforce_group_capacity()
-returns trigger language plpgsql security definer set search_path = public as $$
-begin
-  -- 그룹 행을 잠가 동시에 합류해도 12명을 넘지 않게 한다
-  perform 1 from public.groups where id = new.group_id for update;
-  if (select count(*) from public.group_members where group_id = new.group_id) >= 12 then
-    raise exception 'GROUP_FULL' using hint = '그룹은 최대 12명';
-  end if;
-  return new;
-end $$;
-
 drop trigger if exists group_capacity on public.group_members;
-create trigger group_capacity before insert on public.group_members
-  for each row execute function public.enforce_group_capacity();
+drop function if exists public.enforce_group_capacity();
 
 -- ---------------------------------------------------------------------
 -- 5. RLS
@@ -460,7 +448,7 @@ language sql stable security definer set search_path = public as $$
              and c.check_date >= public.week_start(public.haenya_today())),
          g.weekly_goal * m.cnt,
          extract(year from public.haenya_today())::int,
-         m.cnt >= 12
+         false   -- 인원 제한 없음 (2026-12-03). 앱 호환용으로 칸은 남긴다
   from public.groups g
   cross join lateral (select count(*)::int as cnt from public.group_members where group_id = g.id) m
   where g.invite_code = upper(trim(p_code))
@@ -483,7 +471,7 @@ begin
     raise exception 'ALREADY_IN_GROUP';
   end if;
   insert into public.group_members (group_id, user_id, season_goal)
-  values (g.id, auth.uid(), g.season_goal);   -- 트리거가 12명 초과를 막는다 (GROUP_FULL)
+  values (g.id, auth.uid(), g.season_goal);
   perform public.log_event(g.id, 'join', auth.uid(), null);
   return g;
 end $$;
@@ -1353,8 +1341,7 @@ revoke execute on function
   public.log_checkin_delete(),
   public.log_group_change(),
   public.log_rename(),
-  public.handle_new_user(),
-  public.enforce_group_capacity()
+  public.handle_new_user()
 from public, anon, authenticated;
 grant execute on function
   public.create_transfer_token(int),

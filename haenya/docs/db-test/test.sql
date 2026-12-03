@@ -29,11 +29,12 @@ select invite_code as code from create_group('운동 4인방') \gset
 \echo '== 2. 그룹 만들기, 같은 사람이 또 만들기'
 select pg_temp.try($$select create_group('또')$$) as "두번째 그룹 (ALREADY_IN_GROUP 기대)";
 
-\echo '== 3. 합류 b..l → 12명, m은 거부'
+\echo '== 3. 합류 b..l → 12명, 13번째 n도 들어온다(인원 제한 없음, 2026-12-03)'
 select string_agg(r, ' ') from (select pg_temp.as_user(c), pg_temp.try(format('select join_group(%L)', lower(:'code'))) r
   from unnest(string_to_array('b,c,d,e,f,g,h,i,j,k,l', ',')) c) x;
-select pg_temp.as_user('m');
-select pg_temp.try(format('select join_group(%L)', :'code')) as "13번째 (GROUP_FULL 기대)";
+select pg_temp.as_user('n');
+select pg_temp.try(format('select join_group(%L)', :'code')) as "13번째 n (ok 기대)";
+select pg_temp.try($$select leave_group(group_id) from group_members where user_id = pg_temp.uid('n')$$) as "n 나가기 (뒤 시험은 12명 기준)";
 select pg_temp.as_user('b');
 select pg_temp.try(format('select join_group(%L)', :'code')) as "b 다시 링크 (ok 기대)";
 select pg_temp.try($$select join_group('NOPE1234')$$) as "잘못된 코드";
