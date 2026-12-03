@@ -96,7 +96,7 @@ export default function Group() {
           key={r.user_id}
           rank={r.rank}
           name={r.nickname}
-          value={annual ? `${seasonPace(r.season_count, r.season_goal).pct}%` : T.weeks(r.rank_weeks)}
+          value={annual ? `${seasonPace(r.season_count, r.season_goal, undefined, r.start_date).pct}%` : T.weeks(r.rank_weeks)}
           sub={`${r.season_count} / ${r.season_goal}`}
           isMe={r.is_me}
           compact

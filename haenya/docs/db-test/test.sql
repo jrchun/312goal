@@ -354,3 +354,12 @@ select display_name, can_pin, claimable, toss from restore_candidates(:'dcode') 
 select display_name, toss from restore_candidates_by_group(:'dgid') order by 1;
 select status as "토스 계정은 숫자 되찾기 안 됨" from verify_pin(md5('toss1')::uuid, '1234');
 reset role;
+
+\echo '== 25. 내 시작일 (이전 기록 있으면 1월 1일, 없으면 들어온 날)'
+reset role; set role authenticated; select set_config('request.jwt.claim.sub', md5('toss1'), false);
+select start_date = to_check_date((select joined_at from group_members where user_id = md5('toss1')::uuid)) as "새로 온 사람 = 들어온 날(t)"
+  from group_week_board(:'dgid') where is_me;
+reset role;
+select b.start_date = date_trunc('year', haenya_today())::date as "이전 기록 있는 사람 = 1월 1일(t)"
+  from season_results sr, lateral (select set_config('request.jwt.claim.sub', sr.user_id::text, false)) x, group_week_board(sr.group_id) b
+  where b.user_id = sr.user_id and sr.year = extract(year from haenya_today()) limit 1;

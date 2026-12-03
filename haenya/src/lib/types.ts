@@ -50,6 +50,8 @@ export type BoardRow = {
   streak_weeks: number;
   rank_weeks: number;
   rank: number;
+  /** 올해 내 시작일 (이전 기록이 있으면 1월 1일, 아니면 들어온 날) */
+  start_date?: string;
 };
 
 /** 사진 한 장 (checkins 한 줄) */

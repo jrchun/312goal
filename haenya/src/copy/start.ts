@@ -31,7 +31,7 @@ export const CREATE = {
   weekly: '주간 목표',
   season: '올해 목표',
   unit: '회',
-  seasonNote: '올해 목표는 멤버마다 나중에 바꿀 수 있다.',
+  seasonNote: '오늘부터 연말까지 기준. 멤버마다 나중에 바꿀 수 있다.',
   submit: '그룹 만들기',
   copied: '복사했다. 단톡방에 붙여넣어.',
   copyFailed: '복사가 안 됐다. 주소를 길게 눌러 복사해.',
@@ -51,6 +51,7 @@ export const JOINED = {
   goal: '내 올해 목표',
   unit: '회',
   base: (n: number) => `그룹 기본은 ${n}회. 나한테 맞게 바꿔도 된다.`,
+  prorated: (n: number) => `그룹 기본 ${n}회를 연말까지 남은 날만큼 줄였다. 바꿔도 된다.`,
   ok: '확인',
 };
 

@@ -11,17 +11,20 @@ import { supabase } from '../lib/supabase';
 import { useScreenFocused } from '../lib/useScreenFocused';
 import { color, space, type } from '../theme';
 import { JOINED as T } from '../copy/start';
+import { suggestSeasonGoal } from '../lib/season';
 
 /** 그룹 합류 확인: 그룹 정보 + 내 올해 목표 */
 export default function Joined() {
   const s = useSession();
   const m = s.membership;
-  const [goal, setGoal] = useState(m?.season_goal ?? 150);
+  // 방금 들어온 사람: 그룹 기본 목표를 연말까지 남은 날만큼 줄여서 제안 (사용자 결정 2026-12-03)
+  const suggested = m ? suggestSeasonGoal(m.season_goal) : 150;
+  const [goal, setGoal] = useState(suggested);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (m) setGoal(m.season_goal);
+    if (m) setGoal(suggestSeasonGoal(m.season_goal));
   }, [m?.season_goal]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const focused = useScreenFocused();
@@ -57,7 +60,7 @@ export default function Joined() {
       </Text>
       <View style={styles.form}>
         <Stepper label={T.goal} value={goal} onChange={setGoal} min={10} max={366} step={10} unit={T.unit} />
-        <Text style={type.caption}>{T.base(m.group.season_goal)}</Text>
+        <Text style={type.caption}>{suggested < m.season_goal ? T.prorated(m.group.season_goal) : T.base(m.group.season_goal)}</Text>
       </View>
       <View style={styles.actions}>
         <Notice tone="error">{error}</Notice>
