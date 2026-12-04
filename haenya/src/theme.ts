@@ -98,6 +98,8 @@ export const radius = {
 export const home = {
   headline: 124,
   progress: 76,
+  /** 제목 위 여유 (글자 윗부분이 잘리지 않게) */
+  headlineTop: 12,
 } as const;
 
 export const line = {

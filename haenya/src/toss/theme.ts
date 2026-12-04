@@ -68,8 +68,9 @@ export const radius = {
 } as const;
 
 export const home = {
-  headline: 72,
+  headline: 58, // 홈은 소식 2줄까지 한 화면에 (사용자 확정 2026-12-04, 72 → 58)
   progress: 44,
+  headlineTop: 4, // 토스판은 줄 높이가 넉넉해(0.95) 덜 필요 — 소식 2줄 자리
 } as const;
 
 export const line = {

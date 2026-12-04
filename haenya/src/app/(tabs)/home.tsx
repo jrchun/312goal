@@ -113,7 +113,8 @@ export default function Home() {
   // 순위는 최대 4줄. 내가 4등 밖이면 상위 3명 + 나 (내 자리는 항상 보이게)
   const meIdx = weekly.findIndex((r) => r.is_me);
   // "더 보기"는 그룹 탭(4주 기준)으로 가지 않고 여기서 펼친다 → 같은 이번 주 기준 순위 (사용자 확정 2026-11-10)
-  const top = meIdx >= 4 ? [...weekly.slice(0, 3), weekly[meIdx]] : weekly.slice(0, 4);
+  // 홈 순위는 최대 3줄(상위 3명, 내가 밖이면 상위 2명 + 나) — 소식 2줄까지 한 화면에 (사용자 확정 2026-12-04)
+  const top = meIdx >= 3 ? [...weekly.slice(0, 2), weekly[meIdx]] : weekly.slice(0, 3);
   const shown = expanded ? weekly : top;
   const hiddenCount = weekly.length - top.length;
   // 찌를 수 있는 사람: 오늘 아직 인증 안 한 멤버 (내가 직접 고른다)
@@ -460,7 +461,7 @@ const styles = StyleSheet.create({
   wrap: { flex: 1 },
   // 웹은 주소창·아래 막대만큼 화면이 짧다(아이폰 Safari 약 690px) → 홈은 제목·숫자를 조금 줄여 한 화면에 맞춘다
   // paddingTop: 줄 높이(0.85)가 글자보다 낮아 윗부분이 잘린다(한 줄 제한 = 넘침 숨김) → 위에 여유를 둔다
-  headline: { color: color.red, fontSize: home.headline, lineHeight: home.headline * 0.85, paddingTop: space(3), paddingBottom: space(1) },
+  headline: { color: color.red, fontSize: home.headline, lineHeight: home.headline * 0.85, paddingTop: home.headlineTop, paddingBottom: space(1) },
   cta: { paddingTop: space(2), paddingBottom: space(2), gap: space(1) },
   ctaPair: { flexDirection: 'row', gap: space(2) },
   ctaHalf: { flex: 1 },

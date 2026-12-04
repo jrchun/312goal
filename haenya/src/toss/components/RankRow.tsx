@@ -24,7 +24,7 @@ export function RankRow({
   compact?: boolean;
 }) {
   const silent = !isMe && (daysSilent ?? 0) >= SILENT_DAYS;
-  const av = compact ? 32 : 40;
+  const av = compact ? 26 : 40;
   return (
     <View style={[styles.row, compact && styles.rowCompact, isMe && styles.me]}>
       {rank !== undefined ? (
@@ -54,7 +54,7 @@ export function RankRow({
 const styles = StyleSheet.create({
   // 모든 줄에 같은 안쪽 여백 → "나" 줄 바탕이 다른 줄과 같은 끝선 안에 들어온다
   row: { flexDirection: 'row', alignItems: 'center', gap: space(3), minHeight: 60, paddingVertical: space(2), paddingHorizontal: space(3) },
-  rowCompact: { minHeight: 44, paddingVertical: space(1) },
+  rowCompact: { minHeight: 36, paddingVertical: 2 }, // 홈 소식 2줄까지 한 화면에 (2026-12-04)
   // 바탕이 좌우 여백 밖으로 나가지 않게 (다른 줄과 끝선 맞춤). 안쪽 여백만 준다
   me: { backgroundColor: color.highlight, borderRadius: radius.button - 2 },
   rank: { ...font.bodyBold, fontSize: 17, width: 22, color: color.black },
