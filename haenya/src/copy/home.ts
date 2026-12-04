@@ -22,6 +22,8 @@ export const T = {
   cardFailed: '카드를 못 만들었다. 다시 해봐.',
   lastWeek: '지난주 결산',
   weekClip: '내 지난주 영상 →',
+  leagueLine: (rank: number, next: number | null) => (next ? `리그 ${rank}위 · 한 번 더 하면 ${next}위 →` : `리그 ${rank}위 →`),
+  leagueRank: (rank: number) => `${rank}위`,
   summaryAnnual: (total: number, members: number, nudges: number) => `그룹 ${total}회 · ${members}명 운동 · ${nudges}번 찔렀다.`,
   summaryWeekly: (total: number, target: number, members: number, nudges: number) => `그룹 ${total}/${target}회 · ${members}명 달성 · ${nudges}번 찔렀다.`,
   weeklyCard: '주간 결산 카드',
