@@ -3,6 +3,7 @@ import { needsMochiIntro } from '../../lib/mochiIntro';
 import { useCache } from '../../lib/cache';
 import { boardKey, loadBoard, loadGroupTab, loadMyTab, MyTab, myKey } from '../../lib/tabData';
 import { ClipToast } from '../../components/ClipToast';
+import { photosInWeek } from '../../lib/clip';
 import { useCallback, useState } from 'react';
 import { Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../../components/Button';
@@ -268,7 +269,15 @@ export default function Home() {
     <Screen>
       {summary && summary.member_count > 0 ? (
         <View style={styles.summary}>
-          <Text style={[type.label, { color: color.panelText }]}>{T.lastWeek}</Text>
+          <View style={styles.summaryHead}>
+            <Text style={[type.label, { color: color.panelText }]}>{T.lastWeek}</Text>
+            {/* 지난주에 내 사진이 있으면 그 주 영상 (사진 1초씩) */}
+            {myData && photosInWeek(myData.photos, summary.week) > 0 ? (
+              <Pressable accessibilityRole="link" hitSlop={12} onPress={() => router.push(`/clip?week=${summary.week}` as never)}>
+                <Text style={[type.caption, { color: color.panelText }]}>{T.weekClip}</Text>
+              </Pressable>
+            ) : null}
+          </View>
           <Text style={[type.sentence, { color: color.panelText }]}>
             {summary.group_target == null
               ? T.summaryAnnual(summary.group_total, summary.achieved_members, summary.nudge_count)
@@ -443,5 +452,6 @@ const styles = StyleSheet.create({
   news: { paddingTop: space(2), paddingBottom: space(1), gap: 2 },
   newsRow: { flexDirection: 'row', gap: space(3), alignItems: 'baseline' },
   newsText: { flex: 1 },
+  summaryHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space(2) },
   summary: { backgroundColor: color.panel, padding: space(4), gap: space(2), marginTop: space(3), borderRadius: radius.card },
 });

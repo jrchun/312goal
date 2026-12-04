@@ -1,11 +1,15 @@
 /**
  * 내 영상 (웹) — 올해 인증샷을 한 장씩 넘기며 숫자가 올라가는 1080×1920 스토리 영상 (사용자 요청 2026-11-24).
- * 화면에서 재생하는 그 순간을 그대로 녹화한다(canvas → MediaRecorder). 아이폰 Safari는 mp4로 나온다.
+ * 2026-12-04~: 사진을 한 장씩 바로 mp4로 굽는다(WebCodecs, `bake.web.ts`) → 몇 초면 끝나고 화질이 일정하다.
+ *   그다음 그 파일을 화면에서 재생하고 바로 저장할 수 있다. 굽기가 안 되는 브라우저만 예전처럼 재생하면서 녹화(MediaRecorder).
  * 구성: 시작(이름) → 사진마다 "했다." + 올해 N/목표 → 끝(누적 큰 숫자 + 했냐? 띠).
+ * 주간 영상(kind 'week'): 그 주 사진을 1초씩, 숫자는 그 주 횟수/주간 목표, 끝은 "12월 첫째 주 3번".
  */
 import { CLIP, T } from '../copy/cards';
 import { color } from '../theme';
+import { bakeCaps, bakeVideo } from './bake.web';
 import { drawCover, ensureFonts, sticker } from './cards.web';
+import { shareImage } from './share';
 import type { ClipHandle, ClipInput, ClipSaveResult, ClipEvents } from './clip.types';
 
 export * from './clip.types';
@@ -18,11 +22,17 @@ const OUT_W = 720; // 녹화는 720×1280 (휴대폰이 실시간으로 버틸 �
 const OUT_H = 1280;
 const INTRO = 1.4;
 const OUTRO = 2.6;
+const WEEK_INTRO = 1.2;
+const WEEK_PER = 1;
+const WEEK_OUTRO = 2.4;
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
 /** 사진 한 장 시간: 기본 0.5초, 많으면 줄여서 전체 20초 안팎 (최소 0.2초) */
 export const perPhoto = (n: number) => Math.max(0.2, Math.min(0.5, 20 / Math.max(1, n)));
 export const clipSeconds = (n: number) => INTRO + n * perPhoto(n) + OUTRO;
+/** 장면 시간: [시작, 사진 한 장, 끝] */
+const timing = (c: ClipInput): [number, number, number] =>
+  c.kind === 'week' ? [WEEK_INTRO, WEEK_PER, WEEK_OUTRO] : [INTRO, perPhoto(c.photos.length), OUTRO];
 
 const dateLabel = (d: string) => {
   const [y, m, day] = d.split('-').map(Number);
@@ -72,7 +82,7 @@ function drawIntro(ctx: CanvasRenderingContext2D, c: ClipInput) {
   ctx.font = `800 36px ${GOTHIC}`;
   ctx.fillText(c.groupName, 56, 84);
   ctx.textAlign = 'right';
-  ctx.fillText(CLIP.myRecord(c.year), W - 56, 84);
+  ctx.fillText(c.kind === 'week' ? c.weekLabel ?? '' : CLIP.myRecord(c.year), W - 56, 84);
   ctx.textAlign = 'left';
   ctx.fillRect(0, 150, W, 16);
   ctx.font = `${fitSize(ctx, `${c.name}.`, 400, W - 80)}px ${DISPLAY}`;
@@ -84,7 +94,9 @@ function drawIntro(ctx: CanvasRenderingContext2D, c: ClipInput) {
   ctx.fillStyle = color.black;
   ctx.font = `800 44px ${GOTHIC}`;
   const counted = c.total - c.before;
-  ctx.fillText(c.before > 0 ? CLIP.introSince(counted, c.before) : CLIP.introTotal(c.total), 56, 1400);
+  ctx.fillText(
+    c.kind === 'week' ? CLIP.weekIntro(c.weekCount ?? 0) : c.before > 0 ? CLIP.introSince(counted, c.before) : CLIP.introTotal(c.total),
+    56, 1400);
 }
 
 function drawPhoto(ctx: CanvasRenderingContext2D, c: ClipInput, i: number, img: ImageBitmap | HTMLImageElement | null) {
@@ -101,11 +113,12 @@ function drawPhoto(ctx: CanvasRenderingContext2D, c: ClipInput, i: number, img: 
   const did = sticker(ctx, { x: m, y: didY, font: `210px ${DISPLAY}`, size: 210, bg: color.red,
     runs: [{ text: T.did, color: color.black }], rotate: -5, padX: 44, padY: 14, minWidth: W * 0.62, lineGap: 1.05 });
   const cntY = didY + did.h + 34;
+  const goal = c.kind === 'week' ? c.weeklyGoal : c.goal;
   const cnt = sticker(ctx, { x: m, y: cntY, font: `118px ${DISPLAY}`, size: 118, bg: color.black,
-    runs: [{ text: String(p.n), color: color.cream }, ...(c.goal ? [{ text: `/${c.goal}`, color: color.gray }] : [])],
+    runs: [{ text: String(p.n), color: color.cream }, ...(goal ? [{ text: `/${goal}`, color: color.gray }] : [])],
     padX: 30, padY: 10, lineGap: 1.05 });
   sticker(ctx, { x: m + cnt.w + 22, y: cntY + 16, font: `800 38px ${GOTHIC}`, size: 38, bg: color.cream,
-    runs: [[{ text: `${c.name},`, color: color.black }], [{ text: p.counted ? CLIP.nth(p.n) : CLIP.extra, color: color.black }]],
+    runs: [[{ text: `${c.name},`, color: color.black }], [{ text: !p.counted ? CLIP.extra : c.kind === 'week' ? CLIP.weekNth(p.n) : CLIP.nth(p.n), color: color.black }]],
     rotate: 2, padX: 22, padY: 14, lineGap: 1.3 });
   sticker(ctx, { x: m, y: H - m - 70, font: `800 34px ${GOTHIC}`, size: 34, bg: color.cream,
     runs: [{ text: p.verified ? dateLabel(p.date) : `${dateLabel(p.date)} · ${CLIP.unverified}`, color: color.black }], padX: 22, padY: 14 });
@@ -121,17 +134,24 @@ function drawOutro(ctx: CanvasRenderingContext2D, c: ClipInput) {
   ctx.fillRect(0, 150, W, 16);
   ctx.font = `${fitSize(ctx, `${c.name}.`, 220, W - 80)}px ${DISPLAY}`;
   ctx.fillText(`${c.name}.`, 40, 260);
-  ctx.font = `${fitSize(ctx, String(c.total), 420, W - 80)}px ${DISPLAY}`;
-  ctx.fillText(String(c.total), 40, 520);
-  if (c.goal) {
+  const week = c.kind === 'week';
+  const big = week ? c.weekCount ?? 0 : c.total;
+  const goal = week ? c.weeklyGoal : c.goal;
+  ctx.font = `${fitSize(ctx, String(big), 420, W - 80)}px ${DISPLAY}`;
+  ctx.fillText(String(big), 40, 520);
+  if (goal) {
     ctx.fillStyle = color.gray;
     ctx.font = `200px ${DISPLAY}`;
-    ctx.fillText(`/${c.goal}`, 48, 980);
+    ctx.fillText(`/${goal}`, 48, 980);
   }
   ctx.fillStyle = color.black;
   ctx.font = `800 48px ${GOTHIC}`;
-  const left = c.goal ? c.goal - c.total : 0;
-  ctx.fillText(`${CLIP.endTotal(c.total)} ${c.goal ? (left > 0 ? CLIP.endLeft(left) : CLIP.endOver) : ''}`, 56, 1290);
+  const left = goal ? goal - big : 0;
+  ctx.fillText(
+    week
+      ? `${CLIP.weekEnd(c.weekLabel ?? '', big)} ${goal ? (left > 0 ? CLIP.weekShort(left) : CLIP.weekMet) : ''}`
+      : `${CLIP.endTotal(c.total)} ${goal ? (left > 0 ? CLIP.endLeft(left) : CLIP.endOver) : ''}`,
+    56, 1290);
   ctx.fillStyle = color.bodyGray;
   ctx.fillText(CLIP.endAsk, 56, 1360);
   ctx.fillStyle = color.black;
@@ -172,8 +192,8 @@ export function mountClip(el: unknown, c: ClipInput, events: ClipEvents): ClipHa
   let blobs: (Blob | null)[] = [];
   const bitmaps = new Map<number, ImageBitmap | HTMLImageElement>();
   const pending = new Set<number>();
-  const per = perPhoto(c.photos.length);
-  const total = clipSeconds(c.photos.length);
+  const [intro, per, outro] = timing(c);
+  const total = intro + c.photos.length * per + outro;
   let recorded = false;
 
   const ensure = (from: number) => {
@@ -193,11 +213,11 @@ export function mountClip(el: unknown, c: ClipInput, events: ClipEvents): ClipHa
 
   let lastPhoto: ImageBitmap | HTMLImageElement | null = null;
   const frame = (t: number) => {
-    if (t < INTRO) {
+    if (t < intro) {
       drawIntro(ctx, c);
       ensure(0);
-    } else if (t < INTRO + c.photos.length * per) {
-      const i = Math.min(c.photos.length - 1, Math.floor((t - INTRO) / per));
+    } else if (t < intro + c.photos.length * per) {
+      const i = Math.min(c.photos.length - 1, Math.floor((t - intro) / per));
       ensure(i);
       const img = bitmaps.get(i) ?? lastPhoto; // 아직 못 풀었으면 앞 사진 유지
       lastPhoto = img ?? null;
@@ -251,37 +271,96 @@ export function mountClip(el: unknown, c: ClipInput, events: ClipEvents): ClipHa
   (async () => {
     events.state('loading');
     events.progress(0, c.photos.length);
-    await ensureFonts(`${T.logo}${T.did}${T.didInvite}0123456789/·월화수목금토일 ${c.name}${c.groupName}${Object.values(CLIP).map((v) => (typeof v === 'string' ? v : v(0, 0))).join('')}`);
+    await ensureFonts(`${T.logo}${T.did}${T.didInvite}0123456789/·월화수목금토일 ${c.name}${c.groupName}${Object.values(CLIP).map((v) => (typeof v === 'string' ? v : (v as (...a: unknown[]) => string)(0, 0))).join('')}${c.weekLabel ?? ''}`);
     drawIntro(ctx, c);
     blobs = await fetchAll(c.photos.map((p) => p.url), (n) => alive && events.progress(n, c.photos.length));
     if (!alive) return;
+    const baked = await bake().catch(() => null);
+    if (!alive) return;
+    if (baked) {
+      showVideo(baked);
+      return;
+    }
     ensure(0);
     play();
   })();
 
+  /** 바로 굽기: 장면 = 시작 · 사진들 · 끝. 사진은 그 장면에서만 풀고 바로 닫는다(메모리) */
+  async function bake(): Promise<Blob | null> {
+    const caps = await bakeCaps();
+    if (!caps.codec) return null;
+    const n = c.photos.length;
+    let last: ImageBitmap | HTMLImageElement | null = null;
+    const blob = await bakeVideo({
+      codec: caps.codec,
+      scenes: n + 2,
+      seconds: (i) => (i === 0 ? intro : i <= n ? per : outro),
+      draw: async (bctx, i) => {
+        bctx.setTransform(OUT_W / W, 0, 0, OUT_H / H, 0, 0);
+        if (i === 0) drawIntro(bctx, c);
+        else if (i <= n) {
+          const b = blobs[i - 1];
+          const img = b ? await decode(b).catch(() => null) : null;
+          if (img) {
+            if (last && 'close' in last) last.close();
+            last = img;
+          }
+          drawPhoto(bctx, c, i - 1, last);
+        } else drawOutro(bctx, c);
+      },
+      onProgress: (d) => alive && events.baking?.(Math.min(d, n), n),
+    });
+    if (last && 'close' in (last as object)) (last as ImageBitmap).close();
+    return blob;
+  }
+
+  let video: HTMLVideoElement | null = null;
+  function showVideo(blob: Blob) {
+    canvas.remove();
+    video = document.createElement('video');
+    video.src = URL.createObjectURL(blob);
+    video.muted = true;
+    video.playsInline = true;
+    video.setAttribute('playsinline', '');
+    Object.assign(video.style, { width: '100%', height: '100%', display: 'block', objectFit: 'contain' });
+    video.onended = () => alive && events.state('done');
+    video.ontimeupdate = () => video && events.time?.(video.duration ? video.currentTime / video.duration : 0);
+    box.appendChild(video);
+    recorded = true;
+    events.recorded(blob);
+    events.state('playing');
+    video.play().catch(() => events.state('done')); // 자동 재생이 막히면 버튼(다시 보기)으로
+  }
+
+  const replay = () => {
+    if (video) {
+      video.currentTime = 0;
+      events.state('playing');
+      video.play().catch(() => events.state('done'));
+    } else play();
+  };
+
   return {
-    replay: play,
+    replay,
     destroy: () => {
       alive = false;
       cancelAnimationFrame(raf);
       bitmaps.forEach((b) => 'close' in b && b.close());
       canvas.remove();
+      if (video) {
+        video.pause();
+        URL.revokeObjectURL(video.src);
+        video.remove();
+      }
     },
   };
 }
 
 /** 영상 저장: 공유 시트(아이폰 → "비디오 저장"·인스타) → 안 되면 내려받기 → 카톡 안이면 안내 */
 export async function saveClip(blob: Blob, filename: string): Promise<ClipSaveResult> {
-  const file = new File([blob], filename, { type: blob.type || 'video/mp4' });
-  const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
-  if (nav.share && nav.canShare?.({ files: [file] })) {
-    try {
-      await nav.share({ files: [file] });
-      return 'shared';
-    } catch (e) {
-      if (e instanceof Error && e.name === 'AbortError') return 'cancelled';
-    }
-  }
+  // 공유 창(토스판은 안 되면 토스 SDK로 휴대폰에 저장, src/toss/lib/share.ts)
+  const r = await shareImage(blob, filename);
+  if (r !== 'manual') return r;
   if (/KAKAOTALK/i.test(navigator.userAgent)) return 'kakao';
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);

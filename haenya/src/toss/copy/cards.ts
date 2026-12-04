@@ -43,4 +43,9 @@ export const CLIP = {
   endLeft: (left: number) => `${left}번 남았어요.`,
   endOver: '목표를 넘겼어요.',
   endAsk: '오늘 했나요?',
+  weekIntro: (count: number) => `이번 주 ${count}번 했어요.`,
+  weekNth: (n: number) => `이번 주 ${n}번째`,
+  weekEnd: (label: string, count: number) => `${label} ${count}번 했어요.`,
+  weekMet: '주 목표를 채웠어요.',
+  weekShort: (left: number) => `${left}번 모자랐어요.`,
 };

@@ -20,6 +20,7 @@ export const T = {
   sent: '찌른 횟수',
   received: '찔린 횟수',
   clip: '내 영상 보기 →',
+  clipGrew: (n: number) => `내 영상 · 지난주보다 ${n}장 늘었다 →`,
   wall: '내 잔디',
   wallWeeks: (n: number) => `${n}주째`,
   wallLegend: '했 = 인증한 날 · 검정 칸 = 사진 지운 날',

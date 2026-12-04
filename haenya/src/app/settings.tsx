@@ -304,8 +304,6 @@ export default function Settings() {
         </View>
         <Text style={type.caption}>{T.contact(CONTACT)}</Text>
         <Text style={type.caption}>{T.version(Constants.expoConfig?.version ?? '1.0.0')}</Text>
-        {/* 임시(2026-12-04): 영상 바로 굽기 시험 입구 — 토스 앱에서 확인 끝나면 뺀다 */}
-        {IS_TOSS ? <Button variant="text" label="영상 만들기 시험 →" onPress={() => router.push('/debug/video' as never)} /> : null}
       </Section>
       <View style={{ height: space(10) }} />
     </Screen>

@@ -15,27 +15,48 @@ export type ClipInput = {
   before: number; // 사진 없는 앞선 기록 (옛 사이트 등)
   goal: number | null;
   photos: ClipPhoto[]; // 오래된 것부터
+  /** 'year' 올해 전체(빨리감기) / 'week' 한 주(사진 1초씩) */
+  kind: 'year' | 'week';
+  /** 주간 영상: "12월 첫째 주" · 그 주 횟수 · 주간 목표 */
+  weekLabel?: string;
+  weekCount?: number;
+  weeklyGoal?: number | null;
 };
 
 export type ClipEvents = {
   state: (s: 'loading' | 'playing' | 'done') => void;
   progress: (loaded: number, total: number) => void;
   recorded: (blob: Blob | null) => void;
+  /** 영상 파일을 만드는 중 (바로 굽기) */
+  baking?: (done: number, total: number) => void;
   time?: (ratio: number) => void;
 };
 
 export type ClipHandle = { replay: () => void; destroy: () => void };
 export type ClipSaveResult = 'shared' | 'cancelled' | 'downloaded' | 'kakao';
 
-/** my_tab 데이터 → 영상 재료. 올해 사진만, 오래된 것부터. 인정된 사진마다 숫자가 하나씩 오른다 */
+/** my_tab 데이터 → 영상 재료. 오래된 것부터.
+ * 올해 영상: 올해 사진, 인정된 사진마다 숫자가 하나씩 오른다(보너스는 2).
+ * 주간 영상(week = 그 주 월요일): 그 주 사진만, 숫자는 그 주 횟수(실제 횟수). */
 export function buildClipInput(o: {
   name: string; groupName: string; year: number; total: number; goal: number | null;
   photos: { check_date: string; created_at: string; counted: boolean; date_verified: boolean; photo_path: string; bonus?: boolean }[];
   urls: Record<string, string>;
+  week?: { start: string; label: string; weeklyGoal: number | null };
 }): ClipInput {
+  const inWeek = (d: string) => !o.week || (d >= o.week.start && d < addDays(o.week.start, 7));
   const ps = o.photos
-    .filter((p) => p.check_date.startsWith(String(o.year)) && o.urls[p.photo_path])
+    .filter((p) => (o.week ? inWeek(p.check_date) : p.check_date.startsWith(String(o.year))) && o.urls[p.photo_path])
     .sort((a, b) => a.created_at.localeCompare(b.created_at));
+  if (o.week) {
+    let n = 0;
+    const photos = ps.map((p) => {
+      if (p.counted) n += 1;
+      return { url: o.urls[p.photo_path], date: p.check_date, verified: p.date_verified, counted: p.counted, n: Math.max(n, 1) };
+    });
+    return { name: o.name, groupName: o.groupName, year: o.year, total: o.total, before: 0, goal: o.goal, photos,
+      kind: 'week', weekLabel: o.week.label, weekCount: n, weeklyGoal: o.week.weeklyGoal };
+  }
   // 연말 2+1 보너스를 받은 인증은 2씩 오른다
   const counted = ps.reduce((s, p) => s + (p.counted ? (p.bonus ? 2 : 1) : 0), 0);
   const before = Math.max(0, o.total - counted);
@@ -44,5 +65,17 @@ export function buildClipInput(o: {
     if (p.counted) n += p.bonus ? 2 : 1;
     return { url: o.urls[p.photo_path], date: p.check_date, verified: p.date_verified, counted: p.counted, n: Math.max(n, 1) };
   });
-  return { name: o.name, groupName: o.groupName, year: o.year, total: o.total, before, goal: o.goal, photos };
+  return { name: o.name, groupName: o.groupName, year: o.year, total: o.total, before, goal: o.goal, photos, kind: 'year' };
+}
+
+/** YYYY-MM-DD + n일 */
+export function addDays(d: string, n: number): string {
+  const [y, m, day] = d.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, day + n)).toISOString().slice(0, 10);
+}
+
+/** 그 주(월요일 start)에 내 사진이 몇 장인지 — 주간 영상 입구·"지난주보다 N장" */
+export function photosInWeek(photos: { check_date: string }[], start: string): number {
+  const end = addDays(start, 7);
+  return photos.filter((p) => p.check_date >= start && p.check_date < end).length;
 }
