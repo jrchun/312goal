@@ -2,6 +2,9 @@
 export const T = {
   logo: '했나요?',
   did: '했어요.',
+  /** 숫자 스티커 앞 작은 글자 (이번 주 2/3 · 연간 목표만 그룹은 올해 42/150) */
+  countWeek: '이번 주',
+  countYear: '올해',
   didInvite: '너도 했나요 →',
   nudgeAsk: '했나요?',
   nudgeGroupNotYet: '오늘 아직 안 했어요.',

@@ -1,7 +1,7 @@
 /** 공유 카드 (앱) — 2단계에서 react-native-view-shot 으로 구현 */
 export type DidCardInput = {
   photoUrl: string; groupName: string; weekLabel: string; nickname: string;
-  weekCount: number; weeklyGoal: number; memo: string; timeLabel: string;
+  weekCount: number; weeklyGoal: number; memo: string; timeLabel: string; annual?: boolean;
 };
 export type NudgeCardInput = {
   groupName: string; weekLabel: string; callName: string; weekCount: number; weeklyGoal: number; daysSilent: number;

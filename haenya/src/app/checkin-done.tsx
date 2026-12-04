@@ -42,6 +42,7 @@ export default function CheckinDone() {
       // 연간 목표만인 그룹: 스티커 숫자는 올해 누적/목표
       weekCount: r.weekly_goal == null ? r.season_count : r.week_count,
       weeklyGoal: r.weekly_goal ?? r.season_goal,
+      annual: r.weekly_goal == null,
       memo: r.counted
         ? `${r.weekly_goal == null ? T.memoAnnual(r.season_count) : T.memoWeekly(ordinalWord(r.week_count))}${r.bonus ? ' · 2+1' : ''}`
         : T.memoExtra,

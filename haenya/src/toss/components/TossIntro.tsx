@@ -15,7 +15,7 @@ import { color, font, layout, radius, space, type } from '../../theme';
 const PAGES = [
   { title: '오늘\n했나요?', line: '친구들과 운동 인증을 해요.\n운동한 날, 사진 한 장이면 끝나요.' },
   { title: '주 3번,\n올해 150번', line: '하루 한 번 인증하면 1회예요.\n일주일에 3번을 채우고, 한 해 동안 쌓아 가요.' },
-  { title: '안 하면\n찔러요', line: '친구와 순위를 겨루고, 안 한 친구를 찔러요.\n혼자여도 이번 주 리그에서 20명과 겨뤄요.' },
+  { title: '안 하는 친구를\n찔러줘요', line: '친구와 순위를 겨루고, 안 한 친구를 찔러요.\n혼자여도 이번 주 리그에서 20명과 겨뤄요.' },
 ];
 
 export function TossIntro({ onDone }: { onDone: () => void }) {

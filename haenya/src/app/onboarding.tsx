@@ -33,6 +33,7 @@ export default function Onboarding() {
       nickname: displayName(s.profile),
       weekCount: 0,
       weeklyGoal: g.weekly_goal ?? s.membership?.season_goal ?? g.season_goal,
+      annual: g.weekly_goal == null,
       memo: T.memo,
       timeLabel: stickerTime(new Date()),
     })
