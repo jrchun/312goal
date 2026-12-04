@@ -88,12 +88,14 @@ export default function Home() {
   );
 
   // 아직 요정(캐릭터)을 안 만든 사람: 처음 한 번 만들기 화면 (사용자 요청 2026-12-03)
+  // 처음 온 사람은 첫 인증을 한 뒤에 (2026-12-04: 소개 → 이름 → 홈까지 다른 화면을 끼우지 않는다)
   useFocusEffect(
     useCallback(() => {
-      if (!needsMochiIntro(profile)) return;
+      const mine = rows?.find((r) => r.is_me);
+      if (!needsMochiIntro(profile) || !mine || mine.season_count < 1) return;
       const t = setTimeout(() => router.push('/mochi?first=1'), 300);
       return () => clearTimeout(t);
-    }, [profile]),
+    }, [profile, rows]),
   );
 
   const today = checkDate();

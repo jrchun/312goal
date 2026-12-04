@@ -12,7 +12,9 @@ import { Notice } from '../../components/Form';
 import { Rule } from '../../components/Rule';
 import { Screen } from '../../components/Screen';
 import { SampleCard } from '../../components/SampleCard';
-import { nextRoute, useSession } from '../../lib/session';
+import { nextRoute, profileComplete, useSession } from '../../lib/session';
+import { getPref, setPref } from '../../lib/prefs';
+import { TossIntro } from './TossIntro';
 import { useScreenFocused } from '../../lib/useScreenFocused';
 import { color, space, type } from '../../theme';
 import { signInWithToss } from '../auth';
@@ -27,9 +29,21 @@ export function Landing() {
   const joinCode = typeof join === 'string' && /^[A-Za-z0-9]{4,16}$/.test(join) ? join.toUpperCase() : '';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // 처음 온 사람(이름 아직 안 정함)은 소개 3장부터. 이 기기에서 한 번 보면 다시 안 띄운다
+  const [introSeen, setIntroSeen] = useState(() => getPref('toss-intro') === '1');
 
   if (focused && joinCode) return <Redirect href={`/join/${joinCode}` as never} />;
   if (focused && go === 'event') return <Redirect href="/event" />;
+  if (focused && !s.loading && s.session && !profileComplete(s) && !introSeen) {
+    return (
+      <TossIntro
+        onDone={() => {
+          setPref('toss-intro', '1');
+          setIntroSeen(true);
+        }}
+      />
+    );
+  }
   if (focused && !s.loading && s.session) return <Redirect href={nextRoute(s) as never} />;
 
   const start = async () => {

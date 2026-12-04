@@ -25,20 +25,10 @@ export const LOGIN = {
 };
 
 export const CREATE = {
-  title: '그룹\n만들기',
-  name: '그룹 이름',
-  nameHint: '운동 4인방',
-  goalLabel: '목표',
-  goal: (n: number) => `주 3회 · 올해 ${n}회`,
-  goalNote: '모두 같은 목표예요. 늦게 시작하면 연말까지 남은 날만큼 줄어들어요.',
-  submit: '그룹 만들기',
-  copied: '복사했어요. 단톡방에 붙여 넣어 주세요.',
-  copyFailed: '복사하지 못했어요.',
-  done: '만들었어요.',
-  doneLine: (name: string) => `${name} 그룹이 생겼어요. 이제 친구들을 초대해 보세요.`,
-  invite: '초대',
-  copy: '링크만 보내기',
-  next: '다음',
+  /** 그룹 만들기 화면은 없앴다(2026-12-04): 이름을 정하면 내 그룹이 저절로 생긴다. 이름은 설정에서 바꾼다 */
+  autoName: (given: string) => `${given} 님의 그룹`,
+  preparing: '그룹을 준비하고 있어요.',
+  retry: '다시 시도하기',
 };
 
 export const JOINED = {

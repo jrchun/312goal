@@ -115,7 +115,11 @@ function drawPhoto(ctx: CanvasRenderingContext2D, c: ClipInput, i: number, img: 
   const cntY = didY + did.h + 34;
   const goal = c.kind === 'week' ? c.weeklyGoal : c.goal;
   const cnt = sticker(ctx, { x: m, y: cntY, font: `118px ${DISPLAY}`, size: 118, bg: color.black,
-    runs: [{ text: String(p.n), color: color.cream }, ...(goal ? [{ text: `/${goal}`, color: color.gray }] : [])],
+    runs: [
+      { text: `${c.kind === 'week' ? T.countWeek : T.countYear} `, color: color.cream, font: `800 44px ${GOTHIC}` },
+      { text: String(p.n), color: color.cream },
+      ...(goal ? [{ text: `/${goal}`, color: color.gray }] : []),
+    ],
     padX: 30, padY: 10, lineGap: 1.05 });
   sticker(ctx, { x: m + cnt.w + 22, y: cntY + 16, font: `800 38px ${GOTHIC}`, size: 38, bg: color.cream,
     runs: [[{ text: `${c.name},`, color: color.black }], [{ text: !p.counted ? CLIP.extra : c.kind === 'week' ? CLIP.weekNth(p.n) : CLIP.nth(p.n), color: color.black }]],
@@ -271,7 +275,7 @@ export function mountClip(el: unknown, c: ClipInput, events: ClipEvents): ClipHa
   (async () => {
     events.state('loading');
     events.progress(0, c.photos.length);
-    await ensureFonts(`${T.logo}${T.did}${T.didInvite}0123456789/·월화수목금토일 ${c.name}${c.groupName}${Object.values(CLIP).map((v) => (typeof v === 'string' ? v : (v as (...a: unknown[]) => string)(0, 0))).join('')}${c.weekLabel ?? ''}`);
+    await ensureFonts(`${T.logo}${T.did}${T.didInvite}${T.countWeek}${T.countYear}0123456789/·월화수목금토일 ${c.name}${c.groupName}${Object.values(CLIP).map((v) => (typeof v === 'string' ? v : (v as (...a: unknown[]) => string)(0, 0))).join('')}${c.weekLabel ?? ''}`);
     drawIntro(ctx, c);
     blobs = await fetchAll(c.photos.map((p) => p.url), (n) => alive && events.progress(n, c.photos.length));
     if (!alive) return;

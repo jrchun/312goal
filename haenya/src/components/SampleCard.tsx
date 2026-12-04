@@ -18,7 +18,10 @@ export function SampleCard() {
           <Text style={styles.didText}>{T.did}</Text>
         </View>
         <View style={[styles.sticker, styles.count]}>
-          <Text style={styles.countText}>2/3</Text>
+          <Text style={styles.countLabel}>{T.countWeek}</Text>
+          <Text style={styles.countText}>
+            2<Text style={styles.countRest}>/3</Text>
+          </Text>
         </View>
       </View>
     </View>
@@ -33,6 +36,8 @@ const styles = StyleSheet.create({
   bottom: { position: 'absolute', left: space(4), bottom: space(4), gap: space(1) },
   did: { backgroundColor: color.red, transform: [{ rotate: '-5deg' }] },
   didText: { ...font.display, fontSize: 64, lineHeight: 70, color: color.black },
-  count: { backgroundColor: color.black, marginLeft: space(2) },
+  count: { backgroundColor: color.black, marginLeft: space(2), flexDirection: 'row', alignItems: 'center', gap: space(2) },
+  countLabel: { ...font.bodyBold, fontSize: 14, color: color.cream },
+  countRest: { color: color.gray },
   countText: { ...font.display, fontSize: 32, lineHeight: 38, color: color.cream },
 });

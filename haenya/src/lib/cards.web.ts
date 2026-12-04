@@ -18,6 +18,8 @@ export type DidCardInput = {
   weeklyGoal: number;
   memo: string; // "이번 주 두 번째"
   timeLabel: string; // "11월 9일 월 · 17:26" 또는 "날짜 미확인"
+  /** 연간 목표만인 그룹: 숫자 앞 글자가 "이번 주" 대신 "올해" */
+  annual?: boolean;
 };
 
 export type NudgeCardInput = {
@@ -73,7 +75,8 @@ export function drawCover(ctx: CanvasRenderingContext2D, img: HTMLImageElement |
   ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
 }
 
-export type Run = { text: string; color: string };
+/** font가 있으면 그 글자만 다른 글꼴·크기 (예: 숫자 스티커 앞 작은 "이번 주") */
+export type Run = { text: string; color: string; font?: string };
 type StickerOpts = {
   x: number;
   y: number; // 왼쪽 위 기준 (anchor right 이면 x는 오른쪽 끝)
@@ -94,7 +97,11 @@ export function sticker(ctx: CanvasRenderingContext2D, o: StickerOpts) {
   const lines: Run[][] = Array.isArray(o.runs[0]) ? (o.runs as Run[][]) : [o.runs as Run[]];
   ctx.font = o.font;
   const lineH = o.size * (o.lineGap ?? 1.15);
-  const widths = lines.map((l) => l.reduce((s, r) => s + ctx.measureText(r.text).width, 0));
+  const measure = (r: Run) => {
+    ctx.font = r.font ?? o.font;
+    return ctx.measureText(r.text).width;
+  };
+  const widths = lines.map((l) => l.reduce((s, r) => s + measure(r), 0));
   const w = Math.max(o.minWidth ?? 0, Math.max(...widths) + o.padX * 2);
   const h = lineH * lines.length + o.padY * 2;
   const left = o.anchor === 'right' ? o.x - w : o.x;
@@ -108,6 +115,7 @@ export function sticker(ctx: CanvasRenderingContext2D, o: StickerOpts) {
     let cx = -w / 2 + o.padX;
     const cy = -h / 2 + o.padY + lineH * i + lineH / 2 + o.size * 0.04;
     for (const r of line) {
+      ctx.font = r.font ?? o.font;
       ctx.fillStyle = r.color;
       ctx.fillText(r.text, cx, cy);
       cx += ctx.measureText(r.text).width;
@@ -119,7 +127,7 @@ export function sticker(ctx: CanvasRenderingContext2D, o: StickerOpts) {
 
 /** 인증 카드: 사진 전체 + 스티커 7개. 스토리(1080×1920)와 정사각(1200×1200) 공용 */
 async function drawDid(input: DidCardInput, W: number, H: number): Promise<Blob> {
-  await ensureFonts(`${T.logo}${T.did}${T.didInvite}0123456789/ ${input.nickname}${input.groupName}${input.memo}${input.timeLabel}너도→`);
+  await ensureFonts(`${T.logo}${T.did}${T.didInvite}${T.countWeek}${T.countYear}0123456789/ ${input.nickname}${input.groupName}${input.memo}${input.timeLabel}너도→`);
   const img = await loadImage(input.photoUrl);
   const { c, ctx } = canvasOf(W, H);
   ctx.fillStyle = color.black;
@@ -140,10 +148,14 @@ async function drawDid(input: DidCardInput, W: number, H: number): Promise<Blob>
   const didY = square ? H * 0.42 : H * 0.55;
   const did = sticker(ctx, { x: m, y: didY, font: `${210 * u}px ${DISPLAY}`, size: 210 * u, bg: color.red,
     runs: [{ text: T.did, color: color.black }], rotate: -5, padX: 44 * u, padY: 14 * u, minWidth: W * 0.62, lineGap: 1.05 });
-  // 4. n/목표 — 검정 0°, 했다. 바로 아래
+  // 4. 이번 주 n/목표 — 검정 0°, 했다. 바로 아래 (숫자만 있으면 뭔지 몰라서 앞에 작게 "이번 주", 2026-12-04)
   const cntY = didY + did.h + 34 * u;
   const cnt = sticker(ctx, { x: m, y: cntY, font: `${118 * u}px ${DISPLAY}`, size: 118 * u, bg: color.black,
-    runs: [{ text: String(input.weekCount), color: color.cream }, { text: `/${input.weeklyGoal}`, color: color.gray }],
+    runs: [
+      { text: `${input.annual ? T.countYear : T.countWeek} `, color: color.cream, font: `800 ${44 * u}px ${GOTHIC}` },
+      { text: String(input.weekCount), color: color.cream },
+      { text: `/${input.weeklyGoal}`, color: color.gray },
+    ],
     padX: 30 * u, padY: 10 * u, lineGap: 1.05 });
   // 5. 이름 메모 — 크림 +2°, n/목표 옆
   sticker(ctx, { x: m + cnt.w + 22 * u, y: cntY + 16 * u, font: `800 ${38 * u}px ${GOTHIC}`, size: 38 * u, bg: color.cream,
