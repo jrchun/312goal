@@ -451,12 +451,59 @@ begin
   return g;
 end $$;
 
+-- 초대장 (사용자 결정 2026-12-04): 새 멤버는 3일짜리 초대장 링크로만 들어온다.
+-- 그룹의 고정 코드(groups.invite_code)는 이미 멤버인 사람용(찌르기·인증 카드 링크로 홈 가기, 웹 되찾기)으로만 남는다.
+-- 초대장은 단톡방에 한 번 올리면 3일 동안 여러 명이 쓸 수 있다(1회용은 단톡방 초대가 안 돼서). 막는 기능은 두지 않는다.
+create table if not exists public.invites (
+  token      text primary key,            -- 10자리 (그룹 코드 8자리와 겹치지 않게)
+  group_id   uuid not null references public.groups (id) on delete cascade,
+  created_by uuid references public.profiles (id) on delete set null,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default now() + interval '3 days'
+);
+create index if not exists invites_group on public.invites (group_id);
+alter table public.invites enable row level security; -- 정책 없음 = 앱이 직접 못 읽는다(함수로만)
+
+-- 링크 값 → 그룹. kind: invite(유효한 초대장) / expired(기한 지난 초대장) / group(그룹 고정 코드: 새 합류 불가)
+create or replace function public.resolve_invite(p_code text)
+returns table (group_id uuid, kind text)
+language sql stable security definer set search_path = public as $$
+  select x.group_id, x.kind from (
+    select i.group_id, case when i.expires_at > now() then 'invite' else 'expired' end as kind, 1 as o
+      from public.invites i where i.token = upper(trim(p_code))
+    union all
+    select g.id, 'group', 2 from public.groups g where g.invite_code = upper(trim(p_code))
+  ) x order by x.o limit 1
+$$;
+
+-- 초대장 만들기 (멤버 누구나). 10분 안에 또 누르면 방금 만든 걸 다시 준다(마구 쌓이지 않게)
+create or replace function public.create_invite(p_group_id uuid)
+returns text language plpgsql security definer set search_path = public as $$
+declare
+  t text;
+begin
+  if auth.uid() is null then raise exception 'NOT_LOGGED_IN'; end if;
+  if not public.is_group_member(p_group_id) then raise exception 'NOT_A_MEMBER'; end if;
+  select token into t from public.invites
+   where group_id = p_group_id and created_by = auth.uid() and created_at > now() - interval '10 minutes'
+   order by created_at desc limit 1;
+  if t is not null then return t; end if;
+  loop
+    select string_agg(substr('23456789ABCDEFGHJKMNPQRSTUVWXYZ', 1 + floor(random() * 31)::int, 1), '')
+      into t from generate_series(1, 10);
+    exit when not exists (select 1 from public.invites where token = t);
+  end loop;
+  insert into public.invites (token, group_id, created_by) values (t, p_group_id, auth.uid());
+  return t;
+end $$;
+
 -- 초대 랜딩용 미리보기: 로그인 전에도 볼 수 있음 (그룹명·인원·이번 주 합계만)
 -- (돌려주는 칸이 바뀌어서 지우고 다시 만든다)
 drop function if exists public.get_invite_preview(text);
 create or replace function public.get_invite_preview(p_code text)
 returns table (group_name text, owner_nickname text, member_count int, weekly_goal int,
-               week_total int, week_target int, season_year int, is_full boolean)
+               week_total int, week_target int, season_year int, is_full boolean,
+               group_id uuid, invite_state text)
 language sql stable security definer set search_path = public as $$
   select g.name,
          -- 화면에는 이름만 (성+이름 전체는 비로그인에게 보이지 않게, 2026-12-03)
@@ -468,10 +515,12 @@ language sql stable security definer set search_path = public as $$
              and c.check_date >= public.week_start(public.haenya_today())),
          g.weekly_goal * m.cnt,
          extract(year from public.haenya_today())::int,
-         false   -- 인원 제한 없음 (2026-12-03). 앱 호환용으로 칸은 남긴다
-  from public.groups g
+         false,  -- 인원 제한 없음 (2026-12-03). 앱 호환용으로 칸은 남긴다
+         g.id,
+         r.kind  -- invite / expired / group (위 resolve_invite)
+  from public.resolve_invite(p_code) r
+  join public.groups g on g.id = r.group_id
   cross join lateral (select count(*)::int as cnt from public.group_members where group_id = g.id) m
-  where g.invite_code = upper(trim(p_code))
 $$;
 
 -- 합류: 초대 코드로. 이미 그 그룹이면 그대로 성공(링크 다시 눌러도 괜찮게)
@@ -480,13 +529,19 @@ returns public.groups
 language plpgsql security definer set search_path = public as $$
 declare
   g public.groups;
+  gid uuid;
+  how text;
 begin
   if auth.uid() is null then raise exception 'NOT_LOGGED_IN'; end if;
-  select * into g from public.groups where invite_code = upper(trim(p_code));
+  select r.group_id, r.kind into gid, how from public.resolve_invite(p_code) r;
+  select * into g from public.groups where id = gid;
   if not found then raise exception 'INVALID_CODE'; end if;
   if exists (select 1 from public.group_members where group_id = g.id and user_id = auth.uid()) then
     return g;
   end if;
+  -- 새 멤버는 유효한 초대장으로만 (2026-12-04)
+  if how = 'expired' then raise exception 'INVITE_EXPIRED'; end if;
+  if how <> 'invite' then raise exception 'INVITE_NEEDED'; end if;
   if exists (select 1 from public.group_members where user_id = auth.uid()) then
     raise exception 'ALREADY_IN_GROUP';
   end if;
@@ -1133,7 +1188,7 @@ language sql stable security definer set search_path = public, auth as $$
   from public.groups g
   join public.group_members m on m.group_id = g.id
   join public.profiles p on p.id = m.user_id
-  where g.invite_code = upper(trim(p_code))
+  where g.id = (select r.group_id from public.resolve_invite(p_code) r)  -- 그룹 코드·초대장(기한 지나도) 둘 다
   order by m.joined_at
 $$;
 
@@ -1193,7 +1248,7 @@ begin
   join public.group_members m on m.group_id = g.id and m.user_id = p_user
   join public.profiles p on p.id = p_user and p.is_placeholder
   join auth.users a on a.id = p_user and a.email like '%@users.haenya.app'
-  where g.invite_code = upper(trim(p_code))
+  where g.id = (select r.group_id from public.resolve_invite(p_code) r)
     and not exists (select 1 from public.user_pins u where u.user_id = p_user);
   if addr is not null then perform public.sync_login_password(p_user, p_password); end if;
   return addr;
@@ -1443,6 +1498,7 @@ to authenticated;
 grant execute on function public.kakao_unlink_target(text), public.delete_user_account(uuid) to service_role;
 grant execute on function public.restore_candidates(text), public.verify_pin(uuid, text, text), public.redeem_transfer_token(text),
   public.claim_account(uuid, text, text), public.restore_groups(), public.restore_candidates_by_group(uuid) to anon, authenticated;
+revoke execute on function public.resolve_invite(text) from public, anon, authenticated;
 grant execute on function public.get_invite_preview(text), public.haenya_today(),
   public.to_check_date(timestamptz), public.week_start(date)
 to anon, authenticated;
@@ -1610,13 +1666,18 @@ declare
   uid uuid := auth.uid();
   g public.groups;
   old_m public.group_members;
+  gid uuid;
+  how text;
 begin
   if uid is null then raise exception 'NOT_LOGGED_IN'; end if;
-  select * into g from public.groups where invite_code = upper(trim(p_code));
+  select r.group_id, r.kind into gid, how from public.resolve_invite(p_code) r;
+  select * into g from public.groups where id = gid;
   if not found then raise exception 'INVALID_CODE'; end if;
   select * into old_m from public.group_members where user_id = uid limit 1;
   if not found then return public.join_group(p_code); end if;
   if old_m.group_id = g.id then return g; end if;
+  if how = 'expired' then raise exception 'INVITE_EXPIRED'; end if;
+  if how <> 'invite' then raise exception 'INVITE_NEEDED'; end if;
 
   update public.checkins set group_id = g.id where group_id = old_m.group_id and user_id = uid;
   update public.season_results set group_id = g.id where group_id = old_m.group_id and user_id = uid;

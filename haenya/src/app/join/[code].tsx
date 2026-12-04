@@ -53,14 +53,17 @@ export default function Join() {
 
   const loggedIn = !s.loading && !!s.session;
   const agreed = profileComplete(s);
-  const alreadyHere = s.membership?.group.invite_code === code;
+  // 주소 값은 초대장(3일) 또는 그룹 고정 코드. 둘 다 미리보기가 그룹 id를 알려 준다
+  const alreadyHere = !!s.membership && (s.membership.group.invite_code === code || preview?.group_id === s.membership.group.id);
+  // 새 멤버는 유효한 초대장으로만 들어온다(2026-12-04). 기한 지난 초대장·그룹 코드면 합류·옮기기 버튼 대신 안내
+  const noInvite = !!preview && !alreadyHere && preview.invite_state !== 'invite';
   const otherGroup = !!s.membership && !alreadyHere;
   // 미리 만들어 둔 빈 자리(아직 아무도 안 들어온 이름)가 있으면, 로그인한 사람이라도 바로 새 멤버로 넣지 않고
   // "혹시 이 중에 너 있어?"를 먼저 묻는다 (같은 사람이 두 명이 되는 것 방지). "새로 들어간다"를 골랐으면 그대로 합류.
   // 토스판은 웹 계정(이름+숫자)으로 들어가는 길이 없다(앱인토스: 토스 외 로그인 금지) → 동그라미·빈 자리 묻기 없이 새 멤버로
   const openSeats = !IS_TOSS && members.some((m) => m.claimable);
   const askSeat = loggedIn && agreed && !s.membership && openSeats && fresh !== '1' && !asNew;
-  const canAutoJoin = focused && loggedIn && agreed && !s.membership && !!preview && !preview.is_full && memberList !== null && !askSeat;
+  const canAutoJoin = focused && loggedIn && agreed && !s.membership && !!preview && !preview.is_full && !noInvite && memberList !== null && !askSeat;
 
   useEffect(() => {
     if (!canAutoJoin || joining.current) return;
@@ -109,9 +112,10 @@ export default function Join() {
     <>
       <Notice tone="error">
         {error ||
-          (preview?.is_full && !alreadyHere ? errorMessage({ message: 'GROUP_FULL' }) : '')}
+          (preview?.is_full && !alreadyHere ? errorMessage({ message: 'GROUP_FULL' }) : '') ||
+          (noInvite ? errorMessage({ message: preview?.invite_state === 'expired' ? 'INVITE_EXPIRED' : 'INVITE_NEEDED' }) : '')}
       </Notice>
-      {otherGroup && invalid ? (
+      {otherGroup && (invalid || noInvite) ? (
         <Button variant="text" label={T.backToGroup(curGroup)} onPress={() => router.replace('/home')} />
       ) : otherGroup && confirmMove ? (
         <>
@@ -125,7 +129,7 @@ export default function Join() {
           <Button label={T.move} onPress={() => setConfirmMove(true)} disabled={preview === undefined} />
           <Button variant="text" label={T.backToGroup(curGroup)} onPress={() => router.replace('/home')} />
         </>
-      ) : invalid ? (
+      ) : invalid || noInvite ? (
         <Button label={T.first} onPress={() => router.replace('/')} />
       ) : alreadyHere ? (
         <>

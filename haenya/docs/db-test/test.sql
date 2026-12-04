@@ -17,6 +17,11 @@ create function pg_temp.uid(c text) returns uuid language sql as $$
 create function pg_temp.try(q text) returns text language plpgsql as $$
   begin execute q; return 'ok'; exception when others then return 'ERR ' || sqlerrm; end $$;
 grant execute on all functions in schema pg_temp to authenticated, anon;
+-- 시험 편의: 시험에서 만드는 그룹마다 그룹 코드와 같은 값의 초대장을 하나 둔다(예전 시험들이 코드로 합류하므로).
+-- 진짜 초대장 규칙은 30번에서 따로 본다.
+create function public.test_invite_shim() returns trigger language plpgsql as $$
+begin insert into public.invites (token, group_id) values (new.invite_code, new.id); return new; end $$;
+create trigger test_invite_shim after insert on public.groups for each row execute function public.test_invite_shim();
 
 \echo '== 1. 날짜 판정 (새벽 3시 기준)'
 select to_check_date('2027-01-13 23:50+09') as "23:50→13", to_check_date('2027-01-14 00:10+09') as "00:10→13",
@@ -447,4 +452,30 @@ select season_goal as "목표 유지(150)", joined_at < now() - interval '19 day
 set role authenticated; select set_config('request.jwt.claim.sub', md5('lg4'), false);
 select checkin_photo_visible((select photo_path from checkins where photo_path like '%/mv1.jpg')) as "새 그룹 친구가 사진 봄(t)";
 select (move_group(:'code_b')).name as "이미 그 그룹이면 그대로(새 그룹)";
+reset role;
+
+\echo '== 30. 초대장 (3일, 새 멤버는 초대장으로만)'
+reset role;
+drop trigger test_invite_shim on public.groups;
+insert into auth.users (id, email) values (md5('iv1')::uuid, 'iv1@toss.haenya.app'), (md5('iv2')::uuid, 'iv2@toss.haenya.app'), (md5('iv3')::uuid, 'iv3@toss.haenya.app');
+update profiles set given_name = '초' || substr(id::text, 1, 2), terms_agreed_at = now() where id in (md5('iv1')::uuid, md5('iv2')::uuid, md5('iv3')::uuid);
+set role authenticated; select set_config('request.jwt.claim.sub', md5('iv1'), false);
+select (create_group('초대 그룹')).invite_code as gcode \gset
+select create_invite((select group_id from group_members where user_id = auth.uid())) as tok \gset
+select length(:'tok') as "초대장 길이(10)", create_invite((select group_id from group_members where user_id = auth.uid())) = :'tok' as "곧바로 또 누르면 같은 초대장(t)";
+select invite_state as "초대장 상태(invite)", group_name from get_invite_preview(lower(:'tok'));
+select invite_state as "그룹 코드 상태(group)" from get_invite_preview(:'gcode');
+select set_config('request.jwt.claim.sub', md5('iv2'), false);
+select pg_temp.try(format('select join_group(%L)', :'gcode')) as "그룹 코드로 새 합류(ERR INVITE_NEEDED)";
+select pg_temp.try(format('select create_invite(%L)', (select group_id from get_invite_preview(:'tok')))) as "남의 그룹 초대장 만들기(ERR NOT_A_MEMBER)";
+select (join_group(:'tok')).name as "초대장으로 합류(초대 그룹)";
+select (join_group(:'gcode')).name as "멤버는 그룹 코드로도 그대로(초대 그룹)";
+reset role;
+update invites set expires_at = now() - interval '1 minute' where token = :'tok';
+set role authenticated; select set_config('request.jwt.claim.sub', md5('iv3'), false);
+select invite_state as "기한 지난 초대장(expired)" from get_invite_preview(:'tok');
+select pg_temp.try(format('select join_group(%L)', :'tok')) as "기한 지난 초대장 합류(ERR INVITE_EXPIRED)";
+select count(*) as "되찾기 목록은 초대장으로도(2)" from restore_candidates(:'tok');
+select pg_temp.try($$select * from invites$$) as "초대장 표 직접 읽기(0줄 또는 ERR)";
+select pg_temp.try(format('select resolve_invite(%L)', :'tok')) as "내부 함수(ERR)";
 reset role;

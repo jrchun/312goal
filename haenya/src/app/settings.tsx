@@ -218,7 +218,7 @@ export default function Settings() {
             variant="secondary"
             label={T.copyInvite}
             onPress={async () => {
-              const r = await copyOrShareInvite(g.invite_code);
+              const r = await copyOrShareInvite(g.id);
               if (r === 'copied') say('invite', T.copied);
             }}
           />

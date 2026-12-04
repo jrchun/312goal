@@ -8,6 +8,8 @@ export const messages: Record<string, string> = {
   TARGET_NOT_IN_GROUP: '우리 그룹 멤버가 아니에요.',
   GROUP_FULL: '그룹이 가득 찼어요. 한 그룹은 12명까지예요.',
   ALREADY_IN_GROUP: '이미 다른 그룹에 들어가 있어요.',
+  INVITE_EXPIRED: '기한(3일)이 지난 초대장이에요. 친구에게 새 초대장을 받아 주세요.',
+  INVITE_NEEDED: '새로 들어오려면 초대장이 필요해요. 친구에게 초대 링크를 받아 주세요.',
   NAME_BANNED: '금지어가 들어 있어 쓸 수 없는 이름이에요. 다른 이름으로 정해 주세요.',
   INVALID_CODE: '없는 초대 링크예요.',
   NOT_A_MEMBER: '이 그룹 멤버가 아니에요.',

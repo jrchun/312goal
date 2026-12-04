@@ -7,6 +7,7 @@ import { Rule } from './Rule';
 import { makeBragCard } from '../lib/cards';
 import { checkDate, weekShort } from '../lib/dates';
 import { inviteUrl } from '../lib/invite';
+import { createInvite } from '../lib/inviteToken';
 import { shareCardToKakao } from '../lib/kakao';
 import { supabase } from '../lib/supabase';
 import { color, space, type } from '../theme';
@@ -21,7 +22,7 @@ type Everyone = { total: number; top: Row[]; me: Row | null } | null;
  * 모르는 사람들이라 이름 찌르기 대신 [내 기록으로 찌르기] = 내 기록 카드를 내 친구에게(링크는 우리 그룹 초대).
  * DB `league_board()` · `everyone_board()` — 토스 계정이 아니거나 빠지기를 골랐으면 null.
  */
-export function PublicRank({ scope, group }: { scope: 'league' | 'all'; group: { name: string; invite_code: string } }) {
+export function PublicRank({ scope, group }: { scope: 'league' | 'all'; group: { id: string; name: string } }) {
   const [league, setLeague] = useState<League | undefined>(undefined);
   const [all, setAll] = useState<Everyone | undefined>(undefined);
   const [msg, setMsg] = useState('');
@@ -62,12 +63,16 @@ export function PublicRank({ scope, group }: { scope: 'league' | 'all'; group: {
     setBusy(true);
     setMsg('');
     try {
-      const image = await makeBragCard({ name: me.name, weekLabel: weekShort(checkDate()), weekCount: me.week_count, place });
+      // 링크는 3일짜리 초대장 → 받은 사람이 들어오면 우리 그룹 멤버
+      const [image, token] = await Promise.all([
+        makeBragCard({ name: me.name, weekLabel: weekShort(checkDate()), weekCount: me.week_count, place }),
+        createInvite(group.id),
+      ]);
       await shareCardToKakao({
         image,
         title: T.bragTitle(me.name, me.week_count),
         description: T.bragDescription,
-        link: inviteUrl(group.invite_code),
+        link: inviteUrl(token),
         buttonTitle: T.bragButton,
       });
       setMsg(T.bragSent);
