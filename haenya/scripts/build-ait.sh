@@ -11,5 +11,6 @@ export NODE_ENV=production
 rm -rf dist-toss
 npx expo export --platform web --output-dir dist-toss
 node scripts/fix-web-assets.mjs dist-toss
+node scripts/strip-eval.mjs dist-toss
 npx ait build
 ls -la haenya.ait

@@ -13,7 +13,7 @@ import { IS_TOSS } from '../lib/target';
 import { useHydrated } from '../lib/useHydrated';
 import { useScreenFocused } from '../lib/useScreenFocused';
 import { color, space, type } from '../theme';
-import { LOGIN as T } from '../copy/start';
+import { CREATE, LOGIN as T } from '../copy/start';
 
 /**
  * 시작하기 (기본 로그인) — 성·이름·숫자 4자리·약관을 한 화면에서.
@@ -61,8 +61,9 @@ export default function Start() {
     try {
       // 이 기기 등록 (토스판은 src/toss/lib/device-auth.ts → 토스 자동 로그인 한 번 더)
       if (!loggedIn) await registerDevice({ family: f, given: g });
-      const { data: u } = await supabase.auth.getUser();
-      const uid = u.user?.id;
+      // 서버에 묻지 않고 이 기기의 로그인 정보에서 읽는다(왕복 1번 줄임 — 처음 온 사람의 "저장 → 홈"이 5초 걸렸다)
+      const { data: u } = await supabase.auth.getSession();
+      const uid = u.session?.user.id;
       if (!uid) throw new Error('REGISTER_FAILED');
       const fields = {
         family_name: f,
@@ -75,6 +76,11 @@ export default function Start() {
       if (needPin) {
         const { error: e2 } = await supabase.rpc('set_my_pin', { p_pin: pin });
         if (e2) throw new Error(e2.message);
+      }
+      // 그룹이 없고 초대 링크로 온 게 아니면 내 그룹을 여기서 바로 만든다(/create-group을 거치면 읽기가 한 번 더 든다).
+      // 실패하면 그냥 넘어가고 /create-group이 다시 시도한다.
+      if (!s.membership && !next?.startsWith('/join/')) {
+        await supabase.rpc('create_group', { p_name: CREATE.autoName(g).slice(0, 20) });
       }
       const state = await s.refresh();
       router.replace(nextRoute(state, next) as never);
