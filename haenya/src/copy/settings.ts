@@ -22,7 +22,7 @@ export const T = {
   leagueOn: '리그·전체 순위에 나오기',
   leagueNote: '켜 두면 모르는 사람에게도 이름과 이번 주 횟수가 보인다.',
   goalNow: (weekly: number | null, season: number) => `${weekly == null ? '연간 목표만' : `주 ${weekly}회`} · 올해 ${season}회. 모두 같은 목표라 바꿀 수 없다.`,
-  groupSettings: '그룹장만 바꿀 수 있다.',
+  groupSettings: '그룹장이라 바꿀 수 있다.',
   groupName: '그룹 이름',
   saveGroup: '그룹 설정 저장',
   resetTitle: '멤버 숫자 초기화 · 그룹장만',

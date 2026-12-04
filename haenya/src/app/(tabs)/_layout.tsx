@@ -35,6 +35,8 @@ export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={tabBarOptions(dark)}
+      // 뒤로 = 방금 있던 탭 (브라우저·토스 뒤로 버튼과 맞춘다. 기본값은 홈으로 가서, 홈에서 한 번 헛도는 뒤로가 생겼다)
+      backBehavior="history"
     >
       <Tabs.Screen name="home" options={{ title: T.tabHome }} />
       <Tabs.Screen name="group" options={{ title: T.tabGroup }} />

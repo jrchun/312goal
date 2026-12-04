@@ -37,7 +37,7 @@ export const CREATE = {
   done: '만들었어요.',
   doneLine: (name: string) => `${name} 그룹이 생겼어요. 이제 친구들을 초대해 보세요.`,
   invite: '초대',
-  copy: '친구 초대하기',
+  copy: '링크만 보내기',
   next: '다음',
 };
 
@@ -57,6 +57,6 @@ export const ONBOARD = {
   memo: '0번째 · 연습',
   title: '0번째\n인증',
   line: '샘플 사진으로 만든 예시예요. 기록에는 남지 않아요. 운동하고 사진을 찍으면 이렇게 나와요.',
-  start: '시작하기',
-  real: '지금 사진 찍고 인증하기',
+  start: '홈으로 가기',
+  real: '지금 찍고 첫 인증하기',
 };

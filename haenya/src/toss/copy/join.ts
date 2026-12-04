@@ -13,6 +13,12 @@ export const T = {
   pick: '이미 멤버인가요? 내 이름을 눌러 주세요',
   switchNote: (group: string) => `지금은 다른 그룹(${group})에 들어가 있어요.`,
   backToGroup: (group: string) => `원래 그룹(${group})으로`,
+  // 그룹 옮기기 (2026-12-04): 다른 그룹에 있는 사람이 초대 링크를 열었을 때
+  moveNote: (group: string) => `지금은 다른 그룹(${group})에 들어가 있어요.`,
+  move: '이 그룹으로 옮기기',
+  moveConfirm: (group: string) => `현재 그룹(${group})에서 나가시겠어요? 나가면 이 그룹으로 옮겨요. 내 인증 기록은 그대로 가져가요. 그 그룹에 나 혼자였다면 그룹은 없어져요.`,
+  moveYes: '나가고 옮기기',
+  moveNo: '그만둘게요',
   first: '처음으로',
   already: '이미 이 그룹 멤버예요.',
   home: '홈으로',

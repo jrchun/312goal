@@ -6,9 +6,16 @@ import type { Avatar } from './mochi';
 import { thumbOf } from './photos';
 import { CHECKIN_BUCKET, supabase } from './supabase';
 
-/** {group}/{me}/ 폴더의 내 사진 파일을 모두 지운다 */
+/**
+ * 내 사진 파일을 모두 지운다: {지금 그룹}/{나}/ 폴더 + 그룹을 옮겨 오면서 가져온 인증의 예전 그룹 폴더(move_group은 파일을 안 옮긴다)
+ */
 async function removeMyPhotos(groupId: string, userId: string) {
-  const prefix = `${groupId}/${userId}`;
+  const { data } = await supabase.from('checkins').select('photo_path').eq('group_id', groupId).eq('user_id', userId);
+  const groups = new Set([groupId, ...((data ?? []) as { photo_path: string }[]).map((c) => c.photo_path.split('/')[0]).filter(Boolean)]);
+  for (const g of groups) await removeFolder(`${g}/${userId}`);
+}
+
+async function removeFolder(prefix: string) {
   for (let round = 0; round < 20; round++) {
     const { data, error } = await supabase.storage.from(CHECKIN_BUCKET).list(prefix, { limit: 100 });
     if (error) throw new Error('PHOTO_DELETE_FAILED');

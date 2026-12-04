@@ -1542,6 +1542,92 @@ $$;
 revoke execute on function public.is_toss_user(uuid), public.week_count_of(uuid, date) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------
+-- 10-1. 이름 금지어 (사용자 결정 2026-12-04, 토스 출시 점검)
+-- ---------------------------------------------------------------------
+-- 리그·전체 순위·초대 화면에서 모르는 사람에게도 이름이 보인다 → 흔한 욕설·성적 표현·혐오 표현·운영자 사칭을 막는다.
+-- 띄어쓰기·숫자·기호를 빼고 소문자로 바꾼 뒤 포함 여부를 본다("시1발", "씨 발"도 걸림). 이미 저장된 이름은 그대로(바꿀 때만 검사).
+-- 목록을 바꾸면 haenya/CLAUDE.md "이름 금지어"도 같이 고친다.
+create or replace function public.name_banned(p_name text)
+returns boolean language sql immutable set search_path = public as $$
+  select exists (
+    select 1
+    from unnest(array[
+      -- 욕설
+      '씨발','시발','씨빨','씨팔','시팔','씨바','쓰벌','ㅅㅂ','ㅆㅂ','ㅆㅃ','씹','좆','존나','ㅈㄴ',
+      '병신','븅신','빙신','ㅂㅅ','새끼','쌔끼','ㅅㄲ','개새','개색','미친놈','미친년','미친새','ㅁㅊ',
+      '지랄','ㅈㄹ','염병','엠창','니미','느금','니애미','니엄마','호로새','호로자식','후레자식','썅',
+      '쌍년','쌍놈','개년','개놈','걸레','창녀','창년','꺼져','닥쳐','엿먹','뒤져','뒈져','자살',
+      -- 성적 표현
+      '보지','자지','섹스','쎅스','야동','강간','딸딸이','자위','sex','porn',
+      -- 혐오·비하
+      '한남충','김치녀','맘충','메갈','일베','틀딱','급식충','애자','장애새',
+      -- 영어 욕설
+      'fuck','shit','bitch','asshole','dick','pussy','nigg',
+      -- 운영자 사칭
+      '운영자','관리자','토스팀','토스운영','admin'
+    ]) w
+    where position(w in lower(regexp_replace(coalesce(p_name, ''), '[^가-힣ㄱ-ㅎㅏ-ㅣA-Za-z]', '', 'g'))) > 0)
+$$;
+
+create or replace function public.check_profile_name()
+returns trigger language plpgsql set search_path = public as $$
+begin
+  if (tg_op = 'INSERT' or new.family_name is distinct from old.family_name
+      or new.given_name is distinct from old.given_name or new.nickname is distinct from old.nickname)
+     and (public.name_banned(new.given_name) or public.name_banned(new.family_name) or public.name_banned(new.nickname)
+          or public.name_banned(coalesce(new.family_name, '') || coalesce(new.given_name, ''))) then
+    raise exception 'NAME_BANNED';
+  end if;
+  return new;
+end $$;
+drop trigger if exists profiles_name_check on public.profiles;
+create trigger profiles_name_check before insert or update on public.profiles
+  for each row execute function public.check_profile_name();
+
+create or replace function public.check_group_name()
+returns trigger language plpgsql set search_path = public as $$
+begin
+  if (tg_op = 'INSERT' or new.name is distinct from old.name) and public.name_banned(new.name) then
+    raise exception 'NAME_BANNED';
+  end if;
+  return new;
+end $$;
+drop trigger if exists groups_name_check on public.groups;
+create trigger groups_name_check before insert or update on public.groups
+  for each row execute function public.check_group_name();
+
+-- ---------------------------------------------------------------------
+-- 10-2. 그룹 옮기기 (사용자 결정 2026-12-04)
+-- ---------------------------------------------------------------------
+-- 이미 다른 그룹에 있는 사람이 초대 링크를 열면 "지금 그룹에서 나가고 이 그룹으로 옮길까요?" → 이 함수.
+-- 내 기록은 가져간다: 내 인증(사진 파일은 예전 경로 그대로, 보기 권한은 인증의 그룹 기준이라 새 그룹에서 보인다)·
+-- 이전 기록(season_results)·올해 목표·들어온 날(내 시작일·연말 예상이 그대로). 찌르기·소식은 예전 그룹에 남는다.
+-- 예전 그룹에 나 혼자였으면 그룹은 지워지고(release_membership), 그룹장이었으면 다음 멤버에게 넘어간다.
+create or replace function public.move_group(p_code text)
+returns public.groups
+language plpgsql security definer set search_path = public as $$
+declare
+  uid uuid := auth.uid();
+  g public.groups;
+  old_m public.group_members;
+begin
+  if uid is null then raise exception 'NOT_LOGGED_IN'; end if;
+  select * into g from public.groups where invite_code = upper(trim(p_code));
+  if not found then raise exception 'INVALID_CODE'; end if;
+  select * into old_m from public.group_members where user_id = uid limit 1;
+  if not found then return public.join_group(p_code); end if;
+  if old_m.group_id = g.id then return g; end if;
+
+  update public.checkins set group_id = g.id where group_id = old_m.group_id and user_id = uid;
+  update public.season_results set group_id = g.id where group_id = old_m.group_id and user_id = uid;
+  perform public.release_membership(uid, old_m.group_id);
+  insert into public.group_members (group_id, user_id, season_goal, joined_at)
+  values (g.id, uid, old_m.season_goal, old_m.joined_at);
+  perform public.log_event(g.id, 'join', uid, null);
+  return g;
+end $$;
+
+-- ---------------------------------------------------------------------
 -- 11. 사진 저장소 (비공개 버킷)
 -- ---------------------------------------------------------------------
 -- 경로: {group_id}/{user_id}/{uuid}.jpg  · 같은 그룹 멤버만 읽기 · 본인 폴더에만 올리기·지우기
