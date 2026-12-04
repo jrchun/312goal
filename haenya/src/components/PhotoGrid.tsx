@@ -32,8 +32,8 @@ export function PhotoGrid({ items, cols, onPress }: { items: GridItem[]; cols: n
             <LazyImage key={it.thumb ?? it.url} src={it.thumb} fallback={it.url} />
           )}
           {it.label ? (
-            <View style={[styles.tag, { backgroundColor: it.isMe ? color.meTag : color.black }]}>
-              <Text style={[styles.tagText, { color: it.isMe && color.meTag === color.red ? color.black : color.cream }]} numberOfLines={1}>{it.label}</Text>
+            <View style={[styles.tag, { backgroundColor: color.meTag }]}>
+              <Text style={[styles.tagText, { color: color.paper }]} numberOfLines={1}>{it.label}</Text>
             </View>
           ) : null}
           {it.bonus ? <View style={styles.bonus}><BonusStar size={13} /></View> : null}
@@ -53,8 +53,8 @@ const styles = StyleSheet.create({
   tag: { position: 'absolute', left: space(1), bottom: space(1), borderRadius: radius.check, paddingHorizontal: space(1) + 2, paddingVertical: 1, maxWidth: '90%' },
   tagText: { ...font.bodyBold, fontSize: 11 },
   bonus: { position: 'absolute', left: space(1), top: space(1) },
-  unverified: { position: 'absolute', right: space(1), top: space(1), backgroundColor: color.cream, paddingHorizontal: 4 },
+  unverified: { position: 'absolute', right: space(1), top: space(1), backgroundColor: color.paper, paddingHorizontal: 4 },
   unverifiedText: { ...font.bodyBold, fontSize: 10, color: color.textRed },
-  hiddenText: { ...font.bodyBold, fontSize: 10, color: color.black },
+  hiddenText: { ...font.bodyBold, fontSize: 10, color: color.ink },
   mochiCell: { flex: 1, backgroundColor: color.mochiBg, alignItems: 'center', justifyContent: 'center', padding: '6%' },
 });

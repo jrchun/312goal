@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
   film: { flexDirection: 'row', gap: 3 },
   frame: { flex: 1, aspectRatio: 3 / 4, backgroundColor: color.surface, borderWidth: line.cell, borderColor: color.line, borderRadius: radius.cell },
   frameToday: { backgroundColor: color.red, borderColor: color.red, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: space(1) },
-  frameText: { ...font.bodyBold, fontSize: 10, color: color.cream },
+  frameText: { ...font.bodyBold, fontSize: 10, color: color.paper },
   tip: { flexDirection: 'row', gap: space(3), alignItems: 'flex-start', backgroundColor: color.surface, borderWidth: line.cell, borderColor: color.line, borderRadius: radius.card, padding: space(3) },
   tipLabel: { ...font.display, fontSize: 18, lineHeight: 20, color: color.red },
   tipText: { flex: 1, color: color.black },

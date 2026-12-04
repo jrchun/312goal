@@ -1,6 +1,7 @@
 import { ScrollViewStyleReset, useServerDocumentContext } from 'expo-router/html';
 import type { PropsWithChildren } from 'react';
 import { IS_TOSS } from '../lib/target';
+import { colorCss, pageColor } from '../theme';
 
 /** 링크 미리보기 문구. 토스판은 서비스 이름 "했나요" + 해요체 (토스 검수 규칙) */
 const META = IS_TOSS
@@ -42,9 +43,20 @@ export default function Root({ children }: PropsWithChildren) {
               : 'width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover'
           }
         />
-        <meta name="theme-color" content="#F1EDE4" />
-        {/* 토스판은 라이트 모드만 (앱인토스 규칙) */}
-        {IS_TOSS ? <meta name="color-scheme" content="light only" /> : null}
+        {/* 색: 웹은 휴대폰 밝게/어둡게를 따르고(사용자 결정 2026-12-04), 토스판은 라이트 모드만(앱인토스 규칙). 값은 theme.ts */}
+        {IS_TOSS ? (
+          <>
+            <meta name="color-scheme" content="light only" />
+            <meta name="theme-color" content={pageColor.light} />
+          </>
+        ) : (
+          <>
+            <meta name="color-scheme" content="light dark" />
+            <meta name="theme-color" media="(prefers-color-scheme: light)" content={pageColor.light} />
+            <meta name="theme-color" media="(prefers-color-scheme: dark)" content={pageColor.dark} />
+          </>
+        )}
+        <style dangerouslySetInnerHTML={{ __html: colorCss(!IS_TOSS) }} />
         {/* 홈 화면 추가용(웹만). 토스판에는 /api/manifest가 없다 */}
         {IS_TOSS ? null : (
           <>
@@ -85,7 +97,7 @@ export default function Root({ children }: PropsWithChildren) {
         </noscript>
         <ScrollViewStyleReset />
         {/* 한글은 단어(띄어쓰기) 단위로 줄을 바꾼다. 없으면 "홈 화 / 면"처럼 글자 중간에서 끊긴다. 긴 주소는 그대로 꺾인다 */}
-        <style dangerouslySetInnerHTML={{ __html: 'html,body{background-color:#F1EDE4;}body{word-break:keep-all;}' }} />
+        <style dangerouslySetInnerHTML={{ __html: 'html,body{background-color:var(--c-cream);}body{word-break:keep-all;}' }} />
         {headNodes}
       </head>
       <body {...bodyAttributes}>

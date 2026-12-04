@@ -246,13 +246,13 @@ export function CameraBox({
           </Pressable>
           {ghostUrl ? (
             <Pressable accessibilityRole="switch" accessibilityLabel={T.ghost} accessibilityState={{ checked: ghost }} onPress={toggleGhost} style={[styles.icon, styles.left]}>
-              <GhostIcon stroke={color.cream} off={!ghost} />
+              <GhostIcon stroke={color.paper} off={!ghost} />
             </Pressable>
           ) : (
             <Text style={[styles.firstNote, styles.cream]}>{T.noGhost}</Text>
           )}
           <Pressable accessibilityRole="button" accessibilityLabel={T.flip} onPress={flip} style={[styles.icon, styles.right]}>
-            <FlipIcon stroke={color.cream} />
+            <FlipIcon stroke={color.paper} />
           </Pressable>
         </>
       ) : null}
@@ -291,19 +291,19 @@ function FlipIcon({ stroke }: { stroke: string }) {
 
 const ICON = 44;
 const styles = StyleSheet.create({
-  box: { alignSelf: 'center', backgroundColor: color.black, overflow: 'hidden', borderRadius: radius.card, position: 'relative' },
-  cream: { color: color.cream },
-  center: { position: 'absolute', alignSelf: 'center', top: '48%', color: color.cream },
+  box: { alignSelf: 'center', backgroundColor: color.ink, overflow: 'hidden', borderRadius: radius.card, position: 'relative' },
+  cream: { color: color.paper },
+  center: { position: 'absolute', alignSelf: 'center', top: '48%', color: color.paper },
   failed: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: space(4), padding: space(6) },
-  fallbackBtn: { minHeight: 44, paddingHorizontal: space(5), justifyContent: 'center', backgroundColor: color.cream, borderRadius: radius.button },
-  fallbackText: { ...font.display, fontSize: 18, color: color.black },
+  fallbackBtn: { minHeight: 44, paddingHorizontal: space(5), justifyContent: 'center', backgroundColor: color.paper, borderRadius: radius.button },
+  fallbackText: { ...font.display, fontSize: 18, color: color.ink },
   // 아이콘 버튼은 동그라미 (카메라 앱의 약속이라 "모서리 0"의 예외)
-  icon: { position: 'absolute', top: space(3), width: ICON, height: ICON, borderRadius: ICON / 2, backgroundColor: color.black, alignItems: 'center', justifyContent: 'center' },
+  icon: { position: 'absolute', top: space(3), width: ICON, height: ICON, borderRadius: ICON / 2, backgroundColor: color.ink, alignItems: 'center', justifyContent: 'center' },
   left: { left: space(3) },
   right: { right: space(3) },
-  firstNote: { position: 'absolute', left: space(3), right: ICON + space(6), top: space(3), backgroundColor: color.black, paddingHorizontal: space(2), paddingVertical: space(1), ...font.bodySemi, fontSize: 11, lineHeight: 15 },
-  zoom: { position: 'absolute', bottom: space(3), alignSelf: 'center', minWidth: ICON, height: ICON, paddingHorizontal: space(2), borderRadius: ICON / 2, backgroundColor: color.black, alignItems: 'center', justifyContent: 'center' },
-  zoomText: { ...font.bodyBold, fontSize: 13, color: color.cream },
-  chip: { position: 'absolute', top: space(3), minHeight: 36, paddingHorizontal: space(3), justifyContent: 'center', backgroundColor: color.black, borderWidth: 1.5, borderColor: color.cream, borderRadius: radius.button },
-  chipText: { ...font.bodyBold, fontSize: 12, color: color.cream },
+  firstNote: { position: 'absolute', left: space(3), right: ICON + space(6), top: space(3), backgroundColor: color.ink, paddingHorizontal: space(2), paddingVertical: space(1), ...font.bodySemi, fontSize: 11, lineHeight: 15 },
+  zoom: { position: 'absolute', bottom: space(3), alignSelf: 'center', minWidth: ICON, height: ICON, paddingHorizontal: space(2), borderRadius: ICON / 2, backgroundColor: color.ink, alignItems: 'center', justifyContent: 'center' },
+  zoomText: { ...font.bodyBold, fontSize: 13, color: color.paper },
+  chip: { position: 'absolute', top: space(3), minHeight: 36, paddingHorizontal: space(3), justifyContent: 'center', backgroundColor: color.ink, borderWidth: 1.5, borderColor: color.paper, borderRadius: radius.button },
+  chipText: { ...font.bodyBold, fontSize: 12, color: color.paper },
 });

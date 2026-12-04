@@ -27,7 +27,7 @@ export function CameraBox({ width, shotUrl, onFallback, onRetake }: {
         </>
       ) : (
         <View style={styles.failed}>
-          <Text style={[type.sentence, { color: color.cream }]}>{T.camOff}</Text>
+          <Text style={[type.sentence, { color: color.paper }]}>{T.camOff}</Text>
           <Pressable accessibilityRole="button" onPress={onFallback} style={styles.btn}>
             <Text style={styles.btnText}>{T.camFallback}</Text>
           </Pressable>
@@ -38,10 +38,10 @@ export function CameraBox({ width, shotUrl, onFallback, onRetake }: {
 }
 
 const styles = StyleSheet.create({
-  box: { alignSelf: 'center', backgroundColor: color.black, overflow: 'hidden', borderRadius: radius.card },
+  box: { alignSelf: 'center', backgroundColor: color.ink, overflow: 'hidden', borderRadius: radius.card },
   failed: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space(4) },
-  btn: { minHeight: 44, paddingHorizontal: space(5), justifyContent: 'center', backgroundColor: color.cream, borderRadius: radius.button },
-  btnText: { ...font.display, fontSize: 18, color: color.black },
-  chip: { position: 'absolute', top: space(3), right: space(3), minHeight: 36, paddingHorizontal: space(3), justifyContent: 'center', backgroundColor: color.black, borderRadius: radius.button },
-  chipText: { ...font.bodyBold, fontSize: 12, color: color.cream },
+  btn: { minHeight: 44, paddingHorizontal: space(5), justifyContent: 'center', backgroundColor: color.paper, borderRadius: radius.button },
+  btnText: { ...font.display, fontSize: 18, color: color.ink },
+  chip: { position: 'absolute', top: space(3), right: space(3), minHeight: 36, paddingHorizontal: space(3), justifyContent: 'center', backgroundColor: color.ink, borderRadius: radius.button },
+  chipText: { ...font.bodyBold, fontSize: 12, color: color.paper },
 });

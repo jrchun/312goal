@@ -1,123 +1,144 @@
 /**
- * 했냐 디자인 토큰 — 디자인 가이드라인 v0.1 (2026.11) 기준.
- * 모든 화면은 여기 정의된 값만 쓴다. 새 색·크기가 필요하면 먼저 여기에 추가한다.
+ * 디자인 토큰 — 웹·토스 같은 모양: "TDS 뼈대 + 했나요 포인트" (토스판 B안 2026-12-03, 웹도 같은 모양으로 2026-12-04 사용자 결정).
+ *  - 바탕 흰색, 글자 토스 검정·회색, 구분은 연회색 띠·가는 선, 모서리 둥글게
+ *  - 빨강(주 버튼·찌르기·제목), 큰 제목과 숫자만 Black Han Sans
+ *  - 말투·이름은 그대로 따로: 웹 "했냐"(반말, src/copy) / 토스 "했나요?"(해요체, src/toss/copy)
  *
- * 원칙: 크림 70 · 검정 20 · 빨강 10. 빨강은 화면에서 가장 중요한 한 곳에만.
- * 모서리 0, 그림자 0, 그라데이션 0. 구분은 검정 선, 강조는 블록.
+ * 어둡게 모드(웹만, 사용자 결정 2026-12-04): 웹에서는 색 값이 CSS 변수(var(--c-이름))라서
+ * 휴대폰이 어둡게 설정이면 +html.tsx의 CSS가 색을 통째로 바꾼다(화면 코드는 그대로). 토스판은 밝게만(앱인토스 규칙).
+ *  - 사진·카메라 위에 얹는 글자·칸은 어둡게에서도 그대로여야 해서 고정색 ink·paper를 쓴다.
+ *  - 빨강 블록 위 글자는 onRed(항상 흰색).
+ *  - canvas(공유 카드·영상)는 CSS 변수를 못 읽으니 paint(밝게 색 그대로)를 쓴다.
  */
-
 import { Platform } from 'react-native';
 
-export const color = {
-  // 주 색
-  cream: '#F1EDE4', // 모든 화면의 바탕. 순백(#FFF) 대신 항상 이 색
-  black: '#141414', // 본문, 굵은 구분선, 주 버튼, 하단 메뉴
-  red: '#E0361C', // 워드마크, "했다." 띠지, 찌르기, 재촉 카드 바탕. 크림 위 글자로는 24px 이상만
+const light = {
+  cream: '#FFFFFF', // 바탕. 검정 블록 위 글자색으로도 쓰인다(어둡게에선 둘 다 뒤집혀 그대로 읽힘)
+  black: '#191F28', // 기본 글자색
+  red: '#E0361C',
+  gray: '#B0B8C1',
+  bodyGray: '#6B7684',
+  textRed: '#C4250F',
+  highlight: '#FDF1EE', // "나" 줄 바탕 (연한 빨강)
+  avatarMe: '#FBDCD4', // 순위 줄 내 이름 동그라미
+  gold: '#F2B90F',
+  scrim: 'rgba(0,0,0,0.45)',
+  line: '#E5E8EB', // 가는 구분선
+  surface: '#F2F4F6', // 카드·보조 버튼 바탕
+  panel: '#F2F4F6',
+  panelText: '#191F28',
+  checkLine: '#D1D6DB',
+  meTag: '#191F28',
+  mochiBg: '#F2F4F6', // 모찌 캐릭터 칸 바탕
+  onRed: '#FFFFFF', // 빨강 블록 위 글자 (고정)
+  ink: '#191F28', // 사진·카메라 위 검정 (고정)
+  paper: '#FFFFFF', // 사진·카메라 위 흰색 (고정)
+};
 
-  // 보조 색
-  gray: '#9A948A', // 큰 숫자의 남은 부분(/3), 취소선 이름. 24px 이상에서만
-  bodyGray: '#5E5950', // 작은 보조 문구 (크림 위 대비 6:1 이상)
-  textRed: '#C4250F', // 작은 빨간 글자 ("5일째 무소식")
-  highlight: '#F3C8BE', // 순위표의 "나" 줄 밑줄 하이라이트
-  gold: '#F2B90F', // 연말 2+1 이벤트 보너스 별(★)에만. 검정 블록 위에만 쓴다 (사용자 요청 2026-12-01, 강조색 예외)
-  scrim: 'rgba(20,20,20,0.6)', // 아래에서 올라오는 창 뒤 어두운 막 (검정 60%)
+type Palette = { [K in keyof typeof light]: string };
 
-  // 쓰임새 이름 (웹판은 위 색과 같다. 토스판 src/toss/theme.ts 에서만 다른 값)
-  line: '#141414', // 구분선 (= 검정)
-  surface: '#F1EDE4',
-  /** 결산 같은 강조 묶음 칸 바탕·글자 (웹판 검정 블록 / 토스판 연회색 칸) */
-  panel: '#141414',
-  panelText: '#F1EDE4',
-  /** 체크 상자 테두리 (안 고른 상태) */
-  checkLine: '#141414',
-  /** 사진 격자의 내 이름표 바탕 (웹판 빨강, 토스판은 튀지 않게 검정) */
-  meTag: '#E0361C', // 카드처럼 묶은 칸의 바탕 (= 크림, 웹판은 바탕과 같아 안 보인다)
-  mochiBg: '#E6DFD2', // 모찌 캐릭터 칸 바탕 (크림보다 한 단계 진하게, 2026-12-03)
-} as const;
+const dark: Palette = {
+  cream: '#17171C',
+  black: '#ECECEE',
+  red: '#E0361C',
+  gray: '#62626D',
+  bodyGray: '#9E9EA4',
+  textRed: '#FF7A66',
+  highlight: '#3A221D',
+  avatarMe: '#5C2C24',
+  gold: '#F2B90F',
+  scrim: 'rgba(0,0,0,0.6)',
+  line: '#2C2C35',
+  surface: '#24242B',
+  panel: '#24242B',
+  panelText: '#ECECEE',
+  checkLine: '#4D4D59',
+  meTag: '#191F28',
+  mochiBg: '#24242B',
+  onRed: '#FFFFFF',
+  ink: '#191F28',
+  paper: '#FFFFFF',
+};
+
+/** 어둡게에서도 안 바뀌는 색 — CSS 변수 대신 값 그대로(SVG 선 색 등에도 쓸 수 있게) */
+const FIXED = new Set<keyof Palette>(['onRed', 'ink', 'paper', 'meTag', 'gold']);
+
+/** canvas(공유 카드·영상 굽기)용: 밝게 색 그대로 */
+export const paint: Palette = light;
+
+export const color: Palette =
+  Platform.OS === 'web'
+    ? (Object.fromEntries(
+        (Object.keys(light) as (keyof Palette)[]).map((k) => [k, FIXED.has(k) ? light[k] : `var(--c-${k})`]),
+      ) as Palette)
+    : light;
+
+/** +html.tsx가 넣는 색 변수 CSS. withDark = 휴대폰 어둡게 설정을 따른다(웹만) */
+export function colorCss(withDark: boolean): string {
+  const vars = (p: Palette) => (Object.keys(p) as (keyof Palette)[]).filter((k) => !FIXED.has(k)).map((k) => `--c-${k}:${p[k]}`).join(';');
+  return `:root{${vars(light)}}` + (withDark ? `@media (prefers-color-scheme: dark){:root{${vars(dark)}}}` : '');
+}
+
+/** 주소창 색(meta theme-color) */
+export const pageColor = { light: light.cream, dark: dark.cream };
 
 const web = Platform.OS === 'web';
-
-/** Gothic A1: 웹은 Google Fonts 한 가족 + 굵기, 앱은 굵기마다 다른 폰트 파일 이름 */
+// 토스 앱은 Toss Product Sans 를 갖고 있으면 그걸, 없으면 Gothic A1
 const gothic = (nativeName: string, weight: '400' | '600' | '800') =>
-  web ? { fontFamily: "'Gothic A1', sans-serif", fontWeight: weight } : { fontFamily: nativeName };
+  web ? { fontFamily: "'Toss Product Sans', 'Gothic A1', sans-serif", fontWeight: weight } : { fontFamily: nativeName };
 
-/**
- * 글꼴. 스타일에 펼쳐서 쓴다: { ...font.display, fontSize: 32 }
- *  웹: Google Fonts (src/app/+html.tsx 에서 불러옴, 한글을 잘게 나눠 필요한 글자만 받음)
- *  앱: @expo-google-fonts 폰트 파일 (src/lib/fonts.native.ts)
- */
 export const font = {
-  /** 제목·숫자·버튼. 굵기 1종뿐이라 fontWeight를 주지 않는다. */
   display: web ? { fontFamily: "'Black Han Sans', sans-serif" } : { fontFamily: 'BlackHanSans_400Regular' },
-  /** 본문·UI */
   body: gothic('GothicA1_400Regular', '400'),
   bodySemi: gothic('GothicA1_600SemiBold', '600'),
   bodyBold: gothic('GothicA1_800ExtraBold', '800'),
 } as const;
 
-/**
- * 글자 크기 (모바일 390px 기준).
- * 한 화면에서 가장 큰 글자와 가장 작은 글자는 10배 이상 차이 나게 한다.
- */
 export const type = {
-  headline: { ...font.display, fontSize: 150, lineHeight: 150 * 0.85, letterSpacing: -6 },
-  progress: { ...font.display, fontSize: 92, lineHeight: 92 },
+  // 큰 제목은 웹판(150)보다 작게: 토스 화면 안에서 한 문장으로 보이게
+  headline: { ...font.display, fontSize: 72, lineHeight: 72 * 0.95, letterSpacing: -2 },
+  progress: { ...font.display, fontSize: 56, lineHeight: 60 },
   rankName: { ...font.display, fontSize: 32, lineHeight: 38 },
-  button: { ...font.display, fontSize: 21, lineHeight: 26 },
-  sentence: { ...font.bodyBold, fontSize: 15, lineHeight: 15 * 1.35 },
-  label: { ...font.bodyBold, fontSize: 12, letterSpacing: 2 },
-  caption: { ...font.bodySemi, fontSize: 12, color: color.bodyGray },
-  /** 전환 버튼(순위/사진/소식) 글자 */
-  tab: { ...font.display, fontSize: 18 },
+  // 버튼은 TDS처럼 본문 글꼴 굵게
+  button: { ...font.bodyBold, fontSize: 17, lineHeight: 22 },
+  sentence: { ...font.bodySemi, fontSize: 16, lineHeight: 16 * 1.45 },
+  label: { ...font.bodySemi, fontSize: 13, letterSpacing: 0 },
+  caption: { ...font.body, fontSize: 13, color: color.bodyGray },
+  tab: { ...font.bodyBold, fontSize: 15 },
 } as const;
 
-/** 요소 간격은 4의 배수 */
 export const space = (n: number) => n * 4;
 
 export const layout = {
-  /** 설계 기준 폭. 웹/데스크톱에서는 이 폭으로 가운데 정렬, 양옆은 크림 여백 */
   maxWidth: 390,
   gutter: 20,
-  /** 터치 영역 최소 */
   minTouch: 44,
 } as const;
 
-/** 모서리. 웹판은 전부 0 (모서리 0 원칙). 토스판만 둥글게 */
 export const radius = {
-  card: 0,
-  button: 0,
-  /** 내 잔디 칸 */
-  cell: 0,
-  /** 사진 격자 칸 */
-  photo: 0,
-  /** 체크 상자 */
-  check: 0,
+  card: 20,
+  button: 16,
+  cell: 8, // 내 잔디 칸
+  photo: 10,
+  check: 6,
 } as const;
 
-/** 홈만 쓰는 크기 (아이폰 Safari 보이는 높이 약 690px에 맞춤, 사용자 요청 2026-11-11) */
 export const home = {
-  headline: 124,
-  progress: 76,
-  /** 제목 위 여유 (글자 윗부분이 잘리지 않게) */
-  headlineTop: 12,
+  headline: 58, // 홈은 소식 2줄까지 한 화면에 (사용자 확정 2026-12-04, 72 → 58)
+  progress: 44,
+  headlineTop: 4, // 토스판은 줄 높이가 넉넉해(0.95) 덜 필요 — 소식 2줄 자리
 } as const;
 
 export const line = {
-  /** 큰 구획 (머리와 몸 구분) */
-  section: 6,
-  /** 순위 행 */
-  row: 1.5,
-  /** 버튼처럼 누르는 네모의 테두리 (그룹 탭 전환, −/+) */
-  box: 2,
+  section: 1,
+  row: 1,
+  box: 0, // 토스판은 테두리 대신 연회색 바탕
   /** 내 잔디의 빈 날 칸 테두리 (토스판은 테두리 대신 연회색 바탕) */
-  cell: 1,
-  /** 고른 칸(운동·몸 색 모양) 테두리 */
-  selected: 2,
-  /** 체크 상자 테두리 */
+  cell: 0,
+  selected: 2, // 고른 칸은 토스판도 테두리로 보여 준다 (box 0이면 안 보였다)
   check: 2,
 } as const;
 
-/** 스티커 기울기 범위 (-6° ~ +3°), 한 카드에 스티커 7개 이하 */
 export const sticker = {
   minRotate: -6,
   maxRotate: 3,

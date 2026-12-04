@@ -215,14 +215,12 @@ const styles = StyleSheet.create({
   headlineSmall: { fontSize: 96, lineHeight: 96 * 0.9, letterSpacing: -4 },
   sentence: { color: color.black, paddingTop: space(4) },
   switchNote: { paddingBottom: space(3) },
-  // 웹판: 검정 테두리 상자 / 토스판: 연회색 둥근 칸 (토스판 디자인 B안)
-  card: { marginTop: space(5), borderWidth: IS_TOSS ? 0 : 2, borderColor: color.black, borderRadius: radius.card, backgroundColor: IS_TOSS ? color.surface : undefined, padding: space(4), gap: space(3) },
+  // 연회색 둥근 칸 (웹·토스 같은 모양)
+  card: { marginTop: space(5), borderRadius: radius.card, backgroundColor: color.surface, padding: space(4), gap: space(3) },
   cardRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space(3) },
   groupName: { color: color.black, fontSize: 24, lineHeight: 30, flexShrink: 1 },
-  bar: IS_TOSS
-    ? { height: space(2), borderRadius: space(1), overflow: 'hidden', backgroundColor: color.line }
-    : { height: line.section, backgroundColor: color.cream, borderWidth: 1, borderColor: color.black },
-  barFill: { height: '100%', backgroundColor: IS_TOSS ? color.red : color.black },
+  bar: { height: space(2), borderRadius: space(1), overflow: 'hidden', backgroundColor: color.line },
+  barFill: { height: '100%', backgroundColor: color.red },
   members: { gap: space(4), paddingTop: space(6), paddingBottom: space(4) },
   center: { textAlign: 'center' },
 });

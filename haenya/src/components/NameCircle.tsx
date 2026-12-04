@@ -26,7 +26,7 @@ export function NameCircle({
           selected && styles.selected,
         ]}
       >
-        <Text numberOfLines={1} style={{ ...font.display, fontSize: fs, color: kakao ? color.black : color.cream }}>
+        <Text numberOfLines={1} style={{ ...font.display, fontSize: fs, color: selected ? color.onRed : kakao ? color.black : color.cream }}>
           {name}
         </Text>
       </View>

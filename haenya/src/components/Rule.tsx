@@ -1,7 +1,11 @@
 import { View } from 'react-native';
-import { color, line } from '../theme';
+import { color, layout, line, space } from '../theme';
 
-/** 검정 구분선. section(6px)은 머리와 몸, row(1.5px)는 순위 행 */
+/**
+ * 토스판 구분: section = 화면 폭 전체 연회색 띠(TDS 구획 나눔), row = 가는 선.
+ * 원래: src/components/Rule.tsx (검정 선)
+ */
 export function Rule({ weight = 'section' }: { weight?: keyof typeof line }) {
-  return <View style={{ height: line[weight], backgroundColor: color.line }} />;
+  if (weight === 'row') return <View style={{ height: line.row, backgroundColor: color.line }} />;
+  return <View style={{ height: space(2), backgroundColor: color.surface, marginHorizontal: -layout.gutter, marginVertical: space(2) + 2 }} />;
 }

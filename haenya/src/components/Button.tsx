@@ -1,19 +1,16 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
-import { color, layout, space, type } from '../theme';
+import { color, layout, radius, space, type } from '../theme';
 
 type Variant = 'primary' | 'secondary' | 'poke' | 'text';
 
 /**
- * primary: 검정 블록 + 크림 글자. 화면당 1개.
- * secondary: 검정 테두리.
- * poke: 빨강 블록 + 검정 글자. 무소식 친구 옆에만.
- * text: 밑줄 글자 링크 ("나중에, 홈으로" 같은 작은 선택지)
+ * 토스판 버튼 (TDS 모양: 둥근 모서리, 글자 가운데, 화살표 없음). 원래: src/components/Button.tsx
+ * primary: 빨강 + 흰 글자 / secondary: 연회색 + 검정 글자 / poke: 작은 빨강(fill이면 큰) / text: 회색 글자
  */
 export function Button({
   label,
   onPress,
   variant = 'primary',
-  arrow = variant === 'primary' || variant === 'secondary',
   disabled,
   busy,
   fill,
@@ -24,17 +21,17 @@ export function Button({
   arrow?: boolean;
   disabled?: boolean;
   busy?: boolean;
-  /** 부모 폭을 꽉 채운다 (poke는 기본이 글자 폭) */
   fill?: boolean;
 }) {
   if (variant === 'text') {
     return (
       <Pressable accessibilityRole="link" onPress={onPress} disabled={disabled} style={styles.textBtn}>
-        <Text style={[type.caption, styles.textLabel]}>{label}</Text>
+        <Text style={[type.button, styles.textLabel]}>{label}</Text>
       </Pressable>
     );
   }
   const v = variants[variant];
+  const small = variant === 'poke' && !fill;
   const off = disabled || busy;
   return (
     <Pressable
@@ -42,31 +39,35 @@ export function Button({
       accessibilityState={{ disabled: !!off, busy: !!busy }}
       onPress={onPress}
       disabled={off}
-      style={[styles.base, v.box, fill && styles.fill, disabled && styles.disabled]}
+      style={({ pressed }) => [styles.base, small && styles.small, v.box, fill && styles.fill, disabled && styles.disabled, pressed && styles.pressed]}
     >
-      <Text style={[type.button, { color: v.text }]}>{label}</Text>
-      {busy ? <ActivityIndicator color={v.text} /> : arrow ? <Text style={[type.button, { color: v.text }]}>→</Text> : null}
+      {busy ? <ActivityIndicator color={v.text} /> : (
+        <Text style={[type.button, small && styles.smallLabel, { color: v.text }]} numberOfLines={1}>{label}</Text>
+      )}
     </Pressable>
   );
 }
 
 const variants = {
-  primary: { box: { backgroundColor: color.black }, text: color.cream },
-  secondary: { box: { borderWidth: 2, borderColor: color.black }, text: color.black },
-  poke: { box: { backgroundColor: color.red, alignSelf: 'flex-start' as const }, text: color.black },
+  primary: { box: { backgroundColor: color.red }, text: color.onRed },
+  secondary: { box: { backgroundColor: color.surface }, text: color.black },
+  poke: { box: { backgroundColor: color.red, alignSelf: 'flex-start' as const }, text: color.ink },
 };
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: layout.minTouch + space(2),
+    minHeight: 56,
     paddingHorizontal: space(5),
+    borderRadius: radius.button,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: space(4),
+    justifyContent: 'center',
   },
+  small: { minHeight: 36, paddingHorizontal: space(3), borderRadius: 10 },
+  smallLabel: { fontSize: 14, lineHeight: 18 },
   fill: { alignSelf: 'stretch' },
   disabled: { opacity: 0.35 },
+  pressed: { opacity: 0.8 },
   textBtn: { minHeight: layout.minTouch, alignItems: 'center', justifyContent: 'center' },
-  textLabel: { color: color.black, textDecorationLine: 'underline' },
+  textLabel: { color: color.bodyGray, fontSize: 15 },
 });

@@ -8,7 +8,6 @@ import { BonusStar } from './BonusStar';
 import { LazyImage } from './LazyImage';
 import { Mochi } from './Mochi';
 import type { Avatar, Exercise } from '../lib/mochi';
-import { useScheme } from '../lib/useScheme';
 import { color, font, layout, space, type } from '../theme';
 import { T } from '../copy/components';
 
@@ -58,9 +57,9 @@ export function PhotoViewer({
 }) {
   const { width: w } = useWindowDimensions();
   // 휴대폰 밝게/어둡게 설정을 따른다 (사진 앨범처럼, 주소창·하단 메뉴와 같은 색 — 사용자 요청 2026-11-10)
-  const dark = useScheme() === 'dark'; // 토스판은 항상 밝게
-  const bg = dark ? color.black : color.cream;
-  const fg = dark ? color.cream : color.black;
+  // 바탕은 휴대폰 밝게/어둡게를 따른다 — 색 변수가 알아서 바뀐다(theme.ts). 토스판은 항상 밝게
+  const bg = color.cream;
+  const fg = color.black;
   const pager = useRef<ScrollViewInstance>(null);
   const strip = useRef<ScrollViewInstance>(null);
   const placed = useRef(false);
@@ -218,7 +217,7 @@ export function PhotoViewer({
           ) : null}
           {photo?.canDelete && onDelete ? (
             <View style={styles.deleteBox}>
-              {error ? <Text style={[type.caption, { color: dark ? color.highlight : color.textRed }]}>{error}</Text> : null}
+              {error ? <Text style={[type.caption, { color: color.textRed }]}>{error}</Text> : null}
               {confirm && photo.askCount && !busy ? (
                 // 횟수가 걸린 사진: 횟수도 뺄지 묻는다 (사용자 결정 2026-11-11)
                 <>
