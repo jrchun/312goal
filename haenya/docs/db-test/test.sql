@@ -392,3 +392,26 @@ select set_config('request.jwt.claim.sub', md5('dev1'), false);
 select checkin_photo_visible(:'dgid' || '/' || md5('toss1')::uuid || '/m_t.jpg') as "공개 후 남도 봄(t)";
 select data ->> 'exercise' as "소식에 운동(yoga)" from group_events where kind = 'checkin' and actor = md5('toss1')::uuid;
 reset role;
+
+\echo '== 27. 공개 순위: 리그 · 전체 (토스 계정만)'
+reset role;
+insert into auth.users (id, raw_user_meta_data, email)
+select md5('lg' || i)::uuid, '{"toss":true}', 'lg' || i || '@toss.haenya.app' from generate_series(1, 22) i;
+update profiles set given_name = '리' || substr(id::text, 1, 2), terms_agreed_at = now() where id in (select md5('lg' || i)::uuid from generate_series(1, 22) i);
+-- 22명이 차례로 열어 보면 리그 1(20명) + 리그 2(2명)
+select string_agg(x, '') from (
+  select (set_config('request.jwt.claim.sub', md5('lg' || i), false) is not null)::text || (league_board() ->> 'league') as x
+  from generate_series(1, 22) i order by i) q;
+select league, count(*) from league_members group by league order by league;
+set role authenticated; select set_config('request.jwt.claim.sub', md5('lg1'), false);
+select jsonb_array_length(league_board() -> 'rows') as "리그1 인원(20)";
+select league_board() ->> 'league' as "다시 열어도 같은 리그(1)";
+select (everyone_board() ->> 'total')::int > 0 as "전체 있음", everyone_board() -> 'me' ->> 'rank' is not null as "내 자리";
+select set_config('request.jwt.claim.sub', md5('dev1'), false);
+select league_board() is null as "웹 계정은 리그 없음(t)", everyone_board() is null as "웹 계정은 전체 없음(t)";
+select pg_temp.try($$select week_count_of(auth.uid(), current_date)$$) as "내부 함수 막힘";
+select set_config('request.jwt.claim.sub', md5('lg2'), false);
+update profiles set league_off = true where id = auth.uid();
+select league_board() is null as "빠지기 고르면 null(t)";
+select set_config('request.jwt.claim.sub', md5('lg1'), false);
+select jsonb_array_length(league_board() -> 'rows') as "빠진 사람 안 보임(19)";

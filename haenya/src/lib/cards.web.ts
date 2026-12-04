@@ -231,6 +231,51 @@ export async function makeNudgeCard(i: NudgeCardInput): Promise<Blob> {
   return toBlob(c);
 }
 
+export type BragCardInput = { name: string; weekLabel: string; weekCount: number; place: string };
+
+/** 내 기록 카드 1200×1200 (공개 순위에서 "내 기록으로 찌르기", 2026-12-04): 빨강 바탕 + "민지 했다." + 이번 주 N번 · 리그 7위 */
+export async function makeBragCard(i: BragCardInput): Promise<Blob> {
+  const W = 1200;
+  const H = 1200;
+  await ensureFonts(`${i.name}${T.bragDid}${T.bragBand}${T.bragCount(i.weekCount)}${i.place}${i.weekLabel}${T.logo}`);
+  const { c, ctx } = canvasOf(W, H);
+  const m = 72;
+  ctx.fillStyle = color.red;
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = color.black;
+  ctx.textBaseline = 'alphabetic';
+  ctx.font = `800 34px ${GOTHIC}`;
+  ctx.fillText(T.logo, m, m + 30);
+  ctx.textAlign = 'right';
+  ctx.fillText(i.weekLabel, W - m, m + 30);
+  ctx.textAlign = 'left';
+
+  let size = 270;
+  ctx.font = `${size}px ${DISPLAY}`;
+  const widest = Math.max(ctx.measureText(i.name).width, ctx.measureText(T.bragDid).width);
+  if (widest > W - m * 2) {
+    size = Math.floor((size * (W - m * 2)) / widest);
+    ctx.font = `${size}px ${DISPLAY}`;
+  }
+  const lh = size * 0.92;
+  ctx.fillText(i.name, m - 6, m + 70 + lh);
+  ctx.fillText(T.bragDid, m - 6, m + 70 + lh * 2);
+
+  const y = m + 70 + lh * 2 + 150;
+  ctx.font = `110px ${DISPLAY}`;
+  ctx.fillText(T.bragCount(i.weekCount), m, y);
+  ctx.font = `800 40px ${GOTHIC}`;
+  ctx.fillText(i.place, m, y + 70);
+
+  const bandH = 170;
+  ctx.fillStyle = color.black;
+  ctx.fillRect(0, H - bandH, W, bandH);
+  ctx.fillStyle = color.cream;
+  ctx.font = `70px ${DISPLAY}`;
+  ctx.fillText(T.bragBand, m, H - bandH / 2 + 26);
+  return toBlob(c);
+}
+
 export type WeeklyCardInput = {
   groupName: string;
   weekLabel: string; // "2026 · 12월 1주 결산"

@@ -19,4 +19,6 @@ export type WeeklyCardInput = {
 };
 export const makeWeeklyCard = (_i: WeeklyCardInput) => notYet();
 export const makeEventCard = () => notYet();
+export const makeBragCard = (_i: BragCardInput) => notYet();
+export type BragCardInput = { name: string; weekLabel: string; weekCount: number; place: string };
 export const makeInviteCard = (_i: { groupName: string }) => notYet();

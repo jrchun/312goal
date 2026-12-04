@@ -32,7 +32,7 @@ const Ctx = createContext<SessionState | null>(null);
  */
 async function loadUserData(userId: string) {
   const [{ data: profile, error: e1 }, { data: member, error: e2 }, { data: pin, error: e3 }] = await Promise.all([
-    supabase.from('profiles').select('id, nickname, family_name, given_name, avatar_url, terms_agreed_at, mochi').eq('id', userId).maybeSingle(),
+    supabase.from('profiles').select('id, nickname, family_name, given_name, avatar_url, terms_agreed_at, mochi, league_off').eq('id', userId).maybeSingle(),
     supabase
       .from('group_members')
       .select('season_goal, role, joined_at, group:groups(id, name, invite_code, weekly_goal, season_goal, owner_id)')

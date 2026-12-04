@@ -4,6 +4,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../../components/Button';
 import { Label, Notice } from '../../components/Form';
 import { PhotoGrid } from '../../components/PhotoGrid';
+import { PublicRank } from '../../components/PublicRank';
+import { IS_TOSS } from '../../lib/target';
+import { getPref, setPref } from '../../lib/prefs';
 import { PhotoViewer, ViewerPhoto } from '../../components/PhotoViewer';
 import { RankRow } from '../../components/RankRow';
 import { Rule } from '../../components/Rule';
@@ -37,6 +40,16 @@ export default function Group() {
   const [open, setOpen] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const [view, setView] = useState<'rank' | 'photos' | 'feed'>('rank');
+  // 순위 범위 (토스판만, 사용자 결정 2026-12-04): 우리 그룹 / 이번 주 리그 / 전체. 마지막에 본 걸 기억, 처음엔 혼자면 리그
+  const [scopePick, setScopePick] = useState<'group' | 'league' | 'all' | null>(() => {
+    const v = IS_TOSS ? getPref('rank-scope') : null;
+    return v === 'group' || v === 'league' || v === 'all' ? v : null;
+  });
+  const scope = !IS_TOSS ? 'group' : scopePick ?? (data && data.board.length <= 1 ? 'league' : 'group');
+  const pickScope = (v: 'group' | 'league' | 'all') => {
+    setScopePick(v);
+    setPref('rank-scope', v);
+  };
   const feed = useCache<FeedEvent[]>(group ? feedKey(group.id) : null);
 
   // 저장된 게 있으면 바로 보여주고, 탭에 올 때마다 뒤에서 새로 받는다 (요청 1번)
@@ -198,7 +211,31 @@ export default function Group() {
               );
             })}
           </View>
-          {view === 'rank' ? rankList : view === 'feed' ? feedList : photos.length ? <PhotoGrid cols={4} items={items} onPress={setOpen} /> : empty}
+          {view === 'rank' && IS_TOSS ? (
+            <View style={styles.scopes}>
+              {(
+                [
+                  ['group', T.scopeGroup],
+                  ['league', T.scopeLeague],
+                  ['all', T.scopeAll],
+                ] as const
+              ).map(([k, label]) => {
+                const on = scope === k;
+                return (
+                  <Pressable
+                    key={k}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: on }}
+                    onPress={() => pickScope(k)}
+                    style={[styles.scope, on && styles.scopeOn]}
+                  >
+                    <Text style={[type.caption, { color: color.black }, on && styles.scopeTextOn]}>{label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
+          {view === 'rank' && scope !== 'group' && group ? <PublicRank scope={scope} group={group} /> : view === 'rank' ? rankList : view === 'feed' ? feedList : photos.length ? <PhotoGrid cols={4} items={items} onPress={setOpen} /> : empty}
         </>
       ) : null}
 
@@ -235,6 +272,10 @@ const styles = StyleSheet.create({
   segOn: { backgroundColor: color.black },
   segOff: { backgroundColor: color.surface },
   note: { paddingTop: space(2) },
+  scopes: { flexDirection: 'row', gap: space(4), paddingBottom: space(2) },
+  scope: { minHeight: layout.minTouch, justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
+  scopeOn: { borderBottomColor: color.black },
+  scopeTextOn: { fontWeight: '800' },
   feedDay: { color: color.black, paddingBottom: space(1) },
   feedDayGap: { paddingTop: space(4) },
   feedRow: { flexDirection: 'row', alignItems: 'baseline', gap: space(3), paddingVertical: space(2), borderTopWidth: line.row, borderTopColor: color.line },

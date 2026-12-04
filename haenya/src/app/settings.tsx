@@ -3,7 +3,8 @@ import { Redirect, router } from 'expo-router';
 import { ReactNode, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '../components/Button';
-import { Field, Label, Notice, PinField } from '../components/Form';
+import { Check, Field, Label, Notice, PinField } from '../components/Form';
+import { IS_TOSS } from '../lib/target';
 import { Rule } from '../components/Rule';
 import { Screen } from '../components/Screen';
 import { deleteMyAccount, leaveGroup } from '../lib/account';
@@ -138,6 +139,22 @@ export default function Settings() {
           {/* 목표는 모두 주 3회 · 올해 150(남은 날만큼)으로 고정 — 사용자 결정 2026-12-04 */}
           <Label>{T.myGoal}</Label>
           <Text style={type.caption}>{T.goalNow(g.weekly_goal, m.season_goal)}</Text>
+        </Section>
+      ) : null}
+
+      {IS_TOSS && s.profile && uid ? (
+        // 공개 순위(리그·전체)에 이름·이번 주 횟수가 보인다 → 빠질 수 있게 (2026-12-04)
+        <Section>
+          <Check
+            checked={!s.profile.league_off}
+            onToggle={() =>
+              run('league', () => supabase.from('profiles').update({ league_off: !s.profile?.league_off }).eq('id', uid), T.changed)
+            }
+          >
+            {T.leagueOn}
+          </Check>
+          <Text style={type.caption}>{T.leagueNote}</Text>
+          <Notice tone={msg.league?.tone}>{msg.league?.text}</Notice>
         </Section>
       ) : null}
 
