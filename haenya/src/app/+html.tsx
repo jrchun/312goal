@@ -47,7 +47,7 @@ export default function Root({ children }: PropsWithChildren) {
         {IS_TOSS ? (
           <>
             <meta name="color-scheme" content="light only" />
-            <meta name="theme-color" content={pageColor.light} />
+            <meta name="theme-color" content={pageColor.toss} />
           </>
         ) : (
           <>
