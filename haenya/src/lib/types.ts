@@ -9,6 +9,8 @@ export type Profile = {
   terms_agreed_at: string | null;
   /** 모찌 캐릭터 꾸미기 (null이면 기본). 읽을 때 toAvatar()로 */
   mochi?: unknown;
+  /** 리그·전체 순위에서 빠지기 (토스판, 2026-12-04) */
+  league_off?: boolean;
 };
 
 export type Group = {

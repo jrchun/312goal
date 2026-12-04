@@ -15,6 +15,10 @@ export const T = {
   nudgeWaiting: '다들 기다리는 중.',
   /** 재촉 카드 아래 띠 (한 번 더 재촉) */
   nudgeBand: '했냐고.',
+  /** 내 기록 카드 (공개 순위에서 찌르기 대신, 2026-12-04) */
+  bragDid: '했다.',
+  bragCount: (n: number) => `이번 주 ${n}번`,
+  bragBand: '너는 했냐?',
   weeklyHead: ['지난주', '우리는', '했다.'],
   weeklyTotal: '그룹 합계',
   weeklyAchieved: '주간 목표 달성',

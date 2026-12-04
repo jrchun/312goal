@@ -1448,6 +1448,100 @@ grant execute on function public.get_invite_preview(text), public.haenya_today()
 to anon, authenticated;
 
 -- ---------------------------------------------------------------------
+-- 10b. 공개 순위: 이번 주 리그(20명) · 전체 (토스판 먼저, 사용자 결정 2026-12-04)
+-- ---------------------------------------------------------------------
+-- 토스 계정만. 이름(given_name)과 이번 주 횟수만 보인다. profiles.league_off = 리그·전체에서 빼기.
+-- 리그: 그 주에 처음 열어 본 순서대로 20명씩 채운다(예약 작업 없이 읽을 때 배정). 월요일(새 주)마다 새로.
+alter table public.profiles add column if not exists league_off boolean not null default false;
+grant update (league_off) on public.profiles to authenticated;
+
+create table if not exists public.league_members (
+  week       date not null,
+  user_id    uuid not null references auth.users on delete cascade,
+  league     int  not null,
+  created_at timestamptz not null default now(),
+  primary key (week, user_id)
+);
+create index if not exists league_members_week_league on public.league_members (week, league);
+alter table public.league_members enable row level security;  -- 정책 없음 = 함수로만
+revoke all on public.league_members from anon, authenticated;
+
+create or replace function public.is_toss_user(p_user uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from auth.users a where a.id = p_user and a.email like '%@toss.haenya.app')
+$$;
+
+-- 이번 주 횟수 (그룹 상관없이 내 인정 인증)
+create or replace function public.week_count_of(p_user uuid, p_week date)
+returns int language sql stable security definer set search_path = public as $$
+  select count(*)::int from public.checkins c
+  where c.user_id = p_user and c.counted and c.check_date >= p_week and c.check_date < p_week + 7
+$$;
+
+-- 내 리그: {league, rows:[{rank, name, week_count, is_me}]} · 토스 계정이 아니거나 빠지기를 골랐으면 null
+create or replace function public.league_board()
+returns jsonb language plpgsql volatile security definer set search_path = public as $$
+declare
+  uid uuid := auth.uid();
+  wk date := public.week_start(public.haenya_today());
+  lg int;
+  res jsonb;
+begin
+  if uid is null then raise exception 'NOT_LOGGED_IN'; end if;
+  if not public.is_toss_user(uid) or coalesce((select league_off from public.profiles where id = uid), false) then
+    return null;
+  end if;
+  select league into lg from public.league_members where week = wk and user_id = uid;
+  if lg is null then
+    perform pg_advisory_xact_lock(hashtext('league:' || wk::text));
+    select l.league into lg from public.league_members l where l.week = wk
+      group by l.league having count(*) < 20 order by l.league desc limit 1;
+    if lg is null then
+      select coalesce(max(league), 0) + 1 into lg from public.league_members where week = wk;
+    end if;
+    insert into public.league_members (week, user_id, league) values (wk, uid, lg)
+      on conflict (week, user_id) do nothing;
+    select league into lg from public.league_members where week = wk and user_id = uid;
+  end if;
+  select jsonb_build_object('league', lg, 'rows', coalesce(jsonb_agg(r order by r.rank, r.name), '[]'::jsonb)) into res
+  from (
+    select rank() over (order by x.cnt desc)::int as rank, x.name, x.cnt as week_count, x.user_id = uid as is_me
+    from (
+      select l.user_id, coalesce(nullif(p.given_name, ''), p.nickname) as name, public.week_count_of(l.user_id, wk) as cnt
+      from public.league_members l join public.profiles p on p.id = l.user_id
+      where l.week = wk and l.league = lg and (not p.league_off or l.user_id = uid)
+    ) x
+  ) r;
+  return res;
+end $$;
+
+-- 전체: 최근 4주 안에 인증한 토스 계정(+ 나) 중 이번 주 횟수 순. 위 10명 + 내 자리 + 전체 인원
+create or replace function public.everyone_board()
+returns jsonb language sql stable security definer set search_path = public as $$
+  with today as (select public.week_start(public.haenya_today()) as wk, public.haenya_today() as d),
+  people as (
+    select p.id as user_id, coalesce(nullif(p.given_name, ''), p.nickname) as name,
+           public.week_count_of(p.id, (select wk from today)) as cnt
+    from public.profiles p
+    where public.is_toss_user(p.id) and not p.is_placeholder
+      and (p.id = auth.uid()
+           or (not p.league_off and exists (select 1 from public.checkins c, today
+                 where c.user_id = p.id and c.counted and c.check_date > today.d - 28)))
+  ),
+  ranked as (
+    select rank() over (order by cnt desc)::int as rank, name, cnt as week_count, user_id = auth.uid() as is_me from people
+  )
+  select case when auth.uid() is null or not public.is_toss_user(auth.uid())
+                or coalesce((select league_off from public.profiles where id = auth.uid()), false) then null
+         else jsonb_build_object(
+           'total', (select count(*) from ranked),
+           'top', coalesce((select jsonb_agg(r order by r.rank, r.name) from (select * from ranked order by rank, name limit 10) r), '[]'::jsonb),
+           'me', (select to_jsonb(r) from ranked r where r.is_me limit 1)) end
+$$;
+-- 내부용(위 두 함수 안에서만): 앱에서 직접 못 부르게
+revoke execute on function public.is_toss_user(uuid), public.week_count_of(uuid, date) from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------
 -- 11. 사진 저장소 (비공개 버킷)
 -- ---------------------------------------------------------------------
 -- 경로: {group_id}/{user_id}/{uuid}.jpg  · 같은 그룹 멤버만 읽기 · 본인 폴더에만 올리기·지우기
