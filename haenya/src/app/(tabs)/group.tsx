@@ -117,7 +117,7 @@ export default function Group() {
 
   const invite = async () => {
     if (!group) return;
-    const r = await copyOrShareInvite(group.invite_code);
+    const r = await copyOrShareInvite(group.id);
     setNotice(r === 'copied' ? T.copied : r === 'failed' ? T.copyFailed : '');
   };
 

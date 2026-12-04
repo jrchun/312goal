@@ -38,6 +38,9 @@ export type InvitePreview = {
   week_target: number | null;
   season_year: number;
   is_full: boolean;
+  group_id: string;
+  /** invite = 유효한 초대장(3일) / expired = 기한 지남 / group = 그룹 고정 코드(새 합류 불가) */
+  invite_state: 'invite' | 'expired' | 'group';
 };
 
 /** group_week_board() 한 줄 */
