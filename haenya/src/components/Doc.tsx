@@ -7,6 +7,7 @@ import { Label } from './Form';
 import { Rule } from './Rule';
 import { Screen } from './Screen';
 import { T } from '../copy/components';
+import { IS_TOSS } from '../lib/target';
 
 /** 약관·방침처럼 글이 긴 화면: 큰 제목 + 6px 선 + 섹션(라벨 + 문장) */
 export function Doc({ title, updated, children }: { title: string; updated: string; children: ReactNode }) {
@@ -16,9 +17,14 @@ export function Doc({ title, updated, children }: { title: string; updated: stri
       <Rule />
       <Text style={[type.caption, styles.updated]}>{updated}</Text>
       <View style={styles.body}>{children}</View>
-      <View style={styles.actions}>
-        <Button variant="secondary" label={T.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-      </View>
+      {/* 토스판은 토스 바의 뒤로 버튼만 (자체 뒤로 버튼과 같이 보이면 안 된다) */}
+      {IS_TOSS ? (
+        <View style={styles.actions} />
+      ) : (
+        <View style={styles.actions}>
+          <Button variant="secondary" label={T.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+        </View>
+      )}
     </Screen>
   );
 }

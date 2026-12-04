@@ -415,3 +415,36 @@ update profiles set league_off = true where id = auth.uid();
 select league_board() is null as "빠지기 고르면 null(t)";
 select set_config('request.jwt.claim.sub', md5('lg1'), false);
 select jsonb_array_length(league_board() -> 'rows') as "빠진 사람 안 보임(19)";
+reset role;
+
+\echo '== 28. 이름 금지어'
+set role authenticated; select set_config('request.jwt.claim.sub', md5('lg3'), false);
+select pg_temp.try($$update profiles set given_name = '시1 발' where id = auth.uid()$$) as "욕설 이름(ERR NAME_BANNED)";
+select pg_temp.try($$update profiles set family_name = '개', given_name = '새끼' where id = auth.uid()$$) as "성+이름 합쳐서(ERR NAME_BANNED)";
+select pg_temp.try($$update profiles set given_name = '민지' where id = auth.uid()$$) as "보통 이름(ok)";
+select pg_temp.try($$update profiles set league_off = true where id = auth.uid()$$) as "이름 안 바꾸는 수정(ok)";
+select name_banned('운영자 민지') as "사칭(t)", name_banned('토스') as "토스 한 단어(f)", name_banned('시바견') as "시바견(f)";
+select pg_temp.try($$select create_group('ㅅㅂ 모임')$$) as "그룹 이름(ERR NAME_BANNED)";
+reset role;
+
+\echo '== 29. 그룹 옮기기 (기록 유지)'
+set role authenticated; select set_config('request.jwt.claim.sub', md5('lg3'), false);
+select (create_group('옮길 그룹')).invite_code as code_a \gset
+select set_config('request.jwt.claim.sub', md5('lg4'), false);
+select (create_group('새 그룹')).invite_code as code_b \gset
+reset role;
+insert into checkins (group_id, user_id, check_date, photo_path, date_verified, counted)
+select g.id, md5('lg3')::uuid, current_date - i, g.id || '/' || md5('lg3')::uuid || '/mv' || i || '.jpg', true, true
+from groups g, generate_series(1, 3) i where g.invite_code = :'code_a';
+update group_members set joined_at = now() - interval '20 days', season_goal = 150 where user_id = md5('lg3')::uuid;
+set role authenticated; select set_config('request.jwt.claim.sub', md5('lg3'), false);
+select pg_temp.try(format('select join_group(%L)', :'code_b')) as "그냥 합류는 막힘(ERR ALREADY_IN_GROUP)";
+select (move_group(:'code_b')).name as "옮긴 그룹(새 그룹)";
+reset role;
+select count(*) as "기록 따라옴(3)" from checkins c join groups g on g.id = c.group_id where c.user_id = md5('lg3')::uuid and g.invite_code = :'code_b';
+select not exists (select 1 from groups where invite_code = :'code_a') as "혼자였던 그룹은 지워짐(t)";
+select season_goal as "목표 유지(150)", joined_at < now() - interval '19 days' as "들어온 날 유지(t)" from group_members where user_id = md5('lg3')::uuid;
+set role authenticated; select set_config('request.jwt.claim.sub', md5('lg4'), false);
+select checkin_photo_visible((select photo_path from checkins where photo_path like '%/mv1.jpg')) as "새 그룹 친구가 사진 봄(t)";
+select (move_group(:'code_b')).name as "이미 그 그룹이면 그대로(새 그룹)";
+reset role;

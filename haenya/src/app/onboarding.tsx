@@ -51,8 +51,9 @@ export default function Onboarding() {
     <Screen
       footer={
         <>
-          <Button label={T.start} onPress={() => router.replace('/home')} />
-          <Button variant="secondary" label={T.real} onPress={() => router.replace('/checkin')} />
+          {/* 주 버튼 = 진짜 첫 인증, 보조 = 홈으로 (예전엔 "시작하기"가 무엇을 하는지 알 수 없었다) */}
+          <Button label={T.real} onPress={() => router.replace('/checkin')} />
+          <Button variant="secondary" label={T.start} onPress={() => router.replace('/home')} />
         </>
       }
     >

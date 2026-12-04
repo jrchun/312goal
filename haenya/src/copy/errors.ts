@@ -11,6 +11,7 @@ export const messages: Record<string, string> = {
   TARGET_NOT_IN_GROUP: '우리 그룹 사람이 아니다.',
   GROUP_FULL: '꽉 찼다. 한 그룹은 12명까지.',
   ALREADY_IN_GROUP: '이미 다른 그룹에 있다.',
+  NAME_BANNED: '그 이름은 못 쓴다. 금지어가 들어 있다. 다른 이름으로 해.',
   INVALID_CODE: '없는 초대 링크다.',
   NOT_A_MEMBER: '이 그룹 멤버가 아니다.',
   NOT_LOGGED_IN: '로그인부터 하자.',

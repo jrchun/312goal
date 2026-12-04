@@ -71,7 +71,7 @@ export default function Start() {
         ...(agreedBefore ? {} : { terms_agreed_at: new Date().toISOString() }),
       };
       const { error: e1 } = await supabase.from('profiles').update(fields).eq('id', uid);
-      if (e1) throw new Error('SAVE_FAILED');
+      if (e1) throw new Error(e1.message === 'NAME_BANNED' ? 'NAME_BANNED' : 'SAVE_FAILED');
       if (needPin) {
         const { error: e2 } = await supabase.rpc('set_my_pin', { p_pin: pin });
         if (e2) throw new Error(e2.message);

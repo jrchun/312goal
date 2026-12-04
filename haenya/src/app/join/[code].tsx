@@ -12,7 +12,7 @@ import { profileComplete, useSession } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
 import { IS_TOSS } from '../../lib/target';
 import type { InvitePreview, RestoreCandidate } from '../../lib/types';
-import { color, line, space, type } from '../../theme';
+import { color, line, radius, space, type } from '../../theme';
 import { T } from '../../copy/join';
 import { fitHeadline, useHeadlineWidth } from '../../lib/fit';
 
@@ -31,6 +31,7 @@ export default function Join() {
   const [memberList, setMembers] = useState<RestoreCandidate[] | null>(null); // null = 불러오는 중
   const members = memberList ?? [];
   const [asNew, setAsNew] = useState(false);
+  const [confirmMove, setConfirmMove] = useState(false);
   const joining = useRef(false);
   // 화면 아래에 깔려 있는(안 보이는) 초대 화면이 같이 합류 요청을 보내지 않게, 보이는 화면만 합류한다
   const [focused, setFocused] = useState(false);
@@ -81,6 +82,21 @@ export default function Join() {
   if (focused && loggedIn && agreed && alreadyHere) return <Redirect href="/home" />;
   if (focused && loggedIn && !agreed) return <Redirect href={`/login?next=${encodeURIComponent(`/join/${code}`)}` as never} />;
 
+  // 그룹 옮기기: 지금 그룹에서 나가고 이 그룹으로. 내 인증 기록은 DB move_group이 같이 옮긴다
+  const move = async () => {
+    setBusy(true);
+    setError('');
+    const { error: e } = await supabase.rpc('move_group', { p_code: code });
+    if (e) {
+      setBusy(false);
+      setError(errorMessage(e));
+      return;
+    }
+    await s.refresh();
+    router.replace('/joined');
+  };
+  const curGroup = s.membership?.group.name ?? '';
+
   // 로그인 전: 가입하고 돌아오면 바로 새 멤버로 합류(fresh=1). 빈 자리를 물어보는 중이면: 새로 들어간다
   const join = () => (askSeat ? setAsNew(true) : router.push(`/login?next=${encodeURIComponent(`/join/${code}?fresh=1`)}` as never));
 
@@ -93,11 +109,22 @@ export default function Join() {
     <>
       <Notice tone="error">
         {error ||
-          (preview?.is_full && !alreadyHere ? errorMessage({ message: 'GROUP_FULL' }) : '') ||
-          (otherGroup && (IS_TOSS || !members.length) ? errorMessage({ message: 'ALREADY_IN_GROUP' }) : '')}
+          (preview?.is_full && !alreadyHere ? errorMessage({ message: 'GROUP_FULL' }) : '')}
       </Notice>
-      {otherGroup ? (
-        <Button variant="text" label={T.backToGroup(s.membership?.group.name ?? '')} onPress={() => router.replace('/home')} />
+      {otherGroup && invalid ? (
+        <Button variant="text" label={T.backToGroup(curGroup)} onPress={() => router.replace('/home')} />
+      ) : otherGroup && confirmMove ? (
+        <>
+          <Notice>{T.moveConfirm(curGroup)}</Notice>
+          <Button label={T.moveYes} onPress={move} busy={busy} />
+          <Button variant="text" label={T.moveNo} onPress={() => setConfirmMove(false)} disabled={busy} />
+        </>
+      ) : otherGroup ? (
+        <>
+          {IS_TOSS || !members.length ? <Notice>{T.moveNote(curGroup)}</Notice> : null}
+          <Button label={T.move} onPress={() => setConfirmMove(true)} disabled={preview === undefined} />
+          <Button variant="text" label={T.backToGroup(curGroup)} onPress={() => router.replace('/home')} />
+        </>
       ) : invalid ? (
         <Button label={T.first} onPress={() => router.replace('/')} />
       ) : alreadyHere ? (
@@ -184,11 +211,14 @@ const styles = StyleSheet.create({
   headlineSmall: { fontSize: 96, lineHeight: 96 * 0.9, letterSpacing: -4 },
   sentence: { color: color.black, paddingTop: space(4) },
   switchNote: { paddingBottom: space(3) },
-  card: { marginTop: space(5), borderWidth: 2, borderColor: color.black, padding: space(4), gap: space(3) },
+  // 웹판: 검정 테두리 상자 / 토스판: 연회색 둥근 칸 (토스판 디자인 B안)
+  card: { marginTop: space(5), borderWidth: IS_TOSS ? 0 : 2, borderColor: color.black, borderRadius: radius.card, backgroundColor: IS_TOSS ? color.surface : undefined, padding: space(4), gap: space(3) },
   cardRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space(3) },
   groupName: { color: color.black, fontSize: 24, lineHeight: 30, flexShrink: 1 },
-  bar: { height: line.section, backgroundColor: color.cream, borderWidth: 1, borderColor: color.black },
-  barFill: { height: '100%', backgroundColor: color.black },
+  bar: IS_TOSS
+    ? { height: space(2), borderRadius: space(1), overflow: 'hidden', backgroundColor: color.line }
+    : { height: line.section, backgroundColor: color.cream, borderWidth: 1, borderColor: color.black },
+  barFill: { height: '100%', backgroundColor: IS_TOSS ? color.red : color.black },
   members: { gap: space(4), paddingTop: space(6), paddingBottom: space(4) },
   center: { textAlign: 'center' },
 });

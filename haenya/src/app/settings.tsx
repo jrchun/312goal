@@ -75,10 +75,13 @@ export default function Settings() {
 
   return (
     <Screen>
-      <View style={styles.top}>
-        <Button variant="text" label={T.back} onPress={back} />
-      </View>
-      <Text style={styles.title}>{T.title}</Text>
+      {/* 토스판은 위쪽 토스 바의 뒤로 버튼이 있어 자체 뒤로 버튼을 같이 두지 않는다(앱인토스 출시 체크리스트) */}
+      {IS_TOSS ? null : (
+        <View style={styles.top}>
+          <Button variant="text" label={T.back} onPress={back} />
+        </View>
+      )}
+      <Text style={[styles.title, IS_TOSS && styles.titleToss]}>{T.title}</Text>
 
       {/* 내 정보 / 그룹 / 계정 / 정보 로 묶는다 (예전엔 한 줄로 길게 이어지고 선이 겹쳤다) */}
       <Group title={T.groupMe} />
@@ -326,6 +329,7 @@ function Section({ children, first }: { children: ReactNode; first?: boolean }) 
 
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', paddingTop: space(2) },
+  titleToss: { paddingTop: space(6) },
   title: { ...type.rankName, fontSize: 56, lineHeight: 60, color: color.black, paddingBottom: space(3) },
   group: { paddingTop: space(8) },
   groupTitle: { ...type.rankName, fontSize: 26, lineHeight: 30, color: color.black, paddingTop: space(2) },

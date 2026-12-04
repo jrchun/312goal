@@ -21,7 +21,11 @@ export const T = {
   scopeGroup: '우리 그룹',
   scopeLeague: '리그',
   scopeAll: '전체',
-  leagueNote: (n: number) => `리그 ${n}명 · 이번 주 횟수 순서예요. 월요일에 새로 짝지어요.`,
+  // 리그가 아직 덜 찼으면(출시 초반) 비어 보이지 않게 "들어오는 대로 20명까지"를 알려 준다
+  leagueNote: (n: number) =>
+    n < 20
+      ? `지금 리그 ${n}명이에요. 이번 주에 들어오는 사람이 20명까지 같이 들어와요. 이번 주 횟수 순서예요.`
+      : `리그 ${n}명 · 이번 주 횟수 순서예요. 월요일에 새로 짝지어요.`,
   nextPlace: (place: number) => `한 번만 더 하면 ${place}위예요.`,
   topPlace: '지금 1위예요.',
   allNote: (total: number, pct: number) => `전체 ${total}명 중 상위 ${pct}% · 이번 주 횟수 순서예요`,
