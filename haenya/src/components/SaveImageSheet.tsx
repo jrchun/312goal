@@ -1,5 +1,5 @@
 import { Image, Modal, StyleSheet, Text, View } from 'react-native';
-import { color, space, type } from '../theme';
+import { color, radius, space, type } from '../theme';
 import { Button } from './Button';
 import { T } from '../copy/components';
 
@@ -19,8 +19,8 @@ export function SaveImageSheet({ uri, onClose }: { uri: string | null; onClose: 
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: color.black, alignItems: 'center', justifyContent: 'center', padding: space(5) },
-  box: { width: '100%', maxWidth: 390, gap: space(4), backgroundColor: color.cream, padding: space(5) },
+  backdrop: { flex: 1, backgroundColor: color.scrim, alignItems: 'center', justifyContent: 'center', padding: space(5) },
+  box: { width: '100%', maxWidth: 390, gap: space(4), backgroundColor: color.cream, borderRadius: radius.card, padding: space(5) },
   img: { width: '100%', aspectRatio: 9 / 16, maxHeight: 520 },
   text: { color: color.black },
 });

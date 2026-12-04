@@ -6,7 +6,7 @@
  * 주간 영상(kind 'week'): 그 주 사진을 1초씩, 숫자는 그 주 횟수/주간 목표, 끝은 "12월 첫째 주 3번".
  */
 import { CLIP, T } from '../copy/cards';
-import { color } from '../theme';
+import { paint as color } from '../theme';
 import { bakeCaps, bakeVideo } from './bake.web';
 import { drawCover, ensureFonts, sticker } from './cards.web';
 import { shareImage } from './share';

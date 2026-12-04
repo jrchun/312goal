@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { color, font, layout, line, space, type } from '../theme';
+import { color, font, radius, space, type } from '../theme';
 import { Button } from './Button';
 import { T } from '../copy/components';
 
@@ -7,17 +7,15 @@ import { T } from '../copy/components';
 export const SILENT_DAYS = 3;
 
 /**
- * 순위 행 3가지 상태 (가이드라인 05)
- *  기본 / 나 — 형광펜 밑줄 / 무소식 3일 이상 — 회색 취소선 + "N일째 무소식" + 찌르기
+ * 토스판 순위 줄 (TDS ListRow 모양): 이름 동그라미 + 이름 + 오른쪽 숫자.
+ * 나 = 연한 빨강 바탕, 무소식 3일 이상 = 빨간 취소선 + "N일째" + 찌르기. 원래: src/components/RankRow.tsx
  */
 export function RankRow({
   name, value, isMe, daysSilent, onPoke, poked, compact, rank, sub,
 }: {
   name: string;
   value: string;
-  /** 순위 번호 (그룹 화면). 1등은 빨강 */
   rank?: number;
-  /** 오른쪽 작은 글씨 (예: "7 / 150") */
   sub?: string;
   isMe?: boolean;
   daysSilent?: number;
@@ -26,30 +24,26 @@ export function RankRow({
   compact?: boolean;
 }) {
   const silent = !isMe && (daysSilent ?? 0) >= SILENT_DAYS;
-  const size = compact ? 24 : type.rankName.fontSize;
+  const av = compact ? 26 : 40;
   return (
-    <View style={[styles.row, compact && styles.rowCompact]}>
-      {isMe ? <View style={styles.highlight} /> : null}
-      <View style={styles.left}>
-        {rank !== undefined ? (
-          <Text numberOfLines={1} style={{ ...font.display, fontSize: 22, width: 34, color: rank === 1 ? color.red : color.black }}>{rank}</Text>
-        ) : null}
-        <Text
-          numberOfLines={1}
-          style={[
-            { ...font.display, fontSize: size, lineHeight: size * 1.2, color: silent ? color.gray : color.black },
-            silent && styles.strike,
-          ]}
-        >
-          {name}
+    <View style={[styles.row, compact && styles.rowCompact, isMe && styles.me]}>
+      {rank !== undefined ? (
+        <Text numberOfLines={1} style={[styles.rank, rank === 1 && { color: color.red }]}>{rank}</Text>
+      ) : null}
+      <View style={[styles.avatar, { width: av, height: av, borderRadius: av / 2 }, isMe && styles.avatarMe]}>
+        <Text style={[styles.avatarText, isMe && { color: color.textRed }, compact && { fontSize: 12 }]} numberOfLines={1}>
+          {[...name].slice(0, 2).join('')}
         </Text>
+      </View>
+      <View style={styles.mid}>
+        <Text numberOfLines={1} style={[styles.name, silent && styles.strike]}>{name}</Text>
         {silent ? <Text style={styles.silent}>{T.silent(daysSilent ?? 0)}</Text> : null}
       </View>
       {silent && onPoke ? (
         <Button variant="poke" label={poked ? T.poked : T.poke} onPress={onPoke} disabled={poked} />
       ) : (
         <View style={styles.right}>
-          <Text style={{ ...font.display, fontSize: compact ? size : 22, lineHeight: size * 1.2, color: color.black }}>{value}</Text>
+          <Text style={styles.value}>{value}</Text>
           {sub ? <Text style={[type.caption, styles.sub]}>{sub}</Text> : null}
         </View>
       )}
@@ -58,22 +52,20 @@ export function RankRow({
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: space(3),
-    minHeight: 52,
-    borderTopWidth: line.row,
-    borderTopColor: color.line,
-    paddingVertical: space(1),
-  },
-  rowCompact: { minHeight: 36, paddingVertical: 0 },
-  // 형광펜: 글자 아래쪽 절반에 깔리는 띠
-  highlight: { position: 'absolute', left: 0, right: 0, bottom: space(1), height: 12, backgroundColor: color.highlight },
-  left: { flexDirection: 'row', alignItems: 'center', gap: space(2), flexShrink: 1 },
-  strike: { textDecorationLine: 'line-through', textDecorationColor: color.red },
-  silent: { ...font.bodyBold, fontSize: 12, color: color.textRed },
+  // 모든 줄에 같은 안쪽 여백 → "나" 줄 바탕이 다른 줄과 같은 끝선 안에 들어온다
+  row: { flexDirection: 'row', alignItems: 'center', gap: space(3), minHeight: 60, paddingVertical: space(2), paddingHorizontal: space(3) },
+  rowCompact: { minHeight: 36, paddingVertical: 2 }, // 홈 소식 2줄까지 한 화면에 (2026-12-04)
+  // 바탕이 좌우 여백 밖으로 나가지 않게 (다른 줄과 끝선 맞춤). 안쪽 여백만 준다
+  me: { backgroundColor: color.highlight, borderRadius: radius.button - 2 },
+  rank: { ...font.bodyBold, fontSize: 17, width: 22, color: color.black },
+  avatar: { backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center' },
+  avatarMe: { backgroundColor: color.avatarMe },
+  avatarText: { ...font.bodyBold, fontSize: 14, color: color.bodyGray },
+  mid: { flex: 1, gap: 2 },
+  name: { ...font.bodySemi, fontSize: 17, color: color.black },
+  strike: { textDecorationLine: 'line-through', textDecorationColor: color.red, color: color.bodyGray },
+  silent: { ...font.bodySemi, fontSize: 13, color: color.textRed },
   right: { flexDirection: 'row', alignItems: 'baseline', gap: space(3) },
+  value: { ...font.bodyBold, fontSize: 17, color: color.black },
   sub: { minWidth: 56, textAlign: 'right' },
 });

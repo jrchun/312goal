@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { kakaoPendingStore } from '../lib/kakao';
-import { color, font, layout, line, space } from '../theme';
+import { color, font, layout, line, radius, space } from '../theme';
 import { Button } from './Button';
 
 /**
@@ -28,7 +28,7 @@ export function KakaoSendSheet() {
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: color.scrim, justifyContent: 'flex-end', alignItems: 'center' },
-  sheet: { width: '100%', maxWidth: layout.maxWidth, backgroundColor: color.cream, padding: space(5), gap: space(3) },
+  sheet: { width: '100%', maxWidth: layout.maxWidth, backgroundColor: color.cream, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card, padding: space(5), gap: space(3) },
   title: { ...font.display, fontSize: 40, lineHeight: 44, color: color.black },
   rule: { height: line.section, backgroundColor: color.line },
   img: { width: '100%', height: 220, alignSelf: 'center' },

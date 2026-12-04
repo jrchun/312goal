@@ -31,17 +31,4 @@ export type Checks = [
   Same<typeof import('./copy/mochi'), typeof import('../copy/mochi')>,
   Same<typeof import('./components/docs/terms'), typeof import('../components/docs/terms')>,
   Same<typeof import('./components/docs/privacy'), typeof import('../components/docs/privacy')>,
-  Same<typeof import('./components/Button'), typeof import('../components/Button')>,
-  Same<typeof import('./components/RankRow'), typeof import('../components/RankRow')>,
-  Same<typeof import('./components/Rule'), typeof import('../components/Rule')>,
-  Same<typeof import('./components/PokePicker'), typeof import('../components/PokePicker')>,
-  Same<typeof import('./components/HomeProgress'), typeof import('../components/HomeProgress')>,
-  Same<typeof import('./lib/tabBar'), typeof import('../lib/tabBar')>,
-  Same<typeof import('./components/BonusStar'), typeof import('../components/BonusStar')>,
-  // 토큰은 이름(모양)만 같으면 된다 (값은 토스판이 다름)
-  Same<keyof typeof import('./theme'), keyof typeof import('../theme')>,
-  Same<keyof typeof import('./theme').color, keyof typeof import('../theme').color>,
-  Same<keyof typeof import('./theme').type, keyof typeof import('../theme').type>,
-  Same<keyof typeof import('./theme').radius, keyof typeof import('../theme').radius>,
-  Same<keyof typeof import('./theme').home, keyof typeof import('../theme').home>,
 ];

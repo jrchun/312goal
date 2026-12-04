@@ -4,7 +4,7 @@
  * 스티커는 단색 블록, 기울기 -6°~+3°, 7개 이하. 사진 위 반투명 글자 금지.
  */
 import { T } from '../copy/cards';
-import { color } from '../theme';
+import { paint as color } from '../theme';
 
 const DISPLAY = "'Black Han Sans'";
 const GOTHIC = "'Gothic A1'";

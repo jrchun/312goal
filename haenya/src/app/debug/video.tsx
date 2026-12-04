@@ -7,7 +7,7 @@ import { bakeCaps, bakeVideo, BAKE_H, BAKE_W, type BakeCaps } from '../../lib/ba
 import { shareImage } from '../../lib/share';
 import { loadMyTab } from '../../lib/tabData';
 import { useSession } from '../../lib/session';
-import { color, font, space, type } from '../../theme';
+import { color, font, paint, space, type } from '../../theme';
 
 /**
  * 진단용 숨은 화면 (/debug/video, 2026-12-04): 사진을 바로 mp4로 굽는 방식(WebCodecs)이
@@ -61,7 +61,7 @@ export default function VideoDebug() {
         scenes: scenes + 1,
         seconds: (i) => (i === scenes ? 2 : seconds),
         draw: (ctx, i) => {
-          ctx.fillStyle = color.cream;
+          ctx.fillStyle = paint.cream;
           ctx.fillRect(0, 0, BAKE_W, BAKE_H);
           const img = imgs[i];
           if (img) {
@@ -73,9 +73,9 @@ export default function VideoDebug() {
             ctx.fillStyle = `hsl(${(i * 37) % 360} 60% 55%)`;
             ctx.fillRect(60, 200, BAKE_W - 120, BAKE_H - 400);
           }
-          ctx.fillStyle = color.red;
+          ctx.fillStyle = paint.red;
           ctx.fillRect(40, 60, 300, 110);
-          ctx.fillStyle = color.black;
+          ctx.fillStyle = paint.black;
           ctx.font = 'bold 72px sans-serif';
           ctx.textBaseline = 'top';
           ctx.fillText(i === scenes ? '끝.' : `${i + 1}/${scenes}`, 60, 75);

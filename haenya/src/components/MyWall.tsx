@@ -200,8 +200,8 @@ const styles = StyleSheet.create({
   },
   stampText: { ...font.display, fontSize: 15, lineHeight: 18, color: color.red },
   star: { position: 'absolute', left: 2, top: 2 },
-  more: { position: 'absolute', right: 0, bottom: 0, backgroundColor: color.black, paddingHorizontal: 3 },
-  moreText: { ...font.bodyBold, fontSize: 9, color: color.cream },
+  more: { position: 'absolute', right: 0, bottom: 0, backgroundColor: color.ink, paddingHorizontal: 3 },
+  moreText: { ...font.bodyBold, fontSize: 9, color: color.paper },
   count: { ...font.display, fontSize: 13, lineHeight: 18, color: color.black, paddingHorizontal: 4 },
   countDone: { backgroundColor: color.black, color: color.cream },
 });
