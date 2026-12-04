@@ -60,6 +60,20 @@ const dark: Palette = {
   paper: '#FFFFFF',
 };
 
+/**
+ * 웹판 밝게: 바탕만 예전 크림(사용자 요청 2026-12-05 "배경은 기존처럼 크림"). 토스판은 흰 바탕 그대로.
+ * 연회색 칸·선은 크림 위에서 푸르게 떠 보여서 같은 계열의 진한 크림으로 맞췄다.
+ */
+const webLight: Palette = {
+  ...light,
+  cream: '#F1EDE4',
+  surface: '#E8E3D8',
+  panel: '#E8E3D8',
+  mochiBg: '#E8E3D8',
+  line: '#E0DACD',
+  checkLine: '#CCC5B6',
+};
+
 /** 어둡게에서도 안 바뀌는 색 — CSS 변수 대신 값 그대로(SVG 선 색 등에도 쓸 수 있게) */
 const FIXED = new Set<keyof Palette>(['onRed', 'ink', 'paper', 'meTag', 'gold']);
 
@@ -73,14 +87,14 @@ export const color: Palette =
       ) as Palette)
     : light;
 
-/** +html.tsx가 넣는 색 변수 CSS. withDark = 휴대폰 어둡게 설정을 따른다(웹만) */
-export function colorCss(withDark: boolean): string {
+/** +html.tsx가 넣는 색 변수 CSS. web = 웹판(크림 바탕 + 휴대폰 어둡게 설정을 따름), 아니면 토스판(흰 바탕, 밝게만) */
+export function colorCss(web: boolean): string {
   const vars = (p: Palette) => (Object.keys(p) as (keyof Palette)[]).filter((k) => !FIXED.has(k)).map((k) => `--c-${k}:${p[k]}`).join(';');
-  return `:root{${vars(light)}}` + (withDark ? `@media (prefers-color-scheme: dark){:root{${vars(dark)}}}` : '');
+  return web ? `:root{${vars(webLight)}}@media (prefers-color-scheme: dark){:root{${vars(dark)}}}` : `:root{${vars(light)}}`;
 }
 
 /** 주소창 색(meta theme-color) */
-export const pageColor = { light: light.cream, dark: dark.cream };
+export const pageColor = { toss: light.cream, light: webLight.cream, dark: dark.cream };
 
 const web = Platform.OS === 'web';
 // 토스 앱은 Toss Product Sans 를 갖고 있으면 그걸, 없으면 Gothic A1
