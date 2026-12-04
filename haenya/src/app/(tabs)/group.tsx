@@ -1,5 +1,5 @@
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../../components/Button';
 import { Label, Notice } from '../../components/Form';
@@ -50,6 +50,16 @@ export default function Group() {
     setScopePick(v);
     setPref('rank-scope', v);
   };
+  // 홈 리그 줄에서 오면 (/group?scope=league) 리그 순위로
+  const scopeParam = useLocalSearchParams<{ scope?: string }>().scope;
+  useEffect(() => {
+    if (IS_TOSS && scopeParam === 'league') {
+      pickScope('league');
+      setView('rank');
+      router.setParams({ scope: undefined }); // 다음에 또 눌러도 다시 적용되게
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scopeParam]);
   const feed = useCache<FeedEvent[]>(group ? feedKey(group.id) : null);
 
   // 저장된 게 있으면 바로 보여주고, 탭에 올 때마다 뒤에서 새로 받는다 (요청 1번)

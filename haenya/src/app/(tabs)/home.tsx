@@ -4,6 +4,8 @@ import { useCache } from '../../lib/cache';
 import { boardKey, loadBoard, loadGroupTab, loadMyTab, MyTab, myKey } from '../../lib/tabData';
 import { ClipToast } from '../../components/ClipToast';
 import { photosInWeek } from '../../lib/clip';
+import { League, leagueKey, loadLeague, nextPlace } from '../../lib/league';
+import { IS_TOSS } from '../../lib/target';
 import { useCallback, useState } from 'react';
 import { Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../../components/Button';
@@ -50,6 +52,9 @@ export default function Home() {
   const myData = useCache<MyTab>(group && session ? myKey(group.id, session.user.id) : null);
   const rows = useCache<BoardRow[]>(group ? boardKey(group.id) : null) ?? null;
   const feed = useCache<FeedEvent[]>(group ? feedKey(group.id) : null);
+  // 토스판: 순위 제목 줄 오른쪽에 내 리그 자리 (사용자 확정 2026-12-04, C안 — 홈 높이 그대로)
+  const league = useCache<League>(IS_TOSS && session ? leagueKey(session.user.id) : null);
+  const leagueMe = league?.rows.find((r) => r.is_me) ?? null;
   // 홈에는 최신 소식 2줄만 (사용자 결정 2026-11-10). 누르면 그룹 탭 소식으로
   const news = (feed ?? []).flatMap((e) => { const t = feedText(e); return t ? [{ e, ...t }] : []; }).slice(0, 2);
 
@@ -67,12 +72,13 @@ export default function Home() {
     loadFeed(group.id).catch(() => undefined);
     loadGroupTab(group.id).catch(() => undefined);
     if (session) loadMyTab(group.id, session.user.id).catch(() => undefined);
+    if (IS_TOSS && session && !profile?.league_off) loadLeague(session.user.id).catch(() => undefined);
     // 월요일에는 지난주 결산
     if (new Date(`${checkDate()}T00:00:00Z`).getUTCDay() === 1) {
       const sm = await supabase.rpc('group_week_summary', { p_group_id: group.id }).maybeSingle();
       setSummary((sm.data as WeekSummary | null) ?? null);
     } else setSummary(null);
-  }, [group, session]);
+  }, [group, session, profile?.league_off]);
 
   // 인증하고 돌아올 때마다 다시 읽는다
   useFocusEffect(
@@ -337,7 +343,15 @@ export default function Home() {
       <Rule />
       <View style={styles.sectionHead}>
         <Label>{annual ? T.rankAnnual : T.rankWeekly}</Label>
-        {hiddenCount > 0 ? (
+        {leagueMe && !profile?.league_off ? (
+          <Pressable accessibilityRole="link" hitSlop={12} onPress={() => router.navigate('/group?scope=league' as never)}>
+            <Text style={[type.caption, { color: color.black }]}>
+              {T.leagueLine(leagueMe.rank, nextPlace(league?.rows ?? [], leagueMe))
+                .split(T.leagueRank(leagueMe.rank))
+                .flatMap((part, i) => (i ? [<Text key={i} style={{ color: color.textRed }}>{T.leagueRank(leagueMe.rank)}</Text>, part] : [part]))}
+            </Text>
+          </Pressable>
+        ) : hiddenCount > 0 ? (
           <Pressable accessibilityRole="button" hitSlop={12} onPress={() => setExpanded((v) => !v)}>
             <Text style={[type.caption, styles.under]}>{expanded ? T.fold : T.more(hiddenCount)}</Text>
           </Pressable>
@@ -355,6 +369,12 @@ export default function Home() {
           />
         ))}
         {news.length ? null : <Rule weight="row" />}
+        {/* 리그 줄이 제목 줄 오른쪽을 쓰면 "외 N명 더 보기"는 순위 아래로 */}
+        {leagueMe && !profile?.league_off && hiddenCount > 0 ? (
+          <Pressable accessibilityRole="button" hitSlop={12} onPress={() => setExpanded((v) => !v)} style={styles.moreBelow}>
+            <Text style={[type.caption, styles.under]}>{expanded ? T.fold : T.more(hiddenCount)}</Text>
+          </Pressable>
+        ) : null}
       </View>
       {showFirstWeek && group ? (
         <View style={styles.alone}>
@@ -447,6 +467,7 @@ const styles = StyleSheet.create({
   pokeLine: { color: color.black },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: space(6) },
   under: { textDecorationLine: 'underline' },
+  moreBelow: { alignSelf: 'flex-end', paddingTop: space(1) },
   alone: { paddingTop: space(3), gap: space(2) },
   notice: { paddingTop: space(2) },
   news: { paddingTop: space(2), paddingBottom: space(1), gap: 2 },
