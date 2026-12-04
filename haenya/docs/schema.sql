@@ -318,8 +318,8 @@ revoke all on public.transfer_tokens from anon, authenticated;
 revoke insert, update, delete on public.season_results from anon, authenticated;
 grant insert (id, nickname, avatar_url, terms_agreed_at, family_name, given_name) on public.profiles to authenticated;
 grant update (nickname, avatar_url, terms_agreed_at, family_name, given_name, mochi) on public.profiles to authenticated;
-grant update (name, weekly_goal, season_goal)            on public.groups to authenticated;
-grant update (season_goal)                               on public.group_members to authenticated;
+-- 목표는 모두 주 3회 · 올해 150(늦게 오면 남은 날만큼)으로 고정 (사용자 결정 2026-12-04) → 목표 칸은 앱이 못 바꾼다
+grant update (name)                                      on public.groups to authenticated;
 -- group_members 직접 삭제는 막는다: 나가기는 leave_group()으로만 (그룹장 넘기기·내 인증 정리가 빠지지 않게)
 revoke delete on public.group_members from authenticated;
 grant delete                                             on public.checkins to authenticated;
@@ -413,7 +413,16 @@ create policy push_tokens_own on public.push_tokens for all to authenticated
 -- 6. 그룹 만들기 · 초대 미리보기 · 합류
 -- ---------------------------------------------------------------------
 
+-- 올해 기본 목표: 150을 오늘부터 연말까지 남은 날만큼 줄여 10 단위로 (최소 10). 화면 suggestSeasonGoal과 같은 계산
+create or replace function public.default_season_goal(p_today date default public.haenya_today())
+returns int language sql immutable as $$
+  select greatest(10, (round(150.0 * ((date_trunc('year', p_today) + interval '1 year')::date - p_today)
+                     / ((date_trunc('year', p_today) + interval '1 year')::date - date_trunc('year', p_today)::date)
+                     / 10) * 10)::int)
+$$;
+
 -- 그룹 만들기: 그룹 생성 + 만든 사람을 그룹장으로 합류. 초대 코드 반환
+-- 목표는 고정(주 3회 · 올해 150, 사용자 결정 2026-12-04): p_weekly_goal·p_season_goal은 예전 앱 호환용으로 받기만 한다
 create or replace function public.create_group(
   p_name text, p_weekly_goal int default 3, p_season_goal int default 150
 ) returns public.groups
@@ -434,11 +443,11 @@ begin
   end loop;
 
   insert into public.groups (name, invite_code, weekly_goal, season_goal, owner_id)
-  values (p_name, code, p_weekly_goal, p_season_goal, auth.uid())
+  values (p_name, code, 3, 150, auth.uid())
   returning * into g;
 
   insert into public.group_members (group_id, user_id, season_goal, role)
-  values (g.id, auth.uid(), p_season_goal, 'owner');
+  values (g.id, auth.uid(), public.default_season_goal(), 'owner');
   return g;
 end $$;
 
@@ -482,7 +491,7 @@ begin
     raise exception 'ALREADY_IN_GROUP';
   end if;
   insert into public.group_members (group_id, user_id, season_goal)
-  values (g.id, auth.uid(), g.season_goal);
+  values (g.id, auth.uid(), public.default_season_goal());
   perform public.log_event(g.id, 'join', auth.uid(), null);
   return g;
 end $$;
@@ -763,9 +772,17 @@ create or replace function public.group_week_board(p_group_id uuid)
 returns table (user_id uuid, nickname text, avatar_url text, is_me boolean,
                week_count int, weekly_goal int, season_count int, season_goal int,
                last_check_date date, days_silent int, streak_weeks int, rank_weeks int, rank int,
-               start_date date)
+               start_date date, rank_by text)
 language sql stable as $$
   with today as (select public.haenya_today() as d),
+  -- 순위 기준 (2026-12-04): 연간 목표만인 그룹 = 'season'(목표 대비 %),
+  -- 그룹이 생긴 뒤 끝난 주가 4주가 안 되면 = 'week'(이번 주 횟수), 그 뒤 = 'recent4'(지난 4주 중 채운 주)
+  mode as (
+    select case when g.weekly_goal is null then 'season'
+                when public.week_start(public.to_check_date(g.created_at)) > public.week_start(today.d) - 28 then 'week'
+                else 'recent4' end as rank_by
+    from public.groups g, today where g.id = p_group_id
+  ),
   weeks as (
     select mw.* from today,
       public.member_weeks(p_group_id, (select d from today) - 7 * 60, (select d from today)) mw
@@ -831,11 +848,12 @@ language sql stable as $$
          ((select d from today) - coalesce(b.last_check_date, b.joined_date))::int as days_silent,
          b.streak_weeks,
          b.recent4_weeks as rank_weeks,
-         -- 연간 목표만인 그룹(weekly_goal null): 각자 올해 목표 대비 % 순. 아니면 최근 4주 달성 주 수 순
-         rank() over (order by case when b.weekly_goal is null then b.season_count::numeric / b.season_goal end desc nulls last,
+         rank() over (order by case when mo.rank_by = 'season' then b.season_count::numeric / b.season_goal end desc nulls last,
+                               case when mo.rank_by = 'week' then b.week_count end desc nulls last,
                                b.recent4_weeks desc, b.season_count desc)::int as rank,
-         b.start_date
-  from base b
+         b.start_date,
+         mo.rank_by
+  from base b, mode mo
   order by rank, b.nickname
 $$;
 

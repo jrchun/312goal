@@ -98,6 +98,23 @@ export function Check({
   );
 }
 
+/** 읽기 전용 체크 줄 (첫 주 할 일 등): 끝난 일은 체크 + 회색 취소선 */
+export function CheckItem({ done, children, right }: { done: boolean; children: ReactNode; right?: ReactNode }) {
+  return (
+    <View style={styles.checkRow} accessibilityRole="checkbox" accessibilityState={{ checked: done }}>
+      <View style={styles.checkTouch}>
+        <View style={[styles.box, done && styles.boxOn]}>
+          {done ? <Text style={styles.tick}>✓</Text> : null}
+        </View>
+        <Text style={[type.sentence, { color: done ? color.bodyGray : color.black, flexShrink: 1 }, done && { textDecorationLine: 'line-through' }]}>
+          {children}
+        </Text>
+      </View>
+      {right}
+    </View>
+  );
+}
+
 /** 결과·오류 한 줄. tone=error 는 작은 빨간 글자(#C4250F) */
 export function Notice({ children, tone = 'info' }: { children: ReactNode; tone?: 'info' | 'error' }) {
   if (!children) return null;

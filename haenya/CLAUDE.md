@@ -30,7 +30,7 @@
 | `/login` 시작하기: 성·이름·4자리·약관 (기기 등록) | `src/app/login.tsx` | STAGE 3 |
 | `/restore` 나 이미 있어: 이름 + 4자리로 되찾기 | `src/app/restore.tsx` | STAGE 3 |
 | `/auth/kakao` 카카오 로그인 후 돌아오는 곳 (보조) | `src/app/auth/kakao.tsx` | STAGE 3 |
-| `/joined` 그룹 합류 확인 + 내 올해 목표 | `src/app/joined.tsx` | STAGE 3 |
+| `/joined` 그룹 합류 확인 + 내 목표(보기만) | `src/app/joined.tsx` | STAGE 3 |
 | `/terms` `/privacy` 약관 (초안은 STAGE 8) | `src/app/terms.tsx`, `privacy.tsx` | STAGE 3·8 |
 | `/create-group` | `src/app/create-group.tsx` | STAGE 3 |
 | `/onboarding` 0번째 인증, 홈 화면 추가 안내 | `src/app/onboarding.tsx` | STAGE 7 |
@@ -162,7 +162,7 @@
 - 그룹 탭: `group_week_board`(순위 = rank) + 이번 주 checkins + 서명 URL(`src/lib/photos.ts`, 1시간) + reactions(본인만 넣고 뺌). 사진 누르면 `PhotoViewer`.
 - 마이 탭: `my_stats` + **내 잔디**(사용자 확정 2026-12-03, 52주 칸과 내 사진 격자를 대신함, `src/components/MyWall.tsx`): 달력처럼 한 줄 = 한 주(월~일, 들어온 주가 맨 위·이번 주가 맨 아래, 6줄 넘으면 잔디만 따로 스크롤되고 처음엔 맨 아래), 칸 = 그날 인증샷(작은 사진, 여러 장이면 오른쪽 아래 숫자) **위에 빨간 도장 "했"(속이 빈 빨간 원 + 빨간 글자, 사진을 가리지 않게)**(토스판 "완료" — 동그라미는 "모서리 0"의 예외), 사진을 지운 날(비공개)은 검정 칸 + 도장, 오늘은 빨간 테두리, 줄 끝 = 그 주 횟수(달성 주는 검정 블록, `my_weeks`). 도장용 날짜는 `my_tab.days`(올해 인정된 날). 칸을 누르면 `PhotoViewer`(내 사진 전부, 눌러서 지우기 `deleteCheckin`). 내 사진은 전부 보여준다(사용자 결정: 쌓이는 게 보상).
 - **작은 사진**(2026-11-10~): 인증할 때 긴 변 480px `…_t.jpg`(`thumbOf`)도 같이 올리고, 격자·작은 줄은 그걸 `LazyImage`(웹: `<img loading="lazy">`, 화면 가까이 올 때만 받음)로. 작은 사진이 없는 예전 인증은 큰 사진으로 대신. 지울 때 둘 다 지운다.
-- 설정: 닉네임·내 올해 목표·(그룹장) 그룹 설정·초대 링크·로그아웃·그룹 나가기·회원 탈퇴. 위험한 동작은 두 번 눌러야 실행. 저장 버튼은 바꾼 칸 아래에만 나타난다.
+- 설정: 닉네임·내 목표(보기만, 2026-12-04~)·(그룹장) 그룹 이름·초대 링크·로그아웃·그룹 나가기·회원 탈퇴. 위험한 동작은 두 번 눌러야 실행. 저장 버튼은 바꾼 칸 아래에만 나타난다.
 - 삭제 순서: **사진 파일 먼저(Storage API) → DB 함수**(`src/lib/account.ts`). Supabase는 SQL로 storage.objects를 못 지우게 막는다(protect_objects_delete).
 - DB: `leave_group`, `delete_my_account`(사용자용) / `release_membership`, `delete_user_account`, `kakao_unlink_target`(내부·서버 전용, authenticated 실행 권한 회수). 그룹장이 나가면 다음 멤버에게, 마지막이면 그룹 삭제.
 - **주의:** Supabase는 새 함수에 authenticated 실행 권한을 자동으로 준다 → 내부용 함수는 schema.sql 끝의 revoke 목록에 꼭 추가.
@@ -287,6 +287,14 @@
   - **공개 사진에는 요정을 안 붙인다**(사용자 요청 2026-12-03, 예전처럼 사진만): 그룹·마이 사진 칸, 사진 보기 아래 줄, 인증 완료 화면 모두. 요정은 사진을 숨긴 인증에만(인증 완료 화면도 숨겼을 때만 카드 옆에).
 - 공유 카드(나 했다·스토리)는 본인이 고른 공유라 사진 그대로.
 
+## 목표 고정 · 첫 주 (사용자 결정 2026-12-04)
+
+- **목표는 모두 주 3회 · 올해 150**(늦게 오면 연말까지 남은 날만큼, 10 단위·최소 10). DB `default_season_goal()`이 정하고 `create_group`(받는 목표 값은 무시, 예전 앱 호환용)·`join_group`이 쓴다. 앱은 목표 칸을 못 바꾼다(groups는 이름만 update 권한, group_members.season_goal 권한 회수). 그룹 만들기·합류 확인·설정은 목표를 보여주기만.
+  - 건강모임_2026은 2026년 동안 예전 설정(주간 목표 없음·각자 목표) 그대로. **2027-01-01에 주 3회·150으로 맞춘다**(운영자가 SQL: `weekly_goal = 3`, 멤버 `season_goal = 150`). "주간 목표 없음" 화면 코드는 그때까지 남김.
+- **첫 4주는 이번 주 순위**: `group_week_board.rank_by` = `week`(그룹이 생긴 주부터 끝난 주가 4주 미만 → 이번 주 횟수 순) / `recent4`(지난 4주 중 채운 주) / `season`(연간 목표만 그룹). 그룹 탭 값 "N번" + 안내, 홈 캡션 `captionFirst`.
+- **첫 인증 전 안내 2장**(`src/components/CheckinIntro.tsx`, `/checkin`): 올해 사진·인정 날이 하나도 없고 이 기기에서 안 봤으면(`checkin-intro`) 카메라 대신 먼저. 1장 뭘 찍을지(예시 3칸, 그림 없음) · 2장 "찍을수록 영상이 길어진다"(빨리감기 영상 약속 + 같은 자리 팁). 건너뛰기 가능.
+- **홈 첫 주 할 일**: 들어온 지 7일 안 + [첫 인증][친구 1명] 중 남은 게 있으면, 순위 아래(혼자 안내 자리)에 체크 2줄(`CheckItem`) + 초대 안 했으면 [카톡으로 초대하기]. 둘 다 하면 사라진다.
+
 ## 연말 2+1 이벤트 (사용자 결정 2026-12-01)
 
 - 2026-12-01 ~ 12-31, **이틀 연속 인증하면 둘째 날 +1**(연속 2·4·6…일째마다, 하루 쉬면 처음부터). 12-01이 연속 첫날(그 전 기록은 안 봄). 처음 안은 "1.5회"였는데 소수점 때문에 "2+1"로 바꿨다(평균은 같음).
@@ -307,7 +315,7 @@
 - 화면용 집계: `group_week_board`(이번 주 보드·순위·무소식 일수), `my_stats`, `my_weeks`(52주 칸), `group_week_summary`(주간 결산).
 - 직접 쓰기는 이것만 허용: profiles(본인), groups 이름·목표(그룹장), group_members.season_goal·나가기(본인), checkins 삭제(본인), reactions(본인), push_tokens(본인).
 - 함수 오류 코드(`PHOTO_NOT_TODAY`, `ALREADY_NUDGED`, `GROUP_FULL` 등) → 문구는 `src/lib/errors.ts`. 새 코드를 만들면 둘 다 고친다.
-- 랭킹(B안, 사용자 확정): `rank_weeks` = 최근 끝난 4주(4주 전~지난주) 중 주간 목표를 채운 주 수(0~4, 연속 아니어도 됨). 높은 순, 같으면 시즌 누적 많은 순. 이번 주는 진행 중이라 넣지 않는다. (`streak_weeks` 연속 달성 주 수는 마이 화면 참고용으로만 남김)
+- 랭킹(B안, 사용자 확정, 첫 4주는 이번 주 횟수 — 위 "목표 고정 · 첫 주"): `rank_weeks` = 최근 끝난 4주(4주 전~지난주) 중 주간 목표를 채운 주 수(0~4, 연속 아니어도 됨). 높은 순, 같으면 시즌 누적 많은 순. 이번 주는 진행 중이라 넣지 않는다. (`streak_weeks` 연속 달성 주 수는 마이 화면 참고용으로만 남김)
 - 스키마를 바꾸면 `docs/db-test/run.sh`로 로컬 Postgres에서 검증한다.
 - 환경변수: `.env.example` → `.env.local` (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`).
 

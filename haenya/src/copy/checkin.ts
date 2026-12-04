@@ -22,5 +22,16 @@ export const T = {
   upload: '이걸로 올린다',
   /** 사진은 있는데 운동을 안 골랐을 때 꺼진 버튼 글자 */
   pickFirst: '운동부터 골라.',
+  intro1Title: '운동한 게\n보이면 된다.',
+  introExamples: ['운동하는 곳', '운동 앱 기록', '땀 난 셀카'],
+  intro1Note: '오늘 찍은 사진만 된다. 앨범 사진은 찍은 날짜가 남아 있어야 한다.',
+  intro2Title: '찍을수록\n영상이 길어진다.',
+  intro2Line: '모은 인증샷을 한 장씩 이어서 빨리감기 영상으로 만들어 준다. 이번 주 영상, 올해 영상.',
+  introTip: '팁',
+  introTipText: '매번 같은 자리, 같은 구도로. 직전 사진이 흐릿하게 겹쳐 보이니 맞춰 찍으면 된다.',
+  introToday: '오늘',
+  introNext: '다음',
+  introStart: '첫 인증샷 찍기',
+  introSkip: '건너뛰기',
   noGhost: '다음부터 직전 사진이 여기 흐릿하게 겹친다.',
 };

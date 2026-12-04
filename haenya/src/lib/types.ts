@@ -55,6 +55,8 @@ export type BoardRow = {
   rank: number;
   /** 올해 내 시작일 (이전 기록이 있으면 1월 1일, 아니면 들어온 날) */
   start_date?: string;
+  /** 순위 기준: week = 그룹이 생긴 지 4주 전이라 이번 주 횟수, recent4 = 지난 4주 중 채운 주, season = 올해 목표 대비 % */
+  rank_by?: 'week' | 'recent4' | 'season';
 };
 
 /** 사진 한 장 (checkins 한 줄) */

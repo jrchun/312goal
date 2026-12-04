@@ -108,7 +108,8 @@ export default function Group() {
           key={r.user_id}
           rank={r.rank}
           name={r.nickname}
-          value={annual ? `${seasonPace(r.season_count, r.season_goal, undefined, r.start_date).pct}%` : T.weeks(r.rank_weeks)}
+          value={annual ? `${seasonPace(r.season_count, r.season_goal, undefined, r.start_date).pct}%`
+            : r.rank_by === 'week' ? T.thisWeek(r.week_count) : T.weeks(r.rank_weeks)}
           sub={`${r.season_count} / ${r.season_goal}`}
           isMe={r.is_me}
           compact
@@ -116,7 +117,7 @@ export default function Group() {
       ))}
       <Rule weight="row" />
       <Text style={[type.caption, styles.note]}>
-        {annual ? T.rankNoteAnnual : T.rankNoteWeekly(group?.weekly_goal ?? 3)}
+        {annual ? T.rankNoteAnnual : board[0]?.rank_by === 'week' ? T.rankNoteFirst : T.rankNoteWeekly(group?.weekly_goal ?? 3)}
       </Text>
     </View>
   );

@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type HostInstance, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Button } from '../components/Button';
 import { CameraBox, type CameraHandle } from '../components/CameraBox';
+import { CheckinIntro } from '../components/CheckinIntro';
+import { useHydrated } from '../lib/useHydrated';
 
 /** 카메라 네모·찍히는 사진 비율 (CameraBox와 같게) */
 const SHOT_ASPECT = 4 / 5;
@@ -24,6 +26,8 @@ import { color, font, layout, line, radius, space, type } from '../theme';
 import { T } from '../copy/checkin';
 
 const PUBLIC_PREF = 'checkin-photo-public';
+/** 첫 인증 전 안내 2장을 이 기기에서 봤는지 */
+const INTRO_PREF = 'checkin-intro';
 
 /**
  * 인증샷 남기기 (사용자 요청 2026-12-03 다시 짬):
@@ -77,9 +81,20 @@ export default function Checkin() {
 
   // 직전 내 사진 (마이 탭 데이터 재사용, 작은 사진으로 충분 — 어차피 흐릿하게)
   const my = useCache<MyTab>(gid && uid ? myKey(gid, uid) : null);
+  const [myFailed, setMyFailed] = useState(false);
   useEffect(() => {
-    if (gid && uid) loadMyTab(gid, uid).catch(() => undefined);
+    if (gid && uid) loadMyTab(gid, uid).catch(() => setMyFailed(true));
   }, [gid, uid]);
+  // 첫 인증 전 안내 (사용자 결정 2026-12-04): 아직 한 장도 없고 이 기기에서 안 봤으면.
+  // 미리 그려 둔 페이지와 첫 화면이 달라지지 않게 브라우저가 붙은 뒤에만 판단한다
+  const hydrated = useHydrated();
+  const [introSeen, setIntroSeen] = useState<boolean | null>(null); // null = 아직 안 읽음
+  useEffect(() => {
+    if (hydrated) setIntroSeen(getPref(INTRO_PREF) === '1');
+  }, [hydrated]);
+  // 처음인지 아직 모름 → 카메라를 켜지 않고 잠깐 기다림 (마이 데이터를 못 읽으면 그냥 카메라)
+  const introWait = hydrated && (introSeen === null || (introSeen === false && !my && !myFailed));
+  const showIntro = introSeen === false && !!my && !my.photos?.length && !my.days?.length;
   const last = my?.photos?.[0]?.photo_path;
   const ghostUrl = last ? (my?.urls[thumbOf(last)] ?? my?.urls[last] ?? null) : null;
 
@@ -100,6 +115,11 @@ export default function Checkin() {
 
   // 로그인·그룹 없이 주소로 바로 들어오면 갈 곳으로 보낸다 (버튼이 아무 반응 없던 문제)
   if (focused && !s.loading && (!session || !membership)) return <Redirect href={nextRoute(s) as never} />;
+
+  if (showIntro) {
+    return <CheckinIntro onDone={() => { setPref(INTRO_PREF, '1'); setIntroSeen(true); }} />;
+  }
+  if (introWait) return <Screen>{null}</Screen>;
 
   const choosePublic = (v: boolean) => {
     setPhotoPublic(v);
