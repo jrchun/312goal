@@ -14,4 +14,7 @@ export const T = {
   save: '영상 저장',
   cantSave: '이 기기에서는 영상을 저장할 수 없어요. 보기만 할 수 있어요.',
   replay: '다시 보기',
+  headWeek: (label: string) => `내 영상 · ${label}`,
+  noWeekPhotos: '이 주에는 사진이 없어요.',
+  baking: (a: number, b: number) => `영상을 만드는 중이에요. ${a}/${b}`,
 };

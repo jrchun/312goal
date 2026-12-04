@@ -9,7 +9,8 @@ import { Rule } from '../../components/Rule';
 import { Screen } from '../../components/Screen';
 import { deleteCheckin, setCheckinPhotoPublic } from '../../lib/account';
 import { toAvatar } from '../../lib/mochi';
-import { checkDate } from '../../lib/dates';
+import { photosInWeek } from '../../lib/clip';
+import { checkDate, weekStart } from '../../lib/dates';
 import { useCache } from '../../lib/cache';
 import { thumbOf } from '../../lib/photos';
 import { boardKey, loadBoard, loadGroupTab, loadMyTab, MyTab, myKey } from '../../lib/tabData';
@@ -28,6 +29,8 @@ export default function My() {
   const stats = data?.stats ?? null;
   const weeks = data?.weeks ?? [];
   const photos = data?.photos ?? [];
+  // 올해 영상이 지난주보다 몇 장 늘었나 = 이번 주에 올린 사진 수
+  const grew = photosInWeek(photos.filter((p) => p.check_date.startsWith(checkDate().slice(0, 4))), weekStart(checkDate()));
   const urls = data?.urls ?? {};
   const [open, setOpen] = useState<string | null>(null);
   const avatar = useMemo(() => toAvatar(profile?.mochi), [profile?.mochi]);
@@ -115,7 +118,7 @@ export default function My() {
         <Label>{T.wall}</Label>
         {photos.length ? (
           <Pressable accessibilityRole="link" hitSlop={12} onPress={() => router.push('/clip')}>
-            <Text style={[type.caption, { color: color.black }]}>{T.clip}</Text>
+            <Text style={[type.caption, { color: color.black }]}>{grew > 0 ? T.clipGrew(grew) : T.clip}</Text>
           </Pressable>
         ) : null}
       </View>

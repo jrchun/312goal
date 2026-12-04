@@ -19,6 +19,7 @@ export const T = {
   weeklyLabel: (year: string, week: string) => `${year} · ${week} 결산`,
   cardFailed: '카드를 만들지 못했어요. 다시 시도해 주세요.',
   lastWeek: '지난주 결산',
+  weekClip: '내 지난주 영상 →',
   summaryAnnual: (total: number, members: number, nudges: number) => `그룹 ${total}회 · ${members}명 운동 · ${nudges}번 찔렀어요.`,
   summaryWeekly: (total: number, target: number, members: number, nudges: number) => `그룹 ${total}/${target}회 · ${members}명 달성 · ${nudges}번 찔렀어요.`,
   weeklyCard: '주간 결산 카드',
