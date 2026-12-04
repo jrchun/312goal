@@ -4,6 +4,8 @@ export const T = {
   copied: '초대 링크를 복사했어요. 단톡방에 붙여 넣어 주세요.',
   copyFailed: '복사하지 못했어요.',
   weeks: (n: number) => `${n}주`,
+  rankNoteFirst: '이번 주 많이 한 순서예요. 그룹이 4주를 채우면 지난 4주 순위로 바뀌어요.',
+  thisWeek: (n: number) => `${n}번`,
   rankNoteAnnual: '각자 올해 목표 대비 순위예요. 같으면 누적이 많은 순서예요.',
   rankNoteWeekly: (goal: number) => `지난 4주 동안 주 ${goal}회를 채운 주가 많은 순서예요. 같으면 올해 많이 한 순서예요.`,
   loading: '불러오는 중이에요.',

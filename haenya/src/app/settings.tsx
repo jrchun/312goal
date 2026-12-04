@@ -3,7 +3,7 @@ import { Redirect, router } from 'expo-router';
 import { ReactNode, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '../components/Button';
-import { Check, Field, Label, Notice, PinField, Stepper } from '../components/Form';
+import { Field, Label, Notice, PinField } from '../components/Form';
 import { Rule } from '../components/Rule';
 import { Screen } from '../components/Screen';
 import { deleteMyAccount, leaveGroup } from '../lib/account';
@@ -34,10 +34,7 @@ export default function Settings() {
   const [given, setGiven] = useState(s.profile?.given_name ?? '');
   const [newPin, setNewPin] = useState('');
   const [members, setMembers] = useState<RestoreCandidate[]>([]);
-  const [myGoal, setMyGoal] = useState(m?.season_goal ?? 150);
   const [gName, setGName] = useState(g?.name ?? '');
-  const [gWeekly, setGWeekly] = useState<number | null>(g ? g.weekly_goal : 3);
-  const [gSeason, setGSeason] = useState(g?.season_goal ?? 150);
   const [msg, setMsg] = useState<Record<string, Msg>>({});
   const [confirm, setConfirm] = useState<'leave' | 'delete' | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -47,13 +44,8 @@ export default function Settings() {
       setFamily(s.profile.family_name ?? '');
       setGiven(s.profile.given_name ?? '');
     }
-    if (m) setMyGoal(m.season_goal);
-    if (g) {
-      setGName(g.name);
-      setGWeekly(g.weekly_goal);
-      setGSeason(g.season_goal);
-    }
-  }, [s.profile, m, g]);
+    if (g) setGName(g.name);
+  }, [s.profile, g]);
 
   useEffect(() => {
     if (!isOwner || !g) return;
@@ -143,17 +135,9 @@ export default function Settings() {
 
       {m && g ? (
         <Section>
-          <Stepper label={T.myGoal} value={myGoal} onChange={setMyGoal} min={10} max={366} step={10} unit={T.unit} />
-          <Notice tone={msg.goal?.tone}>{msg.goal?.text}</Notice>
-          {myGoal !== m.season_goal ? (
-            <Button
-              label={T.saveGoal}
-              busy={busy === 'goal'}
-              onPress={() =>
-                run('goal', () => supabase.from('group_members').update({ season_goal: myGoal }).eq('group_id', g.id).eq('user_id', uid!), T.changed)
-              }
-            />
-          ) : null}
+          {/* 목표는 모두 주 3회 · 올해 150(남은 날만큼)으로 고정 — 사용자 결정 2026-12-04 */}
+          <Label>{T.myGoal}</Label>
+          <Text style={type.caption}>{T.goalNow(g.weekly_goal, m.season_goal)}</Text>
         </Section>
       ) : null}
 
@@ -162,15 +146,8 @@ export default function Settings() {
         <Section first>
           <Text style={type.caption}>{T.groupSettings}</Text>
           <Field label={T.groupName} value={gName} onChangeText={setGName} maxLength={20} />
-          <Check checked={gWeekly == null} onToggle={() => setGWeekly(gWeekly == null ? 3 : null)}>
-            {T.noWeekly}
-          </Check>
-          {gWeekly != null ? (
-            <Stepper label={T.weekly} value={gWeekly} onChange={setGWeekly} min={1} max={7} unit={T.unit} />
-          ) : null}
-          <Stepper label={T.newSeason} value={gSeason} onChange={setGSeason} min={10} max={366} step={10} unit={T.unit} />
           <Notice tone={msg.group?.tone}>{msg.group?.text}</Notice>
-          {gName.trim() !== g.name || gWeekly !== g.weekly_goal || gSeason !== g.season_goal ? (
+          {gName.trim() !== g.name ? (
           <Button
             label={T.saveGroup}
             busy={busy === 'group'}
@@ -178,7 +155,7 @@ export default function Settings() {
             onPress={() =>
               run(
                 'group',
-                () => supabase.from('groups').update({ name: gName.trim(), weekly_goal: gWeekly, season_goal: gSeason }).eq('id', g.id),
+                () => supabase.from('groups').update({ name: gName.trim() }).eq('id', g.id),
                 T.changed,
               )
             }

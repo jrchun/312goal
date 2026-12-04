@@ -6,7 +6,7 @@ import { ClipToast } from '../../components/ClipToast';
 import { useCallback, useState } from 'react';
 import { Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../../components/Button';
-import { Label, Notice } from '../../components/Form';
+import { CheckItem, Label, Notice } from '../../components/Form';
 import { PokePicker } from '../../components/PokePicker';
 import { RankRow } from '../../components/RankRow';
 import { HomeProgress } from '../../components/HomeProgress';
@@ -111,6 +111,11 @@ export default function Home() {
   const hiddenCount = weekly.length - top.length;
   // 찌를 수 있는 사람: 오늘 아직 인증 안 한 멤버 (내가 직접 고른다)
   const notToday = weekly.filter((r) => !r.is_me && r.last_check_date !== today);
+  // 첫 주 할 일 (사용자 결정 2026-12-04): 들어온 지 7일 안, 첫 인증·친구 1명 중 남은 게 있으면
+  const joinedDays = membership ? (Date.now() - new Date(membership.joined_at).getTime()) / 86400000 : 99;
+  const didCheckin = !!me?.last_check_date;
+  const invited = weekly.length > 1;
+  const showFirstWeek = !!rows && !!me && joinedDays < 7 && !(didCheckin && invited);
 
   // 오늘 내가 이미 찌른 사람 (DB 기준이라 새로고침해도 "찔렀다"가 유지된다)
   const loadPoked = useCallback(async () => {
@@ -298,7 +303,7 @@ export default function Home() {
           : me ? T.weekLine(me.nickname, left, countWord(left)) : ''}
         caption={me && annual && pace
           ? T.captionAnnual(pace.pct, me.week_count)
-          : me ? T.captionWeekly(me.season_count, me.season_goal, me.rank_weeks) : ''}
+          : me ? (me.rank_by === 'week' ? T.captionFirst(me.season_count, me.season_goal) : T.captionWeekly(me.season_count, me.season_goal, me.rank_weeks)) : ''}
       />
 
       <View style={styles.cta}>
@@ -342,7 +347,28 @@ export default function Home() {
         ))}
         {news.length ? null : <Rule weight="row" />}
       </View>
-      {weekly.length === 1 && group ? (
+      {showFirstWeek && group ? (
+        <View style={styles.alone}>
+          <View style={styles.sectionHead}>
+            <Label>{T.firstWeek}</Label>
+            <Text style={type.caption}>{T.firstCount(Number(didCheckin) + Number(invited))}</Text>
+          </View>
+          <View>
+            <CheckItem done={didCheckin}>{T.firstCheckin}</CheckItem>
+            <CheckItem done={invited} right={invited ? null : <Text style={[type.caption, { color: color.textRed }]}>{T.firstInviteHint}</Text>}>
+              {T.firstInvite}
+            </CheckItem>
+          </View>
+          {!invited ? (
+            <Button variant="secondary" label={INVITE.button2} busy={inviteBusy} onPress={async () => {
+              setInviteBusy(true);
+              const t = await sendInviteCard(group);
+              setInviteBusy(false);
+              if (t) setNotice({ text: t, tone: 'info' });
+            }} />
+          ) : null}
+        </View>
+      ) : weekly.length === 1 && group ? (
         // 혼자면 할 일(초대)을 바로 누를 수 있게 (예전엔 문장만 있었다)
         <View style={styles.alone}>
           <Text style={type.caption}>{T.alone}</Text>

@@ -96,8 +96,12 @@ select :'gid', pg_temp.uid('d'), week_start(haenya_today()) - 7 + dd, 'p', true,
 update group_members set joined_at = now() - interval '60 days';
 set role authenticated;
 select pg_temp.as_user('a');
-select nickname, is_me, week_count, season_count, days_silent, streak_weeks, rank_weeks, rank
+select nickname, is_me, week_count, season_count, days_silent, streak_weeks, rank_weeks, rank, rank_by
   from group_week_board(:'gid') where nickname in ('A','B','C','D','E');
+\echo '-- 그룹이 생긴 지 4주가 넘으면 지난 4주 순위로'
+reset role; update groups set created_at = now() - interval '60 days' where id = :'gid'; set role authenticated;
+select nickname, week_count, rank_weeks, rank, rank_by
+  from group_week_board(:'gid') where nickname in ('A','B','C','D','E') order by rank, nickname;
 select * from my_stats(:'gid');
 select count(*) as "my_weeks 행", sum(case when is_current then 1 else 0 end) as "이번 주" from my_weeks(:'gid');
 select * from group_week_summary(:'gid');
@@ -264,7 +268,9 @@ select claim_account(md5('ph1')::uuid, :'dcode') is null as "숫자 정한 뒤 �
 
 \echo '== 20. 연간 목표만 그룹 (주간 목표 없음)'
 reset role; set role authenticated; select set_config('request.jwt.claim.sub', md5('dev1'), false);
-select pg_temp.try(format('update groups set weekly_goal = null where id = %L', :'dgid')) as "그룹장이 주간 목표 없앰";
+select pg_temp.try(format('update groups set weekly_goal = null where id = %L', :'dgid')) as "그룹장이 주간 목표 없앰 (목표 고정이라 막힘 기대)";
+reset role; update groups set weekly_goal = null where id = :'dgid';  -- 예전 그룹(건강모임)처럼: 운영자가 직접
+set role authenticated;
 select nickname, season_count, season_goal, weekly_goal, rank from group_week_board(:'dgid') order by rank, nickname;
 select week_target is null as "초대 미리보기 목표 없음" from get_invite_preview(:'dcode');
 select group_target is null as "결산 목표 없음" from group_week_summary(:'dgid');
@@ -297,9 +303,9 @@ select set_config('request.jwt.claim.sub', md5('dev2'), false);
 select kind, data ->> 'actor_name' as actor, data ->> 'target_name' as target, data - 'actor_name' - 'target_name' as data
   from group_feed(:'dgid', 200) where kind not in ('join', 'pin_reset', 'seat', 'weekly_goal') order by created_at, id;
 delete from checkins where group_id = :'dgid' and user_id = auth.uid();
-update group_members set season_goal = 100 where group_id = :'dgid' and user_id = auth.uid();
+reset role; update group_members set season_goal = 5 where group_id = :'dgid' and user_id = md5('dev2')::uuid; set role authenticated;
 select kind, data - 'actor_name' as data from group_feed(:'dgid', 3) order by id;
--- 민지(0/100)가 다시 인증 → 1% > 성우 1/150 → 성우를 제친다
+-- 민지(0/5)가 다시 인증 → 20% > 성우 1/10 → 성우를 제친다
 select counted from submit_checkin(:'dgid', :'dgid' || '/' || md5('dev2')::uuid || '/b.jpg', now());
 select kind, data ->> 'actor_name' as actor, data - 'actor_name' as data from group_feed(:'dgid', 1);
 select count(*) as "무소식 두 번 읽어도 중복 없음" from group_feed(:'dgid', 200) where kind = 'silence';

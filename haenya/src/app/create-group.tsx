@@ -2,7 +2,7 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '../components/Button';
-import { Field, Label, Notice, Stepper } from '../components/Form';
+import { Field, Label, Notice } from '../components/Form';
 import { Rule } from '../components/Rule';
 import { Screen } from '../components/Screen';
 import { errorMessage } from '../lib/errors';
@@ -18,13 +18,12 @@ import { color, space, type } from '../theme';
 import { CREATE as T } from '../copy/start';
 import { suggestSeasonGoal } from '../lib/season';
 
-/** 그룹 만들기: 이름 · 주간 목표(기본 3) · 연간 목표(기본 150) → 초대 링크 */
+/** 그룹 만들기: 이름만 → 초대 링크. 목표는 모두 주 3회 · 올해 150(남은 날만큼, 사용자 결정 2026-12-04) */
 export default function CreateGroup() {
   const s = useSession();
   const [name, setName] = useState('');
-  const [weekly, setWeekly] = useState(3);
-  // 오늘부터 연말까지 기준으로 줄인 목표를 먼저 보여준다 (12월에 만들면 150이 아니라 10, 사용자 결정 2026-12-03)
-  const [season, setSeason] = useState(() => suggestSeasonGoal(150));
+  // 실제 목표는 DB(default_season_goal)가 정한다. 화면은 같은 계산으로 미리 보여주기만
+  const season = suggestSeasonGoal(150);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [created, setCreated] = useState<Group | null>(null);
@@ -39,7 +38,7 @@ export default function CreateGroup() {
     setBusy(true);
     setError('');
     const { data, error: e } = await supabase
-      .rpc('create_group', { p_name: name.trim(), p_weekly_goal: weekly, p_season_goal: season })
+      .rpc('create_group', { p_name: name.trim() })
       .single();
     setBusy(false);
     if (e || !data) {
@@ -56,9 +55,11 @@ export default function CreateGroup() {
       <Rule />
       <View style={styles.form}>
         <Field label={T.name} value={name} onChangeText={setName} maxLength={20} placeholder={T.nameHint} />
-        <Stepper label={T.weekly} value={weekly} onChange={setWeekly} min={1} max={7} unit={T.unit} />
-        <Stepper label={T.season} value={season} onChange={setSeason} min={10} max={366} step={10} unit={T.unit} />
-        <Text style={type.caption}>{T.seasonNote}</Text>
+        <View style={styles.goal}>
+          <Label>{T.goalLabel}</Label>
+          <Text style={styles.goalText}>{T.goal(season)}</Text>
+          <Text style={type.caption}>{T.goalNote}</Text>
+        </View>
       </View>
       <View style={styles.actions}>
         <Notice tone="error">{error}</Notice>
@@ -107,6 +108,8 @@ const styles = StyleSheet.create({
   title: { ...type.rankName, fontSize: 72, lineHeight: 76, color: color.black, paddingTop: space(6), paddingBottom: space(3) },
   sentence: { color: color.black, paddingTop: space(4) },
   form: { gap: space(6), paddingTop: space(6) },
+  goal: { gap: space(1) },
+  goalText: { ...type.sentence, fontSize: 18, lineHeight: 24, color: color.black },
   link: { ...type.sentence, fontSize: 18, lineHeight: 24, color: color.black, paddingTop: space(1) },
   actions: { marginTop: 'auto', gap: space(3), paddingVertical: space(6) },
 });
