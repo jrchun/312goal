@@ -2,7 +2,6 @@ import { router, useFocusEffect } from 'expo-router';
 import { needsMochiIntro } from '../../lib/mochiIntro';
 import { useCache } from '../../lib/cache';
 import { boardKey, loadBoard, loadGroupTab, loadMyTab, MyTab, myKey } from '../../lib/tabData';
-import { ClipToast } from '../../components/ClipToast';
 import { TossMoveToast } from '../../components/TossMoveToast';
 import { photosInWeek } from '../../lib/clip';
 import { League, leagueKey, loadLeague, nextPlace } from '../../lib/league';
@@ -452,10 +451,8 @@ export default function Home() {
         onClose={() => setPicker(false)}
       />
     </Screen>
-    {/* 웹: 토스로 옮기기 알림(하루 한 번, 2026-12-06). 안 뜨면 내 영상 알림(하루 한 번, 올해 사진이 있으면 — 사용자 요청 2026-11-24) */}
-    <TossMoveToast>
-      <ClipToast data={myData} />
-    </TossMoveToast>
+    {/* 웹: 토스 정식 오픈 알림(하루 한 번, 2026-12-06). 내 영상 알림은 사용자 요청으로 뺐다(2026-12-06) */}
+    <TossMoveToast />
     </View>
   );
 }
