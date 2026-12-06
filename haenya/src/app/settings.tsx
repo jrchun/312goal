@@ -240,7 +240,7 @@ export default function Settings() {
       {/* 웹 계정 → 토스로 옮기기 (2026-12-06). 웹: 토스판 받는 쪽이 출시된 뒤(TOSS_MOVE_OPEN)·아직 안 옮겼을 때 / 토스판: 아직 토스 계정일 때(가져오기) */}
       {showMove ? (
         <Section first>
-          <Button variant="secondary" label={T.move} onPress={() => router.push('/move')} />
+          <Button variant="secondary" label={T.move} onPress={() => router.push(IS_TOSS ? '/move' : '/moving')} />
           <Text style={type.caption}>{T.moveNote}</Text>
         </Section>
       ) : null}

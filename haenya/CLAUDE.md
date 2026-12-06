@@ -43,6 +43,7 @@
 | `/?join=코드` 토스판 초대 링크 입구 → `/join/코드` | `src/app/index.tsx` | 2026-12-02 |
 | `/mochi` 내 요정(했나요정) 꾸미기, `?first=1` 처음 만들기 | `src/app/mochi.tsx` | 2026-12-03 |
 | `/move` 웹: 토스로 옮기기 코드 / 토스판: 예전 기록 가져오기 | `src/app/move.tsx` → `MoveAccount` | 2026-12-06 |
+| `/moving` 토스 이사 안내 포스터 (로그인 없이, 웹판 전용) | `src/app/moving.tsx` | 2026-12-06 |
 
 `/join/*`은 `/join/[code]` 화면: Workers는 `worker/index.ts`가 `dist/join-code.html`(빌드 때 만든 사본)을 내주고, 옛 Pages는 `public/_redirects`.
 
@@ -332,6 +333,7 @@
 - 토스판 `/move`(`src/toss/components/MoveAccount.tsx`, 첫 화면이 `?move=`를 받아 보냄, 설정 "예전 기록 가져오기"는 아직 토스 계정일 때만): `toss_move_preview`(누구 기록인지 + 지금 토스 계정 인증 수 = 사라짐 경고) → [가져오기] → 지금 토스 계정 사진 파일 삭제 → `link_toss_account`(연결 + 지금 토스 계정 삭제) → 다시 토스 로그인.
 - `/api/toss-login`: 토스 가짜 이메일로 `toss_login_email()`(anon 실행 가능, 서버 전용)을 물어 연결된 웹 계정이 있으면 그 이메일·비밀번호를 준다. **못 읽으면 502**(빈 토스 계정이 새로 생기지 않게). 그래서 DB 함수를 먼저 반영하고 Worker를 배포한다.
 - 옮긴 계정: `is_toss_user` = true(리그·전체 순위에 나옴), 웹 되찾기 목록엔 그대로. 토스판 앱 안에서는 `isTossAccount()`가 늘 true(숫자·로그아웃 메뉴 없음).
+- 이사 안내 포스터 `/moving`(사용자 요청 2026-12-06, `/event`처럼 전단 모양: 빨강 머리 "이사." + 웹 → 웹+토스 + 규칙 5줄 + 떼어 가는 꼬리 + [토스로 옮기기] → `/move`). 웹 홈 알림·설정 버튼은 이 포스터로 간다. 토스판에서는 첫 화면으로 보낸다.
 - **`TOSS_MOVE_OPEN`(`src/lib/tossMove.ts`)**: 웹 홈 알림(`TossMoveToast`, 하루 한 번, 안 옮긴 사람만, 내 영상 알림과 같은 자리라 그게 안 뜰 때 내 영상 알림)·설정 [토스로 옮기기]를 켜는 스위치. **토스판 받는 쪽이 들어간 번들이 토스 검수를 통과해 나간 뒤에 true**. 그 전에도 `/move` 주소로는 코드를 만들 수 있다(시험용).
 
 ## 연말 2+1 이벤트 (사용자 결정 2026-12-01)
