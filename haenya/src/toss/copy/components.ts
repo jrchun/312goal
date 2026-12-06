@@ -2,10 +2,6 @@
 export const BRAND = '했나요?';
 
 export const T = {
-  clipToastLabel: '내 영상 보기',
-  clipToastTitle: '내 영상이 나왔어요.',
-  clipToastBody: (count: number) => `올해 인증샷 ${count}장을 한 번에 볼 수 있어요.`,
-  clipToastAgain: '다시 보려면 마이 → 내 영상 보기.',
   moveToastLabel: '토스 정식 오픈 보기',
   moveToastTitle: '토스에서 정식 오픈했어요.',
   moveToastBody: '기록 그대로 이어서 해요. 웹도 계속 돼요.',
