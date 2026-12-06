@@ -29,6 +29,9 @@ export const messages: Record<string, string> = {
   REGISTER_FAILED: '가입이 안 됐다. 잠깐 뒤에 다시 해봐.',
   CLAIM_FAILED: '이미 누가 들어온 자리다. 그룹장한테 물어봐.',
   RESTORE_FAILED: '되찾기가 안 됐다. 다시 해봐.',
+  MOVE_WEB_ONLY: '웹 계정만 토스로 옮길 수 있다.',
+  MOVE_CODE_INVALID: '코드가 틀렸거나 10분이 지났다. 새 코드를 만들어.',
+  MOVE_ALREADY: '이미 옮긴 계정이다.',
 };
 
 export const fallbackError: string = '잠깐 문제가 생겼다. 다시 해봐.';

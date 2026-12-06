@@ -4,6 +4,7 @@ import { clearCache } from './cache';
 import { clearSignedUrls } from './photos';
 import { isServer, supabase } from './supabase';
 import { isTossEmail } from './accounts';
+import { IS_TOSS } from './target';
 import { autoLogin } from './autoLogin';
 import type { Membership, PinStatus, Profile } from './types';
 
@@ -125,9 +126,12 @@ export function useSession() {
   return v;
 }
 
-/** 토스판 계정인가 (토스 자동 로그인으로 만든 계정. 되찾기 숫자 없음) */
+/**
+ * 토스판 계정처럼 다루나 (되찾기 숫자·로그아웃 없음). 토스판 앱 안이면 늘 그렇다:
+ * 웹 계정을 토스로 옮긴 사람(src/lib/tossMove.ts)은 이메일이 웹 계정이어도 토스가 알아보고 들어온다.
+ */
 export function isTossAccount(s: Pick<SessionState, 'session'>): boolean {
-  return isTossEmail(s.session?.user.email);
+  return IS_TOSS || isTossEmail(s.session?.user.email);
 }
 
 /** 되찾기 숫자 4자리를 정해야 하나 (토스 계정은 토스가 사람을 알아보므로 필요 없다) */

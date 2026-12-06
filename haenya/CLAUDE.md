@@ -42,6 +42,7 @@
 | `/event` 연말 2+1 이벤트 포스터 (로그인 없이 볼 수 있음) | `src/app/event.tsx` | 2026-12-01 |
 | `/?join=코드` 토스판 초대 링크 입구 → `/join/코드` | `src/app/index.tsx` | 2026-12-02 |
 | `/mochi` 내 요정(했나요정) 꾸미기, `?first=1` 처음 만들기 | `src/app/mochi.tsx` | 2026-12-03 |
+| `/move` 웹: 토스로 옮기기 코드 / 토스판: 예전 기록 가져오기 | `src/app/move.tsx` → `MoveAccount` | 2026-12-06 |
 
 `/join/*`은 `/join/[code]` 화면: Workers는 `worker/index.ts`가 `dist/join-code.html`(빌드 때 만든 사본)을 내주고, 옛 Pages는 `public/_redirects`.
 
@@ -323,6 +324,15 @@
 - 보이는 건 이름(성 빼고)과 이번 주 횟수뿐. 설정 "리그·전체 순위에 나오기"(`profiles.league_off`)로 뺄 수 있다. 토스판 개인정보처리방침에 적음.
 - 모르는 사이라 이름 찌르기 대신 **[내 기록으로 찌르기]**(`src/components/PublicRank.tsx`): 내 기록 카드(`makeBragCard` 1200×1200, "민지 했어요. 이번 주 N번 · 리그 7위") → 공유, 링크는 우리 그룹 초대(받은 사람이 들어오면 우리 그룹이 생긴다). 그룹 안 찌르기는 그대로.
 - 홈(토스판): "이번 주 순위" 제목 줄 오른쪽에 "리그 7위 · 한 번 더 하면 6위 →"(C안, 사용자 확정 2026-12-04, 홈 높이 그대로. `src/lib/league.ts`). 누르면 `/group?scope=league`. 이때 "외 N명 더 보기"는 순위 아래로.
+
+## 웹 계정 → 토스로 옮기기 (사용자 결정 2026-12-06)
+
+- 웹(이름 + 숫자 4자리)에서 쓰던 사람을 토스판으로 유도. **데이터를 복사하지 않고 "토스 식별키 → 웹 계정" 연결만 만든다**(DB `toss_links`). 기록·그룹·요정·그룹장 자리 그대로, **웹에서도 계속 들어온다**(사용자 결정: 토스 검토 중 새 기능을 웹에서 먼저 써 보는 베타처럼).
+- 웹 `/move`(`src/components/MoveAccount.tsx`): [옮기기 코드 만들기] → `create_toss_move_code()`(8자리, I·O·0·1 없음, 10분, 한 번만) → [토스에서 열기] = `intoss://haenya?move=코드`(안드로이드는 `intent://…;package=viva.republica.toss`, `src/lib/tossMove.ts`). 안 열리면 코드를 토스 설정에 직접.
+- 토스판 `/move`(`src/toss/components/MoveAccount.tsx`, 첫 화면이 `?move=`를 받아 보냄, 설정 "예전 기록 가져오기"는 아직 토스 계정일 때만): `toss_move_preview`(누구 기록인지 + 지금 토스 계정 인증 수 = 사라짐 경고) → [가져오기] → 지금 토스 계정 사진 파일 삭제 → `link_toss_account`(연결 + 지금 토스 계정 삭제) → 다시 토스 로그인.
+- `/api/toss-login`: 토스 가짜 이메일로 `toss_login_email()`(anon 실행 가능, 서버 전용)을 물어 연결된 웹 계정이 있으면 그 이메일·비밀번호를 준다. **못 읽으면 502**(빈 토스 계정이 새로 생기지 않게). 그래서 DB 함수를 먼저 반영하고 Worker를 배포한다.
+- 옮긴 계정: `is_toss_user` = true(리그·전체 순위에 나옴), 웹 되찾기 목록엔 그대로. 토스판 앱 안에서는 `isTossAccount()`가 늘 true(숫자·로그아웃 메뉴 없음).
+- **`TOSS_MOVE_OPEN`(`src/lib/tossMove.ts`)**: 웹 홈 알림(`TossMoveToast`, 하루 한 번, 안 옮긴 사람만, 내 영상 알림과 같은 자리라 그게 안 뜰 때 내 영상 알림)·설정 [토스로 옮기기]를 켜는 스위치. **토스판 받는 쪽이 들어간 번들이 토스 검수를 통과해 나간 뒤에 true**. 그 전에도 `/move` 주소로는 코드를 만들 수 있다(시험용).
 
 ## 연말 2+1 이벤트 (사용자 결정 2026-12-01)
 

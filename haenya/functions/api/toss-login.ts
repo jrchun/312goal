@@ -11,11 +11,18 @@
  * - 성공 판정은 HTTP 상태가 아니라 resultType === 'SUCCESS'. 실패 사유는 로그에만 남기고 화면엔 짧은 코드만.
  * - CORS: 토스판 화면 주소(실제 서비스·QR 테스트)만 허용한다. '*' 금지.
  * - 웹 계정(이름+숫자 4자리)과는 따로다(docs/toss-miniapp.md 결정). 숫자 4자리 없음.
+ * - 단, 웹 계정을 토스로 옮긴 사람(DB toss_links, 2026-12-06)은 토스 계정 대신 그 웹 계정으로 로그인시킨다
+ *   (기록·그룹 그대로, 웹에서도 계속 된다). 연결을 못 읽으면 빈 토스 계정이 새로 생기지 않게 실패로 돌려준다.
  */
 import { passwordFor } from './register';
 
 type Fetcher = { fetch: (input: string, init?: RequestInit) => Promise<Response> };
-type Env = { HAENYA_AUTH_SECRET?: string; TOSS_MTLS?: Fetcher };
+type Env = {
+  HAENYA_AUTH_SECRET?: string;
+  TOSS_MTLS?: Fetcher;
+  EXPO_PUBLIC_SUPABASE_URL?: string;
+  EXPO_PUBLIC_SUPABASE_ANON_KEY?: string;
+};
 
 const APP_NAME = 'haenya';
 export const TOSS_ORIGINS = [`https://${APP_NAME}.apps.tossmini.com`, `https://${APP_NAME}.private-apps.tossmini.com`];
@@ -75,12 +82,28 @@ export async function exchangeCode(mtls: Fetcher, code: string): Promise<{ anonK
   return { anonKey: body.success.anonKey };
 }
 
+/** 토스로 옮긴 웹 계정의 이메일 (없으면 null). 못 읽으면 오류 */
+async function linkedEmail(env: Env, tossAddr: string): Promise<string | null> {
+  const res = await fetch(`${env.EXPO_PUBLIC_SUPABASE_URL}/rest/v1/rpc/toss_login_email`, {
+    method: 'POST',
+    headers: {
+      apikey: env.EXPO_PUBLIC_SUPABASE_ANON_KEY!,
+      Authorization: `Bearer ${env.EXPO_PUBLIC_SUPABASE_ANON_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ p_toss_email: tossAddr }),
+  });
+  if (!res.ok) throw new Error(`toss_login_email ${res.status}`);
+  const v = (await res.json()) as unknown;
+  return typeof v === 'string' && v ? v : null;
+}
+
 export async function onRequestOptions({ request }: { request: Request }): Promise<Response> {
   return new Response(null, { status: 204, headers: cors(request) });
 }
 
 export async function onRequestPost({ request, env }: { request: Request; env: Env }): Promise<Response> {
-  if (!env.HAENYA_AUTH_SECRET || !env.TOSS_MTLS) return json(request, { error: 'TOSS_NOT_CONFIGURED' }, 503);
+  if (!env.HAENYA_AUTH_SECRET || !env.TOSS_MTLS || !env.EXPO_PUBLIC_SUPABASE_URL || !env.EXPO_PUBLIC_SUPABASE_ANON_KEY) return json(request, { error: 'TOSS_NOT_CONFIGURED' }, 503);
 
   let code = '';
   try {
@@ -94,6 +117,13 @@ export async function onRequestPost({ request, env }: { request: Request; env: E
   // 거절(코드 문제) = 401 TOSS_AUTH_FAILED / 토스 서버에 못 닿음(인증서 문제 등) = 502 TOSS_UNREACHABLE
   if ('fail' in r) return r.fail === 'rejected' ? json(request, { error: 'TOSS_AUTH_FAILED' }, 401) : json(request, { error: 'TOSS_UNREACHABLE' }, 502);
 
-  const email = await tossEmail(r.anonKey);
+  const tossAddr = await tossEmail(r.anonKey);
+  let email: string;
+  try {
+    email = (await linkedEmail(env, tossAddr)) ?? tossAddr;
+  } catch (e) {
+    console.log('toss-login: 옮긴 계정 확인 실패', String(e));
+    return json(request, { error: 'TOSS_UNREACHABLE' }, 502);
+  }
   return json(request, { email, password: await passwordFor(env.HAENYA_AUTH_SECRET, email) });
 }

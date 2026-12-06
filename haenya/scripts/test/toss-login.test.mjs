@@ -4,7 +4,14 @@ import worker from './.worker.bundle.mjs';
 const O = 'https://haenya.apps.tossmini.com';
 const calls = [];
 const mk = (body, status = 200) => ({ fetch: async (url, init) => { calls.push({ url, init }); return new Response(JSON.stringify(body), { status }); } });
-const env = (mtls) => ({ HAENYA_AUTH_SECRET: 'test-secret', TOSS_MTLS: mtls, ASSETS: { fetch: async () => new Response('asset') } });
+const env = (mtls) => ({ HAENYA_AUTH_SECRET: 'test-secret', TOSS_MTLS: mtls, EXPO_PUBLIC_SUPABASE_URL: 'https://db.test', EXPO_PUBLIC_SUPABASE_ANON_KEY: 'anon', ASSETS: { fetch: async () => new Response('asset') } });
+// DB(toss_login_email) 대신: linked[토스 가짜 이메일] = 옮긴 웹 계정 이메일. dbDown이면 500
+const linked = {}; let dbDown = false; const dbCalls = [];
+globalThis.fetch = async (url, init) => {
+  dbCalls.push({ url, init });
+  if (dbDown) return new Response('{}', { status: 500 });
+  return new Response(JSON.stringify(linked[JSON.parse(init.body).p_toss_email] ?? null), { status: 200 });
+};
 const post = (e, body, origin = O) => worker.fetch(new Request('https://haenya.woongstudio.com/api/toss-login', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin }, body: JSON.stringify(body) }), e);
 let ok = true; const check = (n, c) => { console.log(c ? 'OK ' : 'FAIL', n); ok &&= c; };
 
@@ -18,6 +25,15 @@ const r2 = await (await post(env(mk({ resultType: 'SUCCESS', success: { anonKey:
 check('같은 사람 = 같은 계정', r2.email === b.email && r2.password === b.password);
 const r3 = await (await post(env(mk({ resultType: 'SUCCESS', success: { anonKey: 'ANON-2' } })), { code: 'q' })).json();
 check('다른 사람 = 다른 계정', r3.email !== b.email);
+// 1-1) 웹 계정을 토스로 옮긴 사람 → 그 웹 계정으로
+check('옮긴 계정 확인 경로', dbCalls[0].url === 'https://db.test/rest/v1/rpc/toss_login_email' && JSON.parse(dbCalls[0].init.body).p_toss_email === b.email);
+linked[b.email] = 'web1@users.haenya.app';
+const r4 = await (await post(env(mk({ resultType: 'SUCCESS', success: { anonKey: 'ANON-1' } })), { code: 'w' })).json();
+check('옮긴 사람 = 웹 계정으로 로그인', r4.email === 'web1@users.haenya.app' && r4.password.length > 20 && r4.password !== b.password);
+dbDown = true;
+r = await post(env(mk({ resultType: 'SUCCESS', success: { anonKey: 'ANON-1' } })), { code: 'w' });
+check('DB를 못 읽으면 502 (빈 토스 계정을 새로 만들지 않게)', r.status === 502);
+dbDown = false;
 // 2) HTTP 200 + FAIL
 r = await post(env(mk({ resultType: 'FAIL', error: { errorCode: '4011', reason: 'bad' } })), { code: 'abc' });
 check('FAIL 봉투 → 401', r.status === 401 && (await r.json()).error === 'TOSS_AUTH_FAILED');

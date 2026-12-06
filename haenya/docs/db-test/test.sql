@@ -479,3 +479,41 @@ select count(*) as "되찾기 목록은 초대장으로도(2)" from restore_cand
 select pg_temp.try($$select * from invites$$) as "초대장 표 직접 읽기(0줄 또는 ERR)";
 select pg_temp.try(format('select resolve_invite(%L)', :'tok')) as "내부 함수(ERR)";
 reset role;
+
+\echo '== 31. 웹 계정 → 토스로 옮기기 (2026-12-06)'
+reset role;
+insert into auth.users (id, email) values (md5('mv_t')::uuid, 'tmove@toss.haenya.app');
+update profiles set given_name = '임시', terms_agreed_at = now() where id = md5('mv_t')::uuid;
+set role authenticated; select set_config('request.jwt.claim.sub', md5('mv_t'), false);
+select pg_temp.try('select create_toss_move_code()') as "토스 계정이 코드 만들기(ERR MOVE_WEB_ONLY)";
+select (create_group('임시 그룹')).name as "토스에서 따로 만든 그룹";
+select set_config('request.jwt.claim.sub', md5('dev1'), false);
+select my_toss_link() as "옮기기 전(f)";
+select move_code as mcode from create_toss_move_code() \gset
+select length(:'mcode') as "코드 길이(8)";
+select :'mcode' ~ '^[A-HJ-NP-Z2-9]{8}$' as "헷갈리는 글자 없음(t)";
+select pg_temp.try(format('select toss_move_preview(%L)', :'mcode')) as "웹 계정이 미리 보기(ERR MOVE_ALREADY)";
+select set_config('request.jwt.claim.sub', md5('mv_t'), false);
+select pg_temp.try('select toss_move_preview(''ZZZZZZZZ'')') as "틀린 코드(ERR MOVE_CODE_INVALID)";
+select display_name as "누구 기록(성우)", group_name is not null as "그룹 이름(t)", my_checkins as "지금 토스 인증(0)"
+  from toss_move_preview(lower(substr(:'mcode', 1, 4) || '-' || substr(:'mcode', 5)));
+select pg_temp.try(format('select link_toss_account(%L)', :'mcode')) as "옮기기(ok)";
+reset role;
+select count(*) as "토스 계정 지워짐(0)" from auth.users where id = md5('mv_t')::uuid;
+select count(*) as "토스에서 만든 그룹도 지워짐(0)" from groups where name = '임시 그룹';
+select group_id as mvgid from group_members where user_id = md5('dev1')::uuid \gset
+select expires_at > now() + interval '9 minutes' as "코드 10분(t)" from toss_move_codes where user_id = md5('dev1')::uuid;
+select user_id = md5('dev1')::uuid as "연결 = 성우(t)" from toss_links where toss_email = 'tmove@toss.haenya.app';
+select is_toss_user(md5('dev1')::uuid) as "옮긴 계정은 리그 대상(t)";
+set role anon; select set_config('request.jwt.claim.sub', '', false);
+select toss_login_email('tmove@toss.haenya.app') as "토스 로그인 → 웹 계정 이메일(aaa@users)", toss_login_email('tnone@toss.haenya.app') is null as "연결 없음(t)";
+select pg_temp.try('select * from toss_links') as "연결 표 직접 읽기(ERR)";
+select pg_temp.try('select my_toss_link()') as "비로그인 my_toss_link(ERR)";
+select can_pin as "웹 되찾기 목록에 그대로(t)", toss as "토스 표시 아님(f)" from restore_candidates_by_group(:'mvgid') where user_id = md5('dev1')::uuid;
+reset role; set role authenticated; select set_config('request.jwt.claim.sub', md5('dev1'), false);
+select my_toss_link() as "옮긴 뒤(t)";
+reset role;
+insert into auth.users (id, email) values (md5('mv_t2')::uuid, 'tmove2@toss.haenya.app');
+set role authenticated; select set_config('request.jwt.claim.sub', md5('mv_t2'), false);
+select pg_temp.try(format('select link_toss_account(%L)', :'mcode')) as "한 번 쓴 코드(ERR MOVE_CODE_INVALID)";
+reset role;
