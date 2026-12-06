@@ -1,0 +1,83 @@
+/**
+ * 웹 계정 → 토스로 옮기기 (사용자 결정 2026-12-06). DB: docs/schema.sql 12번(toss_links, toss_move_codes).
+ * 웹: 코드(8자리, 10분)를 만들어 토스 링크 intoss://haenya?move=코드 로 연다 → 토스판 /move 가 받아서 옮긴다.
+ * 옮겨도 웹 계정은 그대로라 웹에서도 계속 들어온다(사용자 결정: 토스 검토 중 새 기능을 웹에서 먼저 써 보게).
+ */
+import { Platform } from 'react-native';
+import { supabase } from './supabase';
+
+/**
+ * 웹 홈 안내·설정의 [토스로 옮기기]를 보여 줄지. 토스판 쪽(코드 받기)이 들어간 번들이 토스 검수를 통과해 나간 뒤에 true로.
+ * 그 전에도 /move 주소로 직접 들어가면 코드는 만들 수 있다(시험용).
+ */
+export const TOSS_MOVE_OPEN = false;
+
+const TOSS_APP = 'haenya';
+/** 토스 안드로이드 앱 패키지 (intent 주소에서 토스가 없으면 플레이스토어로) */
+const TOSS_ANDROID_PACKAGE = 'viva.republica.toss';
+
+/** 웹 → 토스 앱 링크. 안드로이드는 intent:// (토스가 없으면 스토어로), 그 밖은 intoss:// */
+export function tossMoveLink(code: string): string {
+  const q = `move=${encodeURIComponent(code)}`;
+  const android = Platform.OS === 'web' && typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+  return android
+    ? `intent://${TOSS_APP}?${q}#Intent;scheme=intoss;package=${TOSS_ANDROID_PACKAGE};end`
+    : `intoss://${TOSS_APP}?${q}`;
+}
+
+/** 코드 모양 맞추기: 대문자, 글자·숫자만 (ab12-cd34 → AB12CD34) */
+export function normalizeMoveCode(v: string): string {
+  return v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+}
+
+/** 보여 줄 때는 4자리씩 끊는다 (AB12 CD34) */
+export function prettyMoveCode(code: string): string {
+  return code.length === 8 ? `${code.slice(0, 4)} ${code.slice(4)}` : code;
+}
+
+/** 웹: 옮기기 코드 만들기 */
+export async function createMoveCode(): Promise<{ code: string; until: string }> {
+  const { data, error } = await supabase.rpc('create_toss_move_code').single();
+  if (error || !data) throw new Error(error?.message ?? 'MOVE_FAILED');
+  const row = data as { move_code: string; valid_until: string };
+  return { code: row.move_code, until: row.valid_until };
+}
+
+const MOVED_KEY = 'haenya:toss-moved';
+
+/** 내 계정이 이미 토스로 옮겨졌나. 한 번 옮긴 걸 확인하면 이 기기에 기억해 다시 묻지 않는다 */
+export async function isMovedToToss(): Promise<boolean> {
+  try {
+    if (localStorage.getItem(MOVED_KEY) === '1') return true;
+  } catch {
+    // 저장소를 못 쓰는 브라우저: DB에 묻는다
+  }
+  const { data, error } = await supabase.rpc('my_toss_link');
+  if (error) throw new Error(error.message);
+  if (data === true) {
+    try {
+      localStorage.setItem(MOVED_KEY, '1');
+    } catch {
+      // 기억 못 해도 괜찮다
+    }
+  }
+  return data === true;
+}
+
+export type MovePreview = { display_name: string; group_name: string | null; my_checkins: number };
+
+/** 토스: 이 코드가 누구 기록인지 (코드를 쓰지는 않는다) */
+export async function previewMove(code: string): Promise<MovePreview> {
+  const { data, error } = await supabase.rpc('toss_move_preview', { p_code: code }).single();
+  if (error || !data) throw new Error(error?.message ?? 'MOVE_CODE_INVALID');
+  return data as MovePreview;
+}
+
+/** 토스: 옮기기. 지금 토스 계정의 사진 파일을 먼저 지우고(Storage는 SQL로 못 지움) DB가 연결 + 지금 계정 삭제 */
+export async function linkTossAccount(code: string, removePhotos: () => Promise<void>): Promise<void> {
+  await removePhotos();
+  const { error } = await supabase.rpc('link_toss_account', { p_code: code });
+  if (error) throw new Error(error.message);
+  // 지금 토스 계정은 지워졌다 → 서버 로그아웃은 실패하니 이 기기 로그인 정보만 지운다
+  await supabase.auth.signOut({ scope: 'local' });
+}

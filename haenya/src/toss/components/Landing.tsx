@@ -1,6 +1,6 @@
 /**
  * 토스판 첫 화면 (/). 원래: src/components/Landing.tsx
- * - 토스 링크(intoss://haenya?join=코드, ?go=event)는 첫 화면(/?…)으로 열린다 → 그 화면으로.
+ * - 토스 링크(intoss://haenya?join=코드, ?go=event, ?move=코드)는 첫 화면(/?…)으로 열린다 → 그 화면으로.
  * - 보통은 토스 자동 로그인이 끝나는 동안만 잠깐 보이고, 로그인되면 갈 곳으로 간다.
  * - 자동 로그인이 안 됐을 때만 [시작하기]로 다시 (들어오자마자 창을 띄우지 않는다: 앱인토스 규칙).
  */
@@ -20,12 +20,15 @@ import { color, space, type } from '../../theme';
 import { signInWithToss } from '../auth';
 import { BRAND } from '../copy/components';
 import { fitHeadline } from '../../lib/fit';
+import { normalizeMoveCode } from '../../lib/tossMove';
 
 export function Landing() {
   const s = useSession();
   const focused = useScreenFocused();
   // 토스 링크로 들어온 곳: ?join=코드(초대), ?go=event(연말 이벤트 포스터) — src/toss/lib/kakao.ts tossQueryFor
-  const { join, go } = useLocalSearchParams<{ join?: string; go?: string }>();
+  // ?move=코드(웹에서 쓰던 기록 가져오기 — src/lib/tossMove.ts tossMoveLink)
+  const { join, go, move } = useLocalSearchParams<{ join?: string; go?: string; move?: string }>();
+  const moveCode = typeof move === 'string' ? normalizeMoveCode(move) : '';
   const joinCode = typeof join === 'string' && /^[A-Za-z0-9]{4,16}$/.test(join) ? join.toUpperCase() : '';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -34,6 +37,7 @@ export function Landing() {
 
   if (focused && joinCode) return <Redirect href={`/join/${joinCode}` as never} />;
   if (focused && go === 'event') return <Redirect href="/event" />;
+  if (focused && moveCode.length === 8) return <Redirect href={`/move?code=${moveCode}` as never} />;
   if (focused && !s.loading && s.session && !profileComplete(s) && !introSeen) {
     return (
       <TossIntro

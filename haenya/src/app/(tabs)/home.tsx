@@ -3,6 +3,7 @@ import { needsMochiIntro } from '../../lib/mochiIntro';
 import { useCache } from '../../lib/cache';
 import { boardKey, loadBoard, loadGroupTab, loadMyTab, MyTab, myKey } from '../../lib/tabData';
 import { ClipToast } from '../../components/ClipToast';
+import { TossMoveToast } from '../../components/TossMoveToast';
 import { photosInWeek } from '../../lib/clip';
 import { League, leagueKey, loadLeague, nextPlace } from '../../lib/league';
 import { IS_TOSS } from '../../lib/target';
@@ -451,8 +452,10 @@ export default function Home() {
         onClose={() => setPicker(false)}
       />
     </Screen>
-    {/* 내 영상 알림: 하루 한 번, 올해 사진이 있으면 (사용자 요청 2026-11-24) */}
-    <ClipToast data={myData} />
+    {/* 웹: 토스로 옮기기 알림(하루 한 번, 2026-12-06). 안 뜨면 내 영상 알림(하루 한 번, 올해 사진이 있으면 — 사용자 요청 2026-11-24) */}
+    <TossMoveToast>
+      <ClipToast data={myData} />
+    </TossMoveToast>
     </View>
   );
 }

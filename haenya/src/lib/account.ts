@@ -40,6 +40,11 @@ export async function deleteCheckin(c: { id: string; photo_path: string }, keepC
   if (error) throw new Error(error.message);
 }
 
+/** 내 사진 파일만 모두 지우기 (토스로 옮길 때, 지금 토스 계정에 쌓인 사진) */
+export async function removeAllMyPhotos(groupId: string | null, userId: string) {
+  if (groupId) await removeMyPhotos(groupId, userId);
+}
+
 export async function leaveGroup(groupId: string, userId: string) {
   await removeMyPhotos(groupId, userId);
   const { error } = await supabase.rpc('leave_group', { p_group_id: groupId });

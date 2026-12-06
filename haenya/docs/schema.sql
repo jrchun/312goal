@@ -77,6 +77,21 @@ create table if not exists public.transfer_tokens (
   used_at    timestamptz
 );
 
+-- 웹 계정 → 토스로 옮기기 (사용자 결정 2026-12-06). 토스 식별키로 만든 가짜 이메일(t…@toss.haenya.app)이 이 표에 있으면
+-- 토스 자동 로그인(/api/toss-login)이 토스 계정 대신 이어 붙인 웹 계정으로 로그인시킨다. 웹 계정은 그대로라 웹에서도 계속 된다.
+create table if not exists public.toss_links (
+  toss_email text primary key check (toss_email like '%@toss.haenya.app'),
+  user_id    uuid not null unique references public.profiles (id) on delete cascade,
+  linked_at  timestamptz not null default now()
+);
+-- 옮기기 코드(8자리, 10분, 한 번만). 웹에서 만들고 토스에서 쓴다. 해시만 저장
+create table if not exists public.toss_move_codes (
+  code_hash  text primary key,
+  user_id    uuid not null references public.profiles (id) on delete cascade,
+  expires_at timestamptz not null,
+  used_at    timestamptz
+);
+
 -- 지난 시즌 결과 (예: 기존 312goal 사이트의 2026 "150 Challenge" 기록). 날짜별 기록 없이 시즌 합계만.
 -- group_id·user_id는 나중에 이어 붙인다(비어 있으면 아무도 못 봄).
 create table if not exists public.season_results (
@@ -307,6 +322,8 @@ alter table public.group_nudges  enable row level security;  -- 정책 없음 = 
 alter table public.push_tokens   enable row level security;
 alter table public.user_pins     enable row level security;  -- 정책 없음 = 앱에서 직접 접근 불가
 alter table public.transfer_tokens enable row level security; -- 정책 없음 = 함수로만
+alter table public.toss_links      enable row level security; -- 정책 없음 = 함수로만
+alter table public.toss_move_codes enable row level security; -- 정책 없음 = 함수로만
 alter table public.season_results  enable row level security;
 
 -- 수정 가능한 컬럼을 좁힌다 (예: 본인 role, 그룹 invite_code는 못 바꿈)
@@ -315,6 +332,7 @@ revoke insert, update, delete on public.profiles, public.groups, public.group_me
   from anon, authenticated;
 revoke all on public.user_pins from anon, authenticated;
 revoke all on public.transfer_tokens from anon, authenticated;
+revoke all on public.toss_links, public.toss_move_codes from anon, authenticated;
 revoke insert, update, delete on public.season_results from anon, authenticated;
 grant insert (id, nickname, avatar_url, terms_agreed_at, family_name, given_name) on public.profiles to authenticated;
 grant update (nickname, avatar_url, terms_agreed_at, family_name, given_name, mochi) on public.profiles to authenticated;
@@ -1524,7 +1542,9 @@ revoke all on public.league_members from anon, authenticated;
 
 create or replace function public.is_toss_user(p_user uuid)
 returns boolean language sql stable security definer set search_path = public as $$
+  -- 토스 계정이거나, 토스로 옮긴(toss_links) 웹 계정
   select exists (select 1 from auth.users a where a.id = p_user and a.email like '%@toss.haenya.app')
+      or exists (select 1 from public.toss_links l where l.user_id = p_user)
 $$;
 
 -- 이번 주 횟수 (그룹 상관없이 내 인정 인증)
@@ -1713,3 +1733,107 @@ create policy checkins_photos_insert on storage.objects for insert to authentica
 drop policy if exists checkins_photos_delete on storage.objects;
 create policy checkins_photos_delete on storage.objects for delete to authenticated
   using (bucket_id = 'checkins' and split_part(name, '/', 2) = auth.uid()::text);
+
+-- ---------------------------------------------------------------------
+-- 12. 웹 계정 → 토스로 옮기기 (사용자 결정 2026-12-06)
+-- ---------------------------------------------------------------------
+-- 웹(이름 + 숫자 4자리)에서 쓰던 사람이 토스 미니앱으로 옮겨 가도 기록·그룹·요정이 그대로 가게.
+-- 데이터를 복사하지 않고 "토스 식별키 → 웹 계정" 연결만 만든다(toss_links). 웹 계정은 그대로라 웹에서도 계속 들어온다.
+--  1) 웹: create_toss_move_code() → 8자리 코드(10분, 한 번만) → 토스 링크 intoss://haenya?move=코드 (또는 토스 설정에서 직접 입력)
+--  2) 토스: 자동 로그인된 토스 계정으로 toss_move_preview(코드)로 누구 기록인지 확인 → link_toss_account(코드)
+--     → 연결을 만들고, 지금 토스 계정(빈 계정이거나 토스에서 따로 쌓은 기록)은 지운다(사진 파일은 앱이 먼저 지움)
+--  3) 토스 앱이 다시 로그인하면 /api/toss-login이 toss_login_email()로 연결된 웹 계정 이메일을 받아 그 계정으로 로그인시킨다.
+
+create or replace function public.normalize_move_code(p_code text)
+returns text language sql immutable as $$
+  select upper(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g'))
+$$;
+
+drop function if exists public.create_toss_move_code();
+create or replace function public.create_toss_move_code()
+returns table (move_code text, valid_until timestamptz)
+language plpgsql security definer set search_path = public, extensions, auth as $$
+declare
+  alphabet constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   -- 헷갈리는 I·O·0·1 뺌, 32자
+  b bytea := gen_random_bytes(8);
+  c text := '';
+  i int;
+  exp timestamptz := now() + interval '10 minutes';
+begin
+  if auth.uid() is null then raise exception 'NOT_LOGGED_IN'; end if;
+  if not exists (select 1 from auth.users a where a.id = auth.uid() and a.email like '%@users.haenya.app')
+     or not exists (select 1 from public.profiles p where p.id = auth.uid()) then
+    raise exception 'MOVE_WEB_ONLY';
+  end if;
+  for i in 0..7 loop
+    c := c || substr(alphabet, (get_byte(b, i) % 32) + 1, 1);
+  end loop;
+  delete from public.toss_move_codes where user_id = auth.uid();
+  insert into public.toss_move_codes (code_hash, user_id, expires_at)
+  values (encode(digest(c, 'sha256'), 'hex'), auth.uid(), exp);
+  return query select c, exp;
+end $$;
+
+-- 내 계정이 토스로 옮겨졌나 (웹 홈 안내·설정에서)
+create or replace function public.my_toss_link()
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.toss_links where user_id = auth.uid())
+$$;
+
+-- 토스에서: 이 코드가 누구 기록인지 미리 보기(코드를 쓰지는 않는다). 지금 토스 계정에 쌓인 인증 수도 같이(사라진다고 알려 주려고)
+drop function if exists public.toss_move_preview(text);
+create or replace function public.toss_move_preview(p_code text)
+returns table (display_name text, group_name text, my_checkins int)
+language plpgsql stable security definer set search_path = public, extensions, auth as $$
+declare
+  w uuid;
+begin
+  if auth.uid() is null then raise exception 'NOT_LOGGED_IN'; end if;
+  if not exists (select 1 from auth.users a where a.id = auth.uid() and a.email like '%@toss.haenya.app') then
+    raise exception 'MOVE_ALREADY';   -- 이미 웹 계정으로 로그인돼 있다(옮긴 뒤)
+  end if;
+  select t.user_id into w from public.toss_move_codes t
+   where t.code_hash = encode(digest(public.normalize_move_code(p_code), 'sha256'), 'hex')
+     and t.used_at is null and t.expires_at > now();
+  if w is null then raise exception 'MOVE_CODE_INVALID'; end if;
+  return query
+    select coalesce(p.given_name, p.nickname),
+           (select g.name from public.group_members m join public.groups g on g.id = m.group_id where m.user_id = w limit 1),
+           (select count(*)::int from public.checkins c where c.user_id = auth.uid())
+    from public.profiles p where p.id = w;
+end $$;
+
+-- 토스에서: 옮기기. 연결을 만들고 지금 토스 계정은 지운다. 사진 파일은 앱이 먼저 Storage에서 지운다.
+create or replace function public.link_toss_account(p_code text)
+returns void language plpgsql security definer set search_path = public, extensions, auth as $$
+declare
+  me uuid := auth.uid();
+  my_email text;
+  w uuid;
+begin
+  if me is null then raise exception 'NOT_LOGGED_IN'; end if;
+  select a.email into my_email from auth.users a where a.id = me and a.email like '%@toss.haenya.app';
+  if my_email is null then raise exception 'MOVE_ALREADY'; end if;
+  update public.toss_move_codes set used_at = now()
+   where code_hash = encode(digest(public.normalize_move_code(p_code), 'sha256'), 'hex')
+     and used_at is null and expires_at > now()
+  returning user_id into w;
+  if w is null then raise exception 'MOVE_CODE_INVALID'; end if;
+  -- 한 웹 계정 = 토스 하나. 다른 토스에 붙어 있었으면 이쪽으로 옮긴다
+  delete from public.toss_links where user_id = w or toss_email = my_email;
+  insert into public.toss_links (toss_email, user_id) values (my_email, w);
+  perform public.delete_user_account(me);
+end $$;
+
+-- 서버(/api/toss-login) 전용: 토스 가짜 이메일 → 연결된 웹 계정 이메일(없으면 null).
+-- 토스 가짜 이메일은 토스 서버에서 받은 식별키의 해시라 남이 알아낼 수 없고, 돌려주는 이메일만으로는 로그인할 수 없다(비밀번호는 서버 비밀값).
+create or replace function public.toss_login_email(p_toss_email text)
+returns text language sql stable security definer set search_path = public, auth as $$
+  select a.email from public.toss_links l join auth.users a on a.id = l.user_id where l.toss_email = p_toss_email
+$$;
+revoke execute on function public.normalize_move_code(text) from public, anon, authenticated;
+revoke execute on function public.create_toss_move_code(), public.my_toss_link(), public.toss_move_preview(text),
+  public.link_toss_account(text) from public, anon;
+grant execute on function public.create_toss_move_code(), public.my_toss_link(), public.toss_move_preview(text),
+  public.link_toss_account(text) to authenticated;
+grant execute on function public.toss_login_email(text) to anon, authenticated;

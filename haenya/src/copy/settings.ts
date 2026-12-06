@@ -37,6 +37,8 @@ export const T = {
   copied: '복사했다.',
   deleteCheckin: '내 인증 지우기',
   deleteCheckinNote: '마이 화면에서 사진을 누르면 지울 수 있다.',
+  move: '토스로 옮기기',
+  moveNote: '기록 그대로 토스 "했나요?"로 간다. 웹도 계속 된다.',
   logout: '로그아웃',
   danger: '위험',
   leaveWarn: (owner: boolean) =>
