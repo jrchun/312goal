@@ -6,7 +6,7 @@ import { Rule } from '../components/Rule';
 import { Screen } from '../components/Screen';
 import { profileComplete, useSession } from '../lib/session';
 import { IS_TOSS } from '../lib/target';
-import { isMovedToToss } from '../lib/tossMove';
+import { isMovedToToss, useMovePageVisible } from '../lib/tossMove';
 import { color, font, layout, line, space, type } from '../theme';
 import { T } from '../copy/moving';
 
@@ -19,13 +19,15 @@ export default function MovingPage() {
   const s = useSession();
   const ready = !!s.session && profileComplete(s);
   const [moved, setMoved] = useState(false);
+  const visible = useMovePageVisible();
 
   useEffect(() => {
     if (IS_TOSS || !ready) return;
     isMovedToToss().then(setMoved, () => setMoved(false));
   }, [ready]);
 
-  if (IS_TOSS) return <Redirect href="/" />;
+  if (IS_TOSS || visible === 'hide') return <Redirect href="/" />;
+  if (visible === 'wait') return <Screen>{null}</Screen>;
 
   return (
     <Screen>

@@ -3,6 +3,8 @@
  * 웹: 코드(8자리, 10분)를 만들어 토스 링크 intoss://haenya?move=코드 로 연다 → 토스판 /move 가 받아서 옮긴다.
  * 옮겨도 웹 계정은 그대로라 웹에서도 계속 들어온다(사용자 결정: 토스 검토 중 새 기능을 웹에서 먼저 써 보게).
  */
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { supabase } from './supabase';
 
@@ -11,6 +13,31 @@ import { supabase } from './supabase';
  * 그 전에도 /move 주소로 직접 들어가면 코드는 만들 수 있다(시험용).
  */
 export const TOSS_MOVE_OPEN = false;
+
+const PREVIEW_KEY = 'haenya:toss-move-preview';
+
+/**
+ * 웹의 /moving·/move 를 보여 줄지. TOSS_MOVE_OPEN 전에는 숨긴다(사용자 요청 2026-12-06: 검수 전엔 웹에서 잠깐 숨김).
+ * 시험용 문: 주소 끝에 ?preview=1 을 붙여 한 번 열면 이 기기에서는 계속 보인다(?preview=0 으로 끔).
+ * 'wait' 동안은 아무것도 그리지 않는다(주소 값은 화면이 뜬 뒤에 읽어야 해서 — 웹 공통 함정).
+ */
+export function useMovePageVisible(): 'wait' | 'show' | 'hide' {
+  const { preview } = useLocalSearchParams<{ preview?: string }>();
+  const [state, setState] = useState<'wait' | 'show' | 'hide'>(TOSS_MOVE_OPEN ? 'show' : 'wait');
+  useEffect(() => {
+    if (TOSS_MOVE_OPEN) return;
+    let on = false;
+    try {
+      if (preview === '1') localStorage.setItem(PREVIEW_KEY, '1');
+      if (preview === '0') localStorage.removeItem(PREVIEW_KEY);
+      on = localStorage.getItem(PREVIEW_KEY) === '1';
+    } catch {
+      on = preview === '1';
+    }
+    setState(on ? 'show' : 'hide');
+  }, [preview]);
+  return state;
+}
 
 const TOSS_APP = 'haenya';
 /** 토스 안드로이드 앱 패키지 (intent 주소에서 토스가 없으면 플레이스토어로) */
