@@ -11,7 +11,7 @@ const KEY = 'haenya:toss-move-toast';
 
 /**
  * 웹 홈 아래 알림 "이제 토스에서도 된다." (2026-12-06, 웹 계정 → 토스로 옮기기). 하루 한 번, 아직 안 옮긴 사람만, 닫을 때까지.
- * 누르면 /move. 이 알림이 안 뜨는 날·닫은 뒤에는 children(내 영상 알림)을 보여 준다 — 같은 자리라 겹치지 않게.
+ * 누르면 /moving(이사 안내 포스터). 이 알림이 안 뜨는 날·닫은 뒤에는 children(내 영상 알림)을 보여 준다 — 같은 자리라 겹치지 않게.
  */
 export function TossMoveToast({ children }: { children?: ReactNode }) {
   const [state, setState] = useState<'wait' | 'show' | 'off'>(IS_TOSS || !TOSS_MOVE_OPEN ? 'off' : 'wait');
@@ -50,7 +50,7 @@ export function TossMoveToast({ children }: { children?: ReactNode }) {
           style={styles.body}
           onPress={() => {
             setState('off');
-            router.push('/move');
+            router.push('/moving');
           }}
         >
           <Text style={styles.title}>{T.moveToastTitle}</Text>

@@ -8,7 +8,7 @@ export const T = {
   clipToastAgain: '다시 보려면 마이 → 내 영상 보기.',
   moveToastLabel: '토스로 옮기기',
   moveToastTitle: '이제 토스에서도 된다.',
-  moveToastBody: '기록 그대로 옮긴다. 웹도 계속 된다. 눌러서 옮기기.',
+  moveToastBody: '기록 그대로 옮긴다. 웹도 계속 된다. 눌러서 보기.',
   closeNotice: '알림 닫기',
   back: '돌아가기',
   close: '닫기',
