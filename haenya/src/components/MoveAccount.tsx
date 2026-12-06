@@ -11,7 +11,7 @@ import { Rule } from './Rule';
 import { Screen } from './Screen';
 import { errorMessage } from '../lib/errors';
 import { nextRoute, profileComplete, useSession } from '../lib/session';
-import { createMoveCode, isMovedToToss, prettyMoveCode, tossMoveLink } from '../lib/tossMove';
+import { createMoveCode, isMovedToToss, prettyMoveCode, tossMoveLink, useMovePageVisible } from '../lib/tossMove';
 import { useScreenFocused } from '../lib/useScreenFocused';
 import { color, radius, space, type } from '../theme';
 import { T } from '../copy/move';
@@ -25,7 +25,8 @@ export function MoveAccount() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const ready = !!s.session && profileComplete(s);
+  const visible = useMovePageVisible();
+  const ready = !!s.session && profileComplete(s) && visible === 'show';
   useEffect(() => {
     if (!ready) return;
     isMovedToToss().then(setMoved, () => setMoved(false));
@@ -59,6 +60,8 @@ export function MoveAccount() {
     return () => clearInterval(t);
   }, [code]);
 
+  if (focused && visible === 'hide') return <Redirect href="/" />;
+  if (visible === 'wait') return <Screen>{null}</Screen>;
   if (focused && !s.loading && !ready) return <Redirect href={nextRoute(s) as never} />;
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/home'));
