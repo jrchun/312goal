@@ -11,8 +11,8 @@ import { color, font, layout, line, space, type } from '../theme';
 import { T } from '../copy/moving';
 
 /**
- * 토스 이사 안내 (사용자 요청 2026-12-06) — 연말 2+1 포스터(/event)처럼 전단 모양.
- * 한 문장: "토스로 옮겨 간다. 기록 그대로, 웹도 계속." 로그인 없이도 볼 수 있다. 웹판 전용(토스판은 홈으로).
+ * 토스 정식 오픈 안내 (사용자 요청 2026-12-06) — 연말 2+1 포스터(/event)처럼 전단 모양.
+ * 한 문장: "토스에서 정식 오픈했다. 기록 그대로, 웹도 계속." 로그인 없이도 볼 수 있다. 웹판 전용(토스판은 홈으로).
  * 버튼까지 한 화면에 (아이폰 Safari 보이는 높이 약 690px 기준)
  */
 export default function MovingPage() {
@@ -29,7 +29,7 @@ export default function MovingPage() {
 
   return (
     <Screen>
-      {/* 빨강 머리: 거대한 "이사." */}
+      {/* 빨강 머리: 거대한 "오픈." */}
       <View style={styles.hero}>
         <View style={styles.heroTop}>
           <Text style={styles.heroLabel}>{T.heroLabel}</Text>
@@ -58,14 +58,6 @@ export default function MovingPage() {
         </View>
       ))}
 
-      {/* 떼어 가는 전단 꼬리 */}
-      <View style={styles.tabs}>
-        {Array.from({ length: 7 }, (_, i) => (
-          <View key={i} style={[styles.tab, i === 0 && { borderLeftWidth: 0 }]}>
-            <Text style={styles.tabText}>{T.tab}</Text>
-          </View>
-        ))}
-      </View>
 
       <View style={styles.actions}>
         {moved ? <Text style={[type.sentence, { color: color.black }]}>{T.moved}</Text> : null}
@@ -107,8 +99,5 @@ const styles = StyleSheet.create({
   ruleRow: { flexDirection: 'row', alignItems: 'baseline', gap: space(3), paddingVertical: space(2), borderBottomWidth: line.row, borderBottomColor: color.line },
   ruleKey: { width: 48, color: color.black },
   ruleVal: { flex: 1, color: color.black, lineHeight: 18 },
-  tabs: { flexDirection: 'row', marginTop: space(3), borderTopWidth: 2, borderTopColor: color.black, borderStyle: 'dashed' },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: space(1), borderLeftWidth: 1.5, borderLeftColor: color.black, borderStyle: 'dashed' },
-  tabText: { ...font.display, fontSize: 12, lineHeight: 14, textAlign: 'center', color: color.black },
   actions: { marginTop: 'auto', gap: space(2), paddingTop: space(3), paddingBottom: space(4) },
 });
