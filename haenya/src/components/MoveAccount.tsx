@@ -1,9 +1,9 @@
 /**
  * 웹: 토스로 옮기기 (/move). 토스판은 src/toss/components/MoveAccount.tsx(코드 받기)로 갈아 끼운다.
- * 코드를 만들면 [토스에서 열기] = intoss://haenya?move=코드. 안 열리는 브라우저를 위해 코드도 크게 보여 준다.
+ * 들어오면 코드를 바로 만들고 [토스에서 열기] = intoss://haenya?move=코드. 안 열리는 브라우저를 위해 코드도 크게 보여 준다.
  */
 import { Redirect, router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from './Button';
 import { Label, Notice } from './Form';
@@ -31,6 +31,27 @@ export function MoveAccount() {
     isMovedToToss().then(setMoved, () => setMoved(false));
   }, [ready]);
 
+  const make = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      setCode(await createMoveCode());
+      setNow(Date.now());
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+    setBusy(false);
+  };
+
+  // 안 옮겼으면 들어오자마자 코드를 만들어 둔다 → [토스에서 열기] 한 번이면 된다(사용자 요청 2026-12-06: "그냥 누르면 되는 거 아님?")
+  // 여는 동작은 사람이 누른 순간에 해야 휴대폰이 토스를 열어 준다. 그래서 코드 만들기만 미리, 열기는 버튼으로.
+  const auto = useRef(false);
+  useEffect(() => {
+    if (moved !== false || auto.current) return;
+    auto.current = true;
+    make();
+  }, [moved]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // 코드 남은 시간 확인 (10분 지나면 새로 만들게)
   useEffect(() => {
     if (!code) return;
@@ -43,17 +64,6 @@ export function MoveAccount() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/home'));
   const expired = !!code && new Date(code.until).getTime() <= now;
 
-  const make = async () => {
-    setBusy(true);
-    setError('');
-    try {
-      setCode(await createMoveCode());
-      setNow(Date.now());
-    } catch (e) {
-      setError(errorMessage(e));
-    }
-    setBusy(false);
-  };
 
   const open = () => {
     if (!code || typeof window === 'undefined') return;
