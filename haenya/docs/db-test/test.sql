@@ -527,7 +527,7 @@ select is_admin() as "관리자 아님(f)";
 select pg_temp.try('select * from admins') as "admins 직접 읽기(0행 또는 ERR)";
 select set_config('request.jwt.claim.sub', md5('dev1'), false);
 select is_admin() as "관리자(t)";
-select (d -> 'summary' ->> 'users')::int > 0 as "회원 수(t)", (d -> 'summary' ->> 'unfinished') is not null as "가입 멈춤 칸(t)", jsonb_array_length(d -> 'daily') as "30일(30)",
+select (d -> 'summary' ->> 'users')::int > 0 as "회원 수(t)", (d -> 'summary' ->> 'unfinished') is not null as "가입 멈춤 칸(t)", (d -> 'summary' ->> 'moved')::int >= 1 as "옮긴 사람(t)", jsonb_array_length(d -> 'daily') as "30일(30)",
        jsonb_array_length(d -> 'members') > 0 as "회원 목록(t)"
   from (select admin_dashboard() d) x;
 set role anon; select set_config('request.jwt.claim.sub', '', false);
