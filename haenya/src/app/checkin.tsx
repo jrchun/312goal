@@ -1,8 +1,8 @@
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { type HostInstance, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { type HostInstance, Image, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Button } from '../components/Button';
-import { CameraBox, type CameraHandle } from '../components/CameraBox';
+import { CameraBox, type CameraHandle, FlipIcon } from '../components/CameraBox';
 import { CheckinIntro } from '../components/CheckinIntro';
 import { useHydrated } from '../lib/useHydrated';
 
@@ -26,12 +26,17 @@ import { color, font, layout, line, radius, space, type } from '../theme';
 import { T } from '../copy/checkin';
 
 const PUBLIC_PREF = 'checkin-photo-public';
+/** 셔터 줄 높이 (셔터 68 + 위아래 여백) */
+const SHUTTER = 68;
+const SIDE = 48;
+const SHUTTER_ROW = SHUTTER + space(3) * 2;
 /** 첫 인증 전 안내 2장을 이 기기에서 봤는지 */
 const INTRO_PREF = 'checkin-intro';
 
 /**
  * 인증샷 남기기 (사용자 요청 2026-12-03 다시 짬):
- *  위 = 사이트 안 카메라(`CameraBox`, 직전 내 사진을 흐릿하게 겹침) → 셔터 → 그 자리에 멈춘 사진
+ *  위 = 사이트 안 카메라(`CameraBox`, 직전 내 사진을 흐릿하게 겹침) → 바로 아래 셔터 줄(아이폰 카메라처럼: 왼쪽 앨범(직전 사진),
+ *  가운데 둥근 셔터, 오른쪽 앞뒤 바꾸기 — 사용자 요청 2026-12-07) → 그 자리에 멈춘 사진
  *  아래 = 오늘 한 운동(요정 4가지) + "타인에게 사진 숨기기" → [이걸로 올린다] → 인증 완료 화면.
  * 카메라를 못 열면 기본 카메라 / 앨범. 고른 사진도 같은 자리에 먼저 보여 주고 올린다.
  * 운동은 인증마다 새로 고른다. 사진 숨기기는 처음엔 켜짐, 그 뒤로는 마지막 선택을 기억.
@@ -68,7 +73,7 @@ export default function Checkin() {
   // 고정값(318)으로는 [찍기]가 아래로 잘렸다. 재기 전에는 318.
   const [topH, setTopH] = useState(0);
   const [botH, setBotH] = useState(0);
-  const chrome = topH && botH ? topH + botH + space(3) + space(2) : 318;
+  const chrome = topH && botH ? topH + botH + space(3) + SHUTTER_ROW + space(2) : 318;
   const boxH = Math.max(240, Math.min(colW / SHOT_ASPECT, (win.height || 844) - chrome));
   const boxW = Math.round(boxH * SHOT_ASPECT);
 
@@ -186,7 +191,21 @@ export default function Checkin() {
         )}
       </View>
 
-      <View style={styles.bottom} onLayout={(e) => setBotH(Math.ceil(e.nativeEvent.layout.height))}>
+      {!shot ? (
+        <View style={styles.shutterRow}>
+          <Pressable accessibilityRole="button" accessibilityLabel={T.album} onPress={() => pick('album')} disabled={!!busy} style={styles.side}>
+            {ghostUrl ? <Image source={{ uri: ghostUrl }} style={styles.sideImg} resizeMode="cover" /> : <AlbumIcon stroke={color.black} />}
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={T.shutter} onPress={shoot} disabled={!!busy} style={({ pressed }) => [styles.shutter, (pressed || !!busy) && styles.shutterPressed]}>
+            <View style={styles.shutterIn} />
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={T.flip} onPress={() => cam.current?.flip()} style={styles.side}>
+            <FlipIcon stroke={color.black} />
+          </Pressable>
+        </View>
+      ) : null}
+
+      <View style={styles.bottom} onLayout={(e) => { if (!shot) setBotH(Math.ceil(e.nativeEvent.layout.height)); }}>
       <View style={styles.head}>
         <Label>{T.whatDid}</Label>
         <Pressable accessibilityRole="link" hitSlop={10} onPress={() => router.push('/mochi')}>
@@ -218,13 +237,6 @@ export default function Checkin() {
       <Check
         checked={!photoPublic}
         onToggle={() => choosePublic(!photoPublic)}
-        right={
-          shot ? null : (
-            <Pressable accessibilityRole="button" hitSlop={10} onPress={() => pick('album')} disabled={!!busy}>
-              <Text style={[type.caption, { color: color.black }]}>{T.album}</Text>
-            </Pressable>
-          )
-        }
       >
         {T.hidePhoto}
       </Check>
@@ -235,9 +247,7 @@ export default function Checkin() {
         {shot ? (
           // 운동을 안 골랐으면 버튼을 꺼 둔다 (예전엔 눌러서 오류 문장이 끼면서 버튼이 화면 밖으로 밀렸다)
           <Button label={exercise ? T.upload : T.pickFirst} onPress={upload} busy={busy === 'upload'} disabled={!!busy || !exercise} />
-        ) : (
-          <Button label={T.shutter} onPress={shoot} busy={busy === 'prepare'} disabled={!!busy} />
-        )}
+        ) : null}
       </View>
       </View>
     </Screen>
@@ -258,5 +268,24 @@ const styles = StyleSheet.create({
   tileText: { ...font.bodySemi, fontSize: 12, color: color.black },
   tileTextOn: { ...font.bodyBold, color: color.textRed },
   bottom: { marginTop: 'auto' },
+  // 셔터 줄: 카메라 앱의 약속이라 둥근 셔터·버튼 ("모서리 0"의 예외)
+  shutterRow: { height: SHUTTER_ROW, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space(4) },
+  side: { width: SIDE, height: SIDE, borderRadius: radius.button, overflow: 'hidden', backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center' },
+  sideImg: { width: '100%', height: '100%' },
+  shutter: { width: SHUTTER, height: SHUTTER, borderRadius: SHUTTER / 2, borderWidth: 4, borderColor: color.black, alignItems: 'center', justifyContent: 'center' },
+  shutterPressed: { opacity: 0.6 },
+  shutterIn: { width: SHUTTER - 16, height: SHUTTER - 16, borderRadius: (SHUTTER - 16) / 2, backgroundColor: color.red },
   actions: { gap: space(2), paddingTop: space(3), paddingBottom: space(4) },
 });
+
+/** 앨범: 사진 틀 + 산 (직전 사진이 없을 때) */
+function AlbumIcon({ stroke }: { stroke: string }) {
+  if (Platform.OS !== 'web') return null;
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <circle cx="9" cy="10" r="1.6" />
+      <path d="M21 16l-5-5-9 9" />
+    </svg>
+  );
+}
