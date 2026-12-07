@@ -44,12 +44,45 @@ const TOSS_APP = 'haenya';
 const TOSS_ANDROID_PACKAGE = 'viva.republica.toss';
 
 /** 웹 → 토스 앱 링크. 안드로이드는 intent:// (토스가 없으면 스토어로), 그 밖은 intoss:// */
-export function tossMoveLink(code: string): string {
-  const q = `move=${encodeURIComponent(code)}`;
+export function tossLink(query: string): string {
   const android = Platform.OS === 'web' && typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
   return android
-    ? `intent://${TOSS_APP}?${q}#Intent;scheme=intoss;package=${TOSS_ANDROID_PACKAGE};end`
-    : `intoss://${TOSS_APP}?${q}`;
+    ? `intent://${TOSS_APP}?${query}#Intent;scheme=intoss;package=${TOSS_ANDROID_PACKAGE};end`
+    : `intoss://${TOSS_APP}?${query}`;
+}
+
+export function tossMoveLink(code: string): string {
+  return tossLink(`move=${encodeURIComponent(code)}`);
+}
+
+/** 웹: 휴대폰 브라우저인가 (컴퓨터에서는 토스가 안 열린다). 화면이 뜬 뒤에만 부를 것(useHydrated) */
+export function isMobileWeb(): boolean {
+  if (Platform.OS !== 'web' || typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent;
+  return /Android|iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+}
+
+/**
+ * 웹 → 토스 열기 (사용자 결정 2026-12-07: 웹으로 온 사람을 토스로 유도). 누르는 순간 불러야 한다.
+ * 2.5초 안에 화면이 가려지면(토스가 열림) true, 그대로면 false(토스가 없거나 막힘 → 웹으로 계속 안내).
+ */
+export function openToss(query = ''): Promise<boolean> {
+  return new Promise((resolve) => {
+    let left = false;
+    const away = () => {
+      left = true;
+    };
+    document.addEventListener('visibilitychange', away);
+    window.addEventListener('pagehide', away);
+    window.addEventListener('blur', away);
+    window.location.href = tossLink(query);
+    setTimeout(() => {
+      document.removeEventListener('visibilitychange', away);
+      window.removeEventListener('pagehide', away);
+      window.removeEventListener('blur', away);
+      resolve(left);
+    }, 2500);
+  });
 }
 
 /** 코드 모양 맞추기: 대문자, 글자·숫자만 (ab12-cd34 → AB12CD34) */

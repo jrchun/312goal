@@ -25,5 +25,8 @@ export const T = {
   newSeat: '아니, 새로 들어간다',
   firstJoin: '처음이야. 참여하기',
   join: '참여하기',
+  openToss: '토스에서 열기',
+  webJoin: '토스 없이 웹으로 참여',
+  tossFailed: '토스가 안 열렸다. 토스가 없으면 웹으로 참여해.',
   noInstall: '앱 설치 없이 웹에서 바로 시작',
 };

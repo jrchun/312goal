@@ -25,5 +25,8 @@ export const T = {
   newSeat: '새로 참여하기',
   firstJoin: '처음이에요. 참여하기',
   join: '참여하기',
+  openToss: '토스에서 열기',
+  webJoin: '',
+  tossFailed: '',
   noInstall: '',
 };
