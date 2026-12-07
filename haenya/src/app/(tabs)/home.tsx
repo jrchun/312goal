@@ -30,7 +30,7 @@ import { askFeedView, FeedEvent, feedKey, feedText, feedTime, loadFeed } from '.
 import { isAnnual, paceSentence, seasonPace } from '../../lib/season';
 import { supabase } from '../../lib/supabase';
 import type { BoardRow, WeekSummary } from '../../lib/types';
-import { color, home, radius, space, type } from '../../theme';
+import { color, font, home, radius, space, type } from '../../theme';
 import { T } from '../../copy/home';
 import { INVITE } from '../../copy/common';
 import { sendInviteCard } from '../../lib/inviteShare';
@@ -280,23 +280,31 @@ export default function Home() {
     <View style={styles.wrap}>
     <Screen>
       {summary && summary.member_count > 0 ? (
-        <View style={styles.summary}>
-          <View style={styles.summaryHead}>
-            <Text style={[type.label, { color: color.panelText }]}>{T.lastWeek}</Text>
-            {/* 지난주에 내 사진이 있으면 그 주 영상 (사진 1초씩) */}
-            {myData && photosInWeek(myData.photos, summary.week) > 0 ? (
-              <Pressable accessibilityRole="link" hitSlop={12} onPress={() => router.push(`/clip?week=${summary.week}` as never)}>
-                <Text style={[type.caption, { color: color.panelText }]}>{T.weekClip}</Text>
-              </Pressable>
-            ) : null}
-          </View>
-          <Text style={[type.sentence, { color: color.panelText }]}>
+        // 지난주 결산: 한 줄 (토스 위쪽 바만큼 짧은 화면에서도 홈이 한 화면에 들어오게, 2026-12-07).
+        // 주간 목표 그룹은 줄 전체 또는 "카드 →"를 누르면 주간 결산 카드
+        <Pressable
+          style={styles.summary}
+          disabled={summary.group_target == null || cardBusy}
+          accessibilityRole={summary.group_target != null ? 'button' : undefined}
+          onPress={weeklyCard}
+        >
+          <Text style={[type.caption, styles.summaryText, { color: color.panelText }]} numberOfLines={1}>
+            <Text style={font.bodyBold}>{T.lastWeek}</Text>
+            {'  '}
             {summary.group_target == null
               ? T.summaryAnnual(summary.group_total, summary.achieved_members, summary.nudge_count)
               : T.summaryWeekly(summary.group_total, summary.group_target, summary.achieved_members, summary.nudge_count)}
           </Text>
-          {summary.group_target != null ? <Button variant="poke" label={T.weeklyCard} arrow onPress={weeklyCard} busy={cardBusy} /> : null}
-        </View>
+          {/* 지난주에 내 사진이 있으면 그 주 영상 (사진 1초씩) */}
+          {myData && photosInWeek(myData.photos, summary.week) > 0 ? (
+            <Pressable accessibilityRole="link" hitSlop={12} onPress={() => router.push(`/clip?week=${summary.week}` as never)}>
+              <Text style={[type.caption, { color: color.panelText }]}>{T.weekClip}</Text>
+            </Pressable>
+          ) : null}
+          {summary.group_target != null ? (
+            <Text style={[type.caption, { color: color.panelText }]}>{cardBusy ? T.weeklyCardBusy : T.weeklyCard}</Text>
+          ) : null}
+        </Pressable>
       ) : null}
       {eventOn(today) ? (
         // 연말 2+1 이벤트 기간: 오른쪽 위를 이벤트 입구로 (높이는 그대로)
@@ -479,6 +487,6 @@ const styles = StyleSheet.create({
   news: { paddingTop: space(2), paddingBottom: space(1), gap: 2 },
   newsRow: { flexDirection: 'row', gap: space(3), alignItems: 'baseline' },
   newsText: { flex: 1 },
-  summaryHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space(2) },
-  summary: { backgroundColor: color.panel, padding: space(4), gap: space(2), marginTop: space(3), borderRadius: radius.card },
+  summary: { flexDirection: 'row', alignItems: 'center', gap: space(3), minHeight: 44, paddingHorizontal: space(4), marginTop: space(3), backgroundColor: color.panel, borderRadius: radius.card },
+  summaryText: { flex: 1 },
 });
