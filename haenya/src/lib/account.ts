@@ -4,7 +4,7 @@
  */
 import type { Avatar } from './mochi';
 import { thumbOf } from './photos';
-import { CHECKIN_BUCKET, supabase } from './supabase';
+import { CHECKIN_BUCKET, SHARE_CARD_BUCKET, supabase } from './supabase';
 
 /**
  * 내 사진 파일을 모두 지운다: {지금 그룹}/{나}/ 폴더 + 그룹을 옮겨 오면서 가져온 인증의 예전 그룹 폴더(move_group은 파일을 안 옮긴다)
@@ -15,12 +15,12 @@ async function removeMyPhotos(groupId: string, userId: string) {
   for (const g of groups) await removeFolder(`${g}/${userId}`);
 }
 
-async function removeFolder(prefix: string) {
+async function removeFolder(prefix: string, bucket = CHECKIN_BUCKET) {
   for (let round = 0; round < 20; round++) {
-    const { data, error } = await supabase.storage.from(CHECKIN_BUCKET).list(prefix, { limit: 100 });
+    const { data, error } = await supabase.storage.from(bucket).list(prefix, { limit: 100 });
     if (error) throw new Error('PHOTO_DELETE_FAILED');
     if (!data || data.length === 0) return;
-    const { error: e } = await supabase.storage.from(CHECKIN_BUCKET).remove(data.map((f) => `${prefix}/${f.name}`));
+    const { error: e } = await supabase.storage.from(bucket).remove(data.map((f) => `${prefix}/${f.name}`));
     if (e) throw new Error('PHOTO_DELETE_FAILED');
     if (data.length < 100) return;
   }
@@ -43,6 +43,7 @@ export async function deleteCheckin(c: { id: string; photo_path: string }, keepC
 /** 내 사진 파일만 모두 지우기 (토스로 옮길 때, 지금 토스 계정에 쌓인 사진) */
 export async function removeAllMyPhotos(groupId: string | null, userId: string) {
   if (groupId) await removeMyPhotos(groupId, userId);
+  await removeFolder(userId, SHARE_CARD_BUCKET);
 }
 
 export async function leaveGroup(groupId: string, userId: string) {
@@ -53,6 +54,7 @@ export async function leaveGroup(groupId: string, userId: string) {
 
 export async function deleteMyAccount(groupId: string | null, userId: string) {
   if (groupId) await removeMyPhotos(groupId, userId);
+  await removeFolder(userId, SHARE_CARD_BUCKET); // 토스판 공유 카드 그림
   const { error } = await supabase.rpc('delete_my_account');
   if (error) throw new Error(error.message);
   // 계정이 이미 지워졌으니 서버 로그아웃은 403이 난다 → 이 브라우저의 로그인 정보만 지운다

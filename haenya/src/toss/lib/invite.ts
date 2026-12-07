@@ -6,6 +6,7 @@
 import { createInvite } from '../../lib/inviteToken';
 import { API_ORIGIN } from '../config';
 import { tossShareLink, tossShareText } from '../sdk';
+import { TOSS_OG_IMAGE } from './kakao';
 
 /** 우리 서버 주소 (/api/*, 그림). 토스판 화면은 토스 쪽 주소에서 열려서 고정 주소를 쓴다 */
 export function siteUrl(): string {
@@ -23,7 +24,7 @@ export function inviteLabel(code: string): string {
 
 /** 토스 앱에서 열리는 초대 링크 (https, 카톡으로 보내도 토스 앱이 열린다) */
 export function tossInviteLink(code: string): Promise<string> {
-  return tossShareLink({ join: code }, `${API_ORIGIN}/og-toss.png`);
+  return tossShareLink({ join: code }, TOSS_OG_IMAGE);
 }
 
 /** 초대장(3일) 링크를 공유 창으로. 누를 때마다 초대장을 받아 온다 */
