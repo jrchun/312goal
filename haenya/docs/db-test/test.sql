@@ -517,3 +517,19 @@ insert into auth.users (id, email) values (md5('mv_t2')::uuid, 'tmove2@toss.haen
 set role authenticated; select set_config('request.jwt.claim.sub', md5('mv_t2'), false);
 select pg_temp.try(format('select link_toss_account(%L)', :'mcode')) as "한 번 쓴 코드(ERR MOVE_CODE_INVALID)";
 reset role;
+
+-- 13. 운영자 대시보드
+reset role;
+insert into public.admins (user_id) values (md5('dev1')::uuid) on conflict do nothing;
+set role authenticated; select set_config('request.jwt.claim.sub', md5('mv_t2'), false);
+select pg_temp.try('select admin_dashboard()') as "관리자 아님(ERR NOT_ADMIN)";
+select is_admin() as "관리자 아님(f)";
+select pg_temp.try('select * from admins') as "admins 직접 읽기(0행 또는 ERR)";
+select set_config('request.jwt.claim.sub', md5('dev1'), false);
+select is_admin() as "관리자(t)";
+select (d -> 'summary' ->> 'users')::int > 0 as "회원 수(t)", jsonb_array_length(d -> 'daily') as "30일(30)",
+       jsonb_array_length(d -> 'members') > 0 as "회원 목록(t)"
+  from (select admin_dashboard() d) x;
+set role anon; select set_config('request.jwt.claim.sub', '', false);
+select pg_temp.try('select admin_dashboard()') as "비로그인(ERR)";
+reset role;

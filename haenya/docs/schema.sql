@@ -1837,3 +1837,88 @@ revoke execute on function public.create_toss_move_code(), public.my_toss_link()
 grant execute on function public.create_toss_move_code(), public.my_toss_link(), public.toss_move_preview(text),
   public.link_toss_account(text) to authenticated;
 grant execute on function public.toss_login_email(text) to anon, authenticated;
+
+-- ---------------------------------------------------------------------
+-- 13. 운영자 대시보드 (사용자 요청 2026-12-07, 웹 /admin)
+-- ---------------------------------------------------------------------
+-- admins 표에 있는 계정만 admin_dashboard()를 읽을 수 있다. 표는 정책이 없어 앱에서 읽거나 쓸 수 없다(SQL로만 추가).
+-- 다른 사람이 /admin 주소를 알아도 함수가 NOT_ADMIN으로 거절한다.
+create table if not exists public.admins (
+  user_id  uuid primary key references public.profiles (id) on delete cascade,
+  added_at timestamptz not null default now()
+);
+alter table public.admins enable row level security;
+insert into public.admins (user_id)
+  select id from public.profiles where id = 'c57800f0-9a17-4023-841a-6ca84916c412'   -- 천성우
+on conflict do nothing;
+
+create or replace function public.is_admin()
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.admins where user_id = auth.uid())
+$$;
+
+-- 한 번에 묶어서: 요약 숫자 · 최근 30일 일별(가입·인증·찌르기·초대) · 회원 목록(마지막 인증 순)
+create or replace function public.admin_dashboard()
+returns jsonb language plpgsql stable security definer set search_path = public, auth as $$
+declare
+  today date := public.haenya_today();
+  wk date := public.week_start(public.haenya_today());
+  res jsonb;
+begin
+  if not public.is_admin() then raise exception 'NOT_ADMIN'; end if;
+
+  with u as (
+    select p.id, coalesce(p.nickname, '') as name, p.created_at, p.is_placeholder,
+           (a.email like '%@toss.haenya.app' or exists (select 1 from public.toss_links l where l.user_id = p.id)) as toss,
+           a.last_sign_in_at,
+           m.group_id, g.name as group_name, coalesce(g.weekly_goal, 0) as weekly_goal,
+           (select max(c.check_date) from public.checkins c where c.user_id = p.id) as last_check,
+           (select count(*) from public.checkins c where c.user_id = p.id and c.counted
+              and c.check_date >= make_date(extract(year from today)::int, 1, 1)) as year_count,
+           (select count(*) from public.checkins c where c.user_id = p.id and c.counted and c.check_date >= wk) as week_count
+    from public.profiles p
+    join auth.users a on a.id = p.id
+    left join public.group_members m on m.user_id = p.id
+    left join public.groups g on g.id = m.group_id
+  ),
+  days as (select generate_series(today - 29, today, interval '1 day')::date as d)
+  select jsonb_build_object(
+    'today', today,
+    'summary', jsonb_build_object(
+      'users', (select count(*) from u where not is_placeholder),
+      'toss', (select count(*) from u where not is_placeholder and toss),
+      'web', (select count(*) from u where not is_placeholder and not toss),
+      'placeholders', (select count(*) from u where is_placeholder),
+      'groups', (select count(*) from public.groups),
+      'new_today', (select count(*) from u where not is_placeholder and public.to_check_date(created_at) = today),
+      'new_week', (select count(*) from u where not is_placeholder and public.to_check_date(created_at) >= wk),
+      'checked_today', (select count(distinct user_id) from public.checkins where check_date = today and counted),
+      'checked_week', (select count(distinct user_id) from public.checkins where check_date >= wk and counted),
+      'goal_done_week', (select count(*) from u where weekly_goal > 0 and week_count >= weekly_goal),
+      'stopped_7', (select count(*) from u where not is_placeholder and group_id is not null
+                      and coalesce(last_check, public.to_check_date(created_at)) <= today - 7),
+      'nudges_week', (select count(*) from public.nudges where nudge_date >= wk)
+                     + (select count(*) from public.group_nudges where nudge_date >= wk),
+      'invites_week', (select count(*) from public.invites where public.to_check_date(created_at) >= wk),
+      'joins_week', (select count(*) from public.group_events where kind = 'join' and public.to_check_date(created_at) >= wk)
+    ),
+    'daily', (select jsonb_agg(jsonb_build_object(
+        'd', d,
+        'signups', (select count(*) from u where not is_placeholder and public.to_check_date(created_at) = d),
+        'checkins', (select count(*) from public.checkins c where c.check_date = d and c.counted),
+        'nudges', (select count(*) from public.nudges n where n.nudge_date = d)
+                  + (select count(*) from public.group_nudges n where n.nudge_date = d),
+        'invites', (select count(*) from public.invites i where public.to_check_date(i.created_at) = d)
+      ) order by d) from days),
+    'members', (select coalesce(jsonb_agg(jsonb_build_object(
+        'name', name, 'group', group_name, 'toss', toss, 'placeholder', is_placeholder,
+        'joined', public.to_check_date(created_at), 'last_check', last_check,
+        'last_seen', public.to_check_date(last_sign_in_at),
+        'idle_days', today - coalesce(last_check, public.to_check_date(created_at)),
+        'year', year_count, 'week', week_count, 'weekly_goal', nullif(weekly_goal, 0)
+      ) order by (last_check is not null), last_check, created_at), '[]') from u)
+  ) into res;
+  return res;
+end $$;
+revoke execute on function public.is_admin(), public.admin_dashboard() from public, anon;
+grant execute on function public.is_admin(), public.admin_dashboard() to authenticated;
