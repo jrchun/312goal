@@ -34,6 +34,7 @@ import { color, home, radius, space, type } from '../../theme';
 import { T } from '../../copy/home';
 import { INVITE } from '../../copy/common';
 import { sendInviteCard } from '../../lib/inviteShare';
+import { track } from '../../lib/track';
 
 /** 홈 — "오늘 했냐?"에 답하는 화면. 이번 주 n/목표 + 인증 버튼 + 이번 주 순위 + 무소식 찌르기 */
 export default function Home() {
@@ -226,6 +227,7 @@ export default function Home() {
           return false;
         }
         setPoked((p) => ({ ...p, [r.user_id]: true }));
+        track('nudge_sent', { all: false });
         return true;
       },
     );
@@ -249,6 +251,7 @@ export default function Home() {
           return false;
         }
         setPokedAll(true);
+        track('nudge_sent', { all: true });
         return true;
       },
     );

@@ -7,6 +7,7 @@ import type { Exercise } from './mochi';
 import type { PreparedPhoto } from './photo';
 import { thumbOf } from './photos';
 import { CHECKIN_BUCKET, supabase } from './supabase';
+import { track } from './track';
 
 export type CheckinResult = {
   checkin_id: string;
@@ -77,6 +78,8 @@ export async function submitCheckin(
     await supabase.storage.from(CHECKIN_BUCKET).remove([path, thumbOf(path)]); // 거절되면 올린 사진도 지운다
     throw new Error(error?.message ?? 'SUBMIT_FAILED');
   }
+  const r = data as CheckinResult;
+  track('checkin_complete', { counted: r.counted, first: r.counted && r.season_count === 1 });
   last = {
     ...(data as Omit<CheckinResult, 'previewUrl' | 'takenAt'>),
     previewUrl: photo.previewUrl,

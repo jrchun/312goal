@@ -32,7 +32,7 @@ export function Landing() {
   const joinCode = typeof join === 'string' && /^[A-Za-z0-9]{4,16}$/.test(join) ? join.toUpperCase() : '';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  // 처음 온 사람(이름 아직 안 정함)은 소개 3장부터. 이 기기에서 한 번 보면 다시 안 띄운다
+  // 처음 온 사람(이름 아직 안 정함)은 소개 한 장부터. 이 기기에서 한 번 보면 다시 안 띄운다
   const [introSeen, setIntroSeen] = useState(() => getPref('toss-intro') === '1');
 
   if (focused && joinCode) return <Redirect href={`/join/${joinCode}` as never} />;

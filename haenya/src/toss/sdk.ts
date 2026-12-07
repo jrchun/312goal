@@ -38,3 +38,9 @@ export async function tossSaveBase64(data: string, fileName: string, mimeType: s
   const { File } = await sdk();
   await File.saveBase64({ data, fileName, mimeType });
 }
+
+/** 행동 기록 (콘솔 핵심 지표용). 지원 안 되는 토스 앱 버전에서는 SDK가 조용히 무시한다 */
+export async function tossLog(name: string, params: Record<string, string | number | boolean>): Promise<void> {
+  const { Analytics } = await sdk();
+  await Analytics.log({ log_name: name, log_type: 'event', params });
+}
