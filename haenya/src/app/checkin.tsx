@@ -1,14 +1,14 @@
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { type HostInstance, Image, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { type HostInstance, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Button } from '../components/Button';
-import { CameraBox, type CameraHandle, FlipIcon } from '../components/CameraBox';
+import { CameraBox, type CameraHandle } from '../components/CameraBox';
 import { CheckinIntro } from '../components/CheckinIntro';
 import { useHydrated } from '../lib/useHydrated';
 
 /** 카메라 네모·찍히는 사진 비율 (CameraBox와 같게) */
 const SHOT_ASPECT = 4 / 5;
-import { Check, Label, Notice } from '../components/Form';
+import { Notice } from '../components/Form';
 import { Mochi } from '../components/Mochi';
 import { Rule } from '../components/Rule';
 import { Screen } from '../components/Screen';
@@ -35,9 +35,9 @@ const INTRO_PREF = 'checkin-intro';
 
 /**
  * 인증샷 남기기 (사용자 요청 2026-12-03 다시 짬):
- *  위 = 사이트 안 카메라(`CameraBox`, 직전 내 사진을 흐릿하게 겹침) → 바로 아래 셔터 줄(아이폰 카메라처럼: 왼쪽 앨범(직전 사진),
- *  가운데 둥근 셔터, 오른쪽 앞뒤 바꾸기 — 사용자 요청 2026-12-07) → 그 자리에 멈춘 사진
- *  아래 = 오늘 한 운동(요정 4가지) + "타인에게 사진 숨기기" → [이걸로 올린다] → 인증 완료 화면.
+ *  위 = 사이트 안 카메라(`CameraBox`, 직전 내 사진을 흐릿하게 겹침, 위에 겹치기·사진 숨김·앞뒤 바꾸기)
+ *  → 바로 아래 셔터 줄(아이폰 카메라처럼: 왼쪽 앨범, 가운데 회색 셔터 — 사용자 확정 2026-12-07) → 그 자리에 멈춘 사진
+ *  → 셔터 줄 자리(같은 높이)에 [이걸로 올린다]. 맨 아래 = 오늘 한 운동(요정 4칸, 제목 없이) → 인증 완료 화면.
  * 카메라를 못 열면 기본 카메라 / 앨범. 고른 사진도 같은 자리에 먼저 보여 주고 올린다.
  * 운동은 인증마다 새로 고른다. 사진 숨기기는 처음엔 켜짐, 그 뒤로는 마지막 선택을 기억.
  */
@@ -187,68 +187,54 @@ export default function Checkin() {
           onShot={onShot}
           onFallback={() => pick('camera')}
           onRetake={() => setShot(null)}
+          photoHidden={!photoPublic}
+          onToggleHidden={() => choosePublic(!photoPublic)}
         />
         )}
       </View>
 
-      {!shot ? (
-        <View style={styles.shutterRow}>
-          <Pressable accessibilityRole="button" accessibilityLabel={T.album} onPress={() => pick('album')} disabled={!!busy} style={styles.side}>
-            {ghostUrl ? <Image source={{ uri: ghostUrl }} style={styles.sideImg} resizeMode="cover" /> : <AlbumIcon stroke={color.black} />}
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={T.shutter} onPress={shoot} disabled={!!busy} style={({ pressed }) => [styles.shutter, (pressed || !!busy) && styles.shutterPressed]}>
-            <View style={styles.shutterIn} />
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={T.flip} onPress={() => cam.current?.flip()} style={styles.side}>
-            <FlipIcon stroke={color.black} />
-          </Pressable>
-        </View>
-      ) : null}
-
-      <View style={styles.bottom} onLayout={(e) => { if (!shot) setBotH(Math.ceil(e.nativeEvent.layout.height)); }}>
-      <View style={styles.head}>
-        <Label>{T.whatDid}</Label>
-        <Pressable accessibilityRole="link" hitSlop={10} onPress={() => router.push('/mochi')}>
-          <Text style={[type.caption, { color: color.black }]}>{T.editMochi}</Text>
-        </Pressable>
-      </View>
-      <View style={styles.tiles}>
-        {EXERCISES.map((e) => {
-          const on = exercise === e;
-          return (
-            <Pressable
-              key={e}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: on }}
-              accessibilityLabel={T.exercise[e]}
-              onPress={() => {
-                setExercise(e);
-                setError('');
-              }}
-              style={[styles.tile, on ? styles.tileOn : styles.tileOff]}
-            >
-              <Mochi avatar={avatar} exercise={e} size={40} />
-              <Text style={[styles.tileText, on && styles.tileTextOn]}>{T.exercise[e]}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      <Check
-        checked={!photoPublic}
-        onToggle={() => choosePublic(!photoPublic)}
-      >
-        {T.hidePhoto}
-      </Check>
-
-      <View style={styles.actions} ref={bottom}>
-        <Notice tone="error">{error}</Notice>
-        {busy === 'upload' ? <Notice>{T.uploading}</Notice> : null}
+      <View style={styles.shutterRow}>
         {shot ? (
           // 운동을 안 골랐으면 버튼을 꺼 둔다 (예전엔 눌러서 오류 문장이 끼면서 버튼이 화면 밖으로 밀렸다)
-          <Button label={exercise ? T.upload : T.pickFirst} onPress={upload} busy={busy === 'upload'} disabled={!!busy || !exercise} />
-        ) : null}
+          <View style={styles.uploadWrap}>
+            <Button label={exercise ? T.upload : T.pickFirst} onPress={upload} busy={busy === 'upload'} disabled={!!busy || !exercise} />
+          </View>
+        ) : (
+          <>
+            <Pressable accessibilityRole="button" accessibilityLabel={T.album} onPress={() => pick('album')} disabled={!!busy} style={styles.side}>
+              <AlbumIcon stroke={color.black} />
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={T.shutter} onPress={shoot} disabled={!!busy} style={({ pressed }) => [styles.shutter, (pressed || !!busy) && styles.shutterPressed]}>
+              <View style={styles.shutterIn} />
+            </Pressable>
+            <View style={styles.sideEmpty} />
+          </>
+        )}
       </View>
+
+      <View style={styles.bottom} ref={bottom} onLayout={(e) => setBotH(Math.ceil(e.nativeEvent.layout.height))}>
+        {error || busy === 'upload' ? <Notice tone={error ? 'error' : undefined}>{error || T.uploading}</Notice> : null}
+        <View style={styles.tiles}>
+          {EXERCISES.map((e) => {
+            const on = exercise === e;
+            return (
+              <Pressable
+                key={e}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={T.exercise[e]}
+                onPress={() => {
+                  setExercise(e);
+                  setError('');
+                }}
+                style={[styles.tile, on ? styles.tileOn : styles.tileOff]}
+              >
+                <Mochi avatar={avatar} exercise={e} size={36} />
+                <Text style={[styles.tileText, on && styles.tileTextOn]}>{T.exercise[e]}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
     </Screen>
   );
@@ -260,8 +246,7 @@ const styles = StyleSheet.create({
   x: { width: layout.minTouch, height: layout.minTouch, alignItems: 'flex-end', justifyContent: 'center' },
   xText: { ...font.bodyBold, fontSize: 20, color: color.black },
   cam: { paddingTop: space(3) },
-  head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: space(3) },
-  tiles: { flexDirection: 'row', gap: space(2), paddingTop: space(2), paddingBottom: space(1) },
+  tiles: { flexDirection: 'row', gap: space(2), paddingBottom: space(4) },
   tile: { flex: 1, alignItems: 'center', paddingVertical: space(1), borderWidth: line.selected, borderRadius: radius.button, overflow: 'hidden', backgroundColor: color.mochiBg },
   tileOff: { borderColor: 'transparent' },
   tileOn: { borderColor: color.red },
@@ -269,13 +254,13 @@ const styles = StyleSheet.create({
   tileTextOn: { ...font.bodyBold, color: color.textRed },
   bottom: { marginTop: 'auto' },
   // 셔터 줄: 카메라 앱의 약속이라 둥근 셔터·버튼 ("모서리 0"의 예외)
-  shutterRow: { height: SHUTTER_ROW, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space(4) },
+  shutterRow: { height: SHUTTER_ROW, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space(1) },
   side: { width: SIDE, height: SIDE, borderRadius: radius.button, overflow: 'hidden', backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center' },
-  sideImg: { width: '100%', height: '100%' },
+  sideEmpty: { width: SIDE, height: SIDE },
+  uploadWrap: { flex: 1 },
   shutter: { width: SHUTTER, height: SHUTTER, borderRadius: SHUTTER / 2, borderWidth: 4, borderColor: color.black, alignItems: 'center', justifyContent: 'center' },
   shutterPressed: { opacity: 0.6 },
-  shutterIn: { width: SHUTTER - 16, height: SHUTTER - 16, borderRadius: (SHUTTER - 16) / 2, backgroundColor: color.red },
-  actions: { gap: space(2), paddingTop: space(3), paddingBottom: space(4) },
+  shutterIn: { width: SHUTTER - 16, height: SHUTTER - 16, borderRadius: (SHUTTER - 16) / 2, backgroundColor: color.shutter },
 });
 
 /** 앨범: 사진 틀 + 산 (직전 사진이 없을 때) */

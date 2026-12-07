@@ -4,15 +4,10 @@ import { color, font, radius, space, type } from '../theme';
 import { T } from '../copy/checkin';
 
 export const SHOT_ASPECT = 4 / 5;
-export type CameraHandle = { capture: () => boolean; flip: () => void };
-
-/** 앞뒤 바꾸기 아이콘 (앱은 2단계, 지금은 빈 자리) */
-export function FlipIcon(_p: { stroke: string }) {
-  return null;
-}
+export type CameraHandle = { capture: () => boolean };
 
 /** 사이트 안 카메라 (앱): 앱 카메라는 2단계(expo-camera). 지금은 찍은 사진 보기 + 기본 카메라 버튼만. capture()는 늘 false → 기본 카메라 */
-export function CameraBox({ width, shotUrl, onFallback, onRetake }: {
+export function CameraBox({ width, shotUrl, onFallback, onRetake, photoHidden, onToggleHidden }: {
   ref?: Ref<CameraHandle>;
   width: number;
   ghostUrl?: string | null;
@@ -20,6 +15,8 @@ export function CameraBox({ width, shotUrl, onFallback, onRetake }: {
   onShot: (file: File) => void;
   onFallback: () => void;
   onRetake: () => void;
+  photoHidden: boolean;
+  onToggleHidden: () => void;
 }) {
   return (
     <View style={[styles.box, { width, height: width / SHOT_ASPECT }]}>
@@ -38,6 +35,9 @@ export function CameraBox({ width, shotUrl, onFallback, onRetake }: {
           </Pressable>
         </View>
       )}
+      <Pressable accessibilityRole="switch" accessibilityState={{ checked: photoHidden }} onPress={onToggleHidden} style={styles.hide}>
+        <Text style={styles.chipText}>{photoHidden ? T.photoHidden : T.photoShown}</Text>
+      </Pressable>
     </View>
   );
 }
@@ -48,5 +48,6 @@ const styles = StyleSheet.create({
   btn: { minHeight: 44, paddingHorizontal: space(5), justifyContent: 'center', backgroundColor: color.paper, borderRadius: radius.button },
   btnText: { ...font.display, fontSize: 18, color: color.ink },
   chip: { position: 'absolute', top: space(3), right: space(3), minHeight: 36, paddingHorizontal: space(3), justifyContent: 'center', backgroundColor: color.ink, borderRadius: radius.button },
+  hide: { position: 'absolute', top: space(3), alignSelf: 'center', minHeight: 36, paddingHorizontal: space(3), justifyContent: 'center', backgroundColor: color.ink, borderRadius: radius.button },
   chipText: { ...font.bodyBold, fontSize: 12, color: color.paper },
 });

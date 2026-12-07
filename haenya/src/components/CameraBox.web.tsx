@@ -12,8 +12,6 @@ const FACING_PREF = 'camera-facing';
 export type CameraHandle = {
   /** 지금 화면을 찍는다. 카메라가 안 켜져 있으면 false (→ 기본 카메라로) */
   capture: () => boolean;
-  /** 앞뒤 카메라 바꾸기 (셔터 줄 오른쪽 버튼) */
-  flip: () => void;
 };
 
 type CamState = 'starting' | 'live' | 'failed';
@@ -29,13 +27,13 @@ const fmtZ = (z: number) => `${Math.round(z * 10) / 10}x`;
  * 직전 내 인증샷을 흐릿하게 겹쳐 같은 자세로 찍게 한다(나중에 몸 변화 타임랩스).
  * 겹친 사진은 화면에만 — 찍힌 사진에는 들어가지 않는다. 앞 카메라는 거울처럼 보이고 보이는 그대로 저장.
  * 확대: 두 손가락으로 벌리거나 아래 가운데 "1x" 버튼(누를 때마다 다음 단계). 기기가 렌즈 확대를 주면 그걸, 아이폰처럼 안 주면 화면 확대(가운데를 잘라 찍음).
- * 셔터·앞뒤 바꾸기는 네모 바로 아래 셔터 줄(아이폰 카메라처럼, 사용자 요청 2026-12-07)이 `ref.capture()`·`ref.flip()`으로 누른다.
- * 네모 위 아이콘: 왼쪽 겹치기 켜고 끔(꺼지면 사선).
+ * 셔터는 네모 바로 아래 셔터 줄(아이폰 카메라처럼, 사용자 요청 2026-12-07)이 `ref.capture()`로 누른다.
+ * 네모 위(2026-12-07 사용자 확정): 왼쪽 겹치기(거울 속 사람, 꺼지면 사선) · 가운데 사진 숨김/공개 버튼 · 오른쪽 앞뒤 바꾸기. 모두 검정 반투명 바탕.
  * 카메라를 못 열면(권한 거절, 카톡·토스 안 브라우저 등) "기본 카메라로 찍기"(onFallback).
  * shotUrl이 있으면 찍은(고른) 사진을 그 자리에 멈춰 보여주고, 오른쪽 위 "다시 찍기"(onRetake).
  */
 export function CameraBox({
-  ref, width, ghostUrl, shotUrl, onShot, onFallback, onRetake,
+  ref, width, ghostUrl, shotUrl, onShot, onFallback, onRetake, photoHidden, onToggleHidden,
 }: {
   ref?: Ref<CameraHandle>;
   /** 네모 폭(px). 높이는 4:5 */
@@ -45,6 +43,9 @@ export function CameraBox({
   onShot: (file: File) => void;
   onFallback: () => void;
   onRetake: () => void;
+  /** 타인에게 사진 숨기기 (true = 숨김) */
+  photoHidden: boolean;
+  onToggleHidden: () => void;
 }) {
   const video = useRef<HTMLVideoElement | null>(null);
   const stream = useRef<MediaStream | null>(null);
@@ -199,7 +200,6 @@ export function CameraBox({
       c.toBlob((b) => b && onShot(new File([b], 'shot.jpg', { type: 'image/jpeg', lastModified: Date.now() })), 'image/jpeg', 0.92);
       return true;
     },
-    flip: () => flip(),
   }), [state, facing, onShot, zoom, zoomInfo.hw]);
 
   function flip() {
@@ -255,7 +255,22 @@ export function CameraBox({
           ) : (
             <Text style={[styles.firstNote, styles.cream]}>{T.noGhost}</Text>
           )}
+          <Pressable accessibilityRole="button" accessibilityLabel={T.flip} onPress={flip} style={[styles.icon, styles.right]}>
+            <FlipIcon stroke={color.paper} />
+          </Pressable>
         </>
+      ) : null}
+      {shotUrl || state !== 'failed' ? (
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityState={{ checked: photoHidden }}
+          accessibilityLabel={T.photoHidden}
+          onPress={onToggleHidden}
+          style={styles.hide}
+        >
+          <EyeIcon stroke={color.paper} off={photoHidden} />
+          <Text style={styles.hideText}>{photoHidden ? T.photoHidden : T.photoShown}</Text>
+        </Pressable>
       ) : null}
       {shotUrl ? (
         <Pressable accessibilityRole="button" onPress={onRetake} style={[styles.chip, styles.right]}>
@@ -266,19 +281,31 @@ export function CameraBox({
   );
 }
 
-/** 겹치기: 어긋나게 겹친 네모 두 장. 꺼지면 사선 (두 아이콘은 같은 색 — 사용자 요청 2026-12-03) */
+/** 겹치기: 거울 속 사람 (사용자 확정 2026-12-07, 1안). 꺼지면 사선 */
 function GhostIcon({ stroke, off }: { stroke: string; off?: boolean }) {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2" strokeLinejoin="round">
-      <rect x="3" y="3" width="13" height="13" rx="1.5" strokeDasharray="3 2.2" />
-      <rect x="8" y="8" width="13" height="13" rx="1.5" />
-      {off ? <path d="M3 21L21 3" strokeLinecap="round" /> : null}
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="5" y="2.5" width="14" height="19" rx="3" />
+      <circle cx="12" cy="9" r="2.4" fill={stroke} stroke="none" />
+      <path d="M7.8 18.5c.6-2.8 2.2-4.2 4.2-4.2s3.6 1.4 4.2 4.2z" fill={stroke} stroke="none" />
+      {off ? <path d="M4 21L20 3" strokeWidth="2" /> : null}
+    </svg>
+  );
+}
+
+/** 사진 숨김: 눈 (숨김이면 사선) */
+function EyeIcon({ stroke, off }: { stroke: string; off?: boolean }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2.2" strokeLinecap="round">
+      <path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z" />
+      <circle cx="12" cy="12" r="2.6" />
+      {off ? <path d="M4 20L20 4" /> : null}
     </svg>
   );
 }
 
 /** 앞뒤 바꾸기: 카메라 + 돌아가는 화살표 */
-export function FlipIcon({ stroke }: { stroke: string }) {
+function FlipIcon({ stroke }: { stroke: string }) {
   return (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M4 8h3l1.6-2.2h6.8L17 8h3v11H4z" />
@@ -302,9 +329,12 @@ const styles = StyleSheet.create({
   icon: { position: 'absolute', top: space(3), width: ICON, height: ICON, borderRadius: ICON / 2, backgroundColor: color.ink, alignItems: 'center', justifyContent: 'center' },
   left: { left: space(3) },
   right: { right: space(3) },
-  firstNote: { position: 'absolute', left: space(3), right: space(3), top: space(3), backgroundColor: color.ink, paddingHorizontal: space(2), paddingVertical: space(1), ...font.bodySemi, fontSize: 11, lineHeight: 15 },
+  // 첫 인증(겹칠 사진 없음) 안내는 위쪽 버튼들과 겹치지 않게 1x 위에
+  firstNote: { position: 'absolute', left: space(3), right: space(3), bottom: ICON + space(5), textAlign: 'center', backgroundColor: color.ink, paddingHorizontal: space(2), paddingVertical: space(1), ...font.bodySemi, fontSize: 11, lineHeight: 15 },
   zoom: { position: 'absolute', bottom: space(3), alignSelf: 'center', minWidth: ICON, height: ICON, paddingHorizontal: space(2), borderRadius: ICON / 2, backgroundColor: color.ink, alignItems: 'center', justifyContent: 'center' },
   zoomText: { ...font.bodyBold, fontSize: 13, color: color.paper },
+  hide: { position: 'absolute', top: space(3) + 4, alignSelf: 'center', height: 36, flexDirection: 'row', alignItems: 'center', gap: space(1.5), paddingHorizontal: space(3.5), borderRadius: 18, backgroundColor: color.ink },
+  hideText: { ...font.bodyBold, fontSize: 13, color: color.paper },
   chip: { position: 'absolute', top: space(3), minHeight: 36, paddingHorizontal: space(3), justifyContent: 'center', backgroundColor: color.ink, borderWidth: 1.5, borderColor: color.paper, borderRadius: radius.button },
   chipText: { ...font.bodyBold, fontSize: 12, color: color.paper },
 });
