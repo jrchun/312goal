@@ -4,12 +4,14 @@ import { color, font, radius, space, type } from '../theme';
 import { T } from '../copy/checkin';
 
 export const SHOT_ASPECT = 4 / 5;
+export const SHOT_ASPECT_TALL = 3 / 4;
 export type CameraHandle = { capture: () => boolean };
 
 /** 사이트 안 카메라 (앱): 앱 카메라는 2단계(expo-camera). 지금은 찍은 사진 보기 + 기본 카메라 버튼만. capture()는 늘 false → 기본 카메라 */
-export function CameraBox({ width, shotUrl, onFallback, onRetake, photoHidden, onToggleHidden }: {
+export function CameraBox({ width, height, shotUrl, onFallback, onRetake, photoHidden, onToggleHidden }: {
   ref?: Ref<CameraHandle>;
   width: number;
+  height?: number;
   ghostUrl?: string | null;
   shotUrl?: string | null;
   onShot: (file: File) => void;
@@ -19,7 +21,7 @@ export function CameraBox({ width, shotUrl, onFallback, onRetake, photoHidden, o
   onToggleHidden: () => void;
 }) {
   return (
-    <View style={[styles.box, { width, height: width / SHOT_ASPECT }]}>
+    <View style={[styles.box, { width, height: height ?? width / SHOT_ASPECT }]}>
       {shotUrl ? (
         <>
           <Image source={{ uri: shotUrl }} style={StyleSheet.absoluteFill} resizeMode="cover" />

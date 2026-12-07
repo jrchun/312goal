@@ -2,13 +2,12 @@ import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type HostInstance, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../components/Button';
-import { CameraBox, type CameraHandle } from '../components/CameraBox';
+import { CameraBox, type CameraHandle, SHOT_ASPECT, SHOT_ASPECT_TALL } from '../components/CameraBox';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CheckinIntro } from '../components/CheckinIntro';
 import { useHydrated } from '../lib/useHydrated';
 import { IS_TOSS } from '../lib/target';
 
-/** 카메라 네모·찍히는 사진 비율 (CameraBox와 같게) */
-const SHOT_ASPECT = 4 / 5;
 import { Notice } from '../components/Form';
 import { Mochi } from '../components/Mochi';
 import { Screen } from '../components/Screen';
@@ -29,7 +28,7 @@ const PUBLIC_PREF = 'checkin-photo-public';
 /** 셔터 줄 높이 (셔터 68 + 위아래 여백) */
 const SHUTTER = 68;
 const SIDE = 48;
-/** 제목·프레임·셔터·운동 칸 사이 최소 간격. 남는 높이는 이 세 간격에 똑같이 나눈다 */
+/** 위↔제목·제목↔프레임·프레임↔셔터·셔터↔운동 칸 최소 간격. 남는 높이는 이 네 간격에 똑같이 나눈다 */
 const GAP = space(2);
 /** 첫 인증 전 안내 2장을 이 기기에서 봤는지 */
 const INTRO_PREF = 'checkin-intro';
@@ -56,10 +55,16 @@ export default function Checkin() {
   const [error, setError] = useState('');
   const bottom = useRef<HostInstance>(null);
   const cam = useRef<CameraHandle>(null);
-  // 카메라 네모: 제목·셔터 줄·운동 칸을 뺀 남는 칸을 다 쓴다(4:5 유지). 남는 칸을 직접 재서 맞춘다
-  // (예전엔 창 높이 − 나머지로 계산했는데 아이폰 Safari 주소창 때문에 작게 잡혀 셔터 아래가 비었다, 2026-12-07)
-  const [area, setArea] = useState<{ w: number; h: number } | null>(null);
-  const boxW = area ? Math.floor(Math.min(area.w, (area.h - SHUTTER - GAP * 3) * SHOT_ASPECT)) : 0;
+  // 카메라 네모 (사용자 확정 2026-12-07 A안): 화면 전체 높이에서 제목·셔터 줄·운동 칸·최소 간격 4개를 뺀 높이를 쓴다.
+  // 폭이 먼저 차면 세로를 3:4까지 늘리고, 그래도 남는 높이는 네 간격(위↔제목 포함)에 똑같이 → 제목이 위와 프레임 사이 가운데.
+  // 높이는 창 크기가 아니라 직접 잰다(아이폰 Safari 주소창 때문에 창 높이가 틀림)
+  const [page, setPage] = useState<{ w: number; h: number } | null>(null);
+  const [titleH, setTitleH] = useState(0);
+  const [bottomH, setBottomH] = useState(0);
+  const avail = page && titleH && bottomH ? page.h - titleH - SHUTTER - bottomH - GAP * 4 : 0;
+  const boxW = avail > 0 && page ? Math.floor(Math.min(page.w, avail * SHOT_ASPECT)) : 0;
+  const boxH = boxW ? Math.floor(Math.min(boxW / SHOT_ASPECT_TALL, avail)) : 0;
+  const insets = useSafeAreaInsets();
 
   // 찍고(고르고) 나면 아래(운동·올리기 버튼)가 보이게 내려 준다. 카메라 네모가 커서 버튼이 화면 밖에 있다
   useEffect(() => {
@@ -150,8 +155,15 @@ export default function Checkin() {
 
   return (
     <Screen scroll={false} wide>
-      <View style={styles.page}>
-      <View style={styles.titleRow}>
+      <View
+        style={styles.page}
+        onLayout={(e) => {
+          const { width, height } = e.nativeEvent.layout;
+          setPage((a) => (a && Math.abs(a.w - width) < 1 && Math.abs(a.h - height) < 1 ? a : { w: width, h: height }));
+        }}
+      >
+      <View style={styles.gap} />
+      <View style={styles.titleRow} onLayout={(e) => setTitleH(e.nativeEvent.layout.height)}>
         <Text style={styles.title}>{T.title}</Text>
         {/* 토스판은 토스 위쪽 바에 뒤로·닫기가 있어서 자체 닫기를 두지 않는다(겹쳐 보이고 검수 반려 항목) */}
         {IS_TOSS ? null : (
@@ -160,17 +172,13 @@ export default function Checkin() {
           </Pressable>
         )}
       </View>
-      <View
-        style={styles.middle}
-        onLayout={(e) => {
-          const { width, height } = e.nativeEvent.layout;
-          setArea((a) => (a && Math.abs(a.w - width) < 1 && Math.abs(a.h - height) < 1 ? a : { w: width, h: height }));
-        }}
-      >
+      <View style={styles.gap} />
+      <View style={[styles.frameSlot, { height: boxH }]}>
         {!boxW ? null : (
         <CameraBox
           ref={cam}
           width={boxW}
+          height={boxH}
           ghostUrl={ghostUrl}
           shotUrl={shot?.previewUrl}
           onShot={onShot}
@@ -180,6 +188,8 @@ export default function Checkin() {
           onToggleHidden={() => choosePublic(!photoPublic)}
         />
         )}
+      </View>
+      <View style={styles.gap} />
 
       <View style={styles.shutterRow}>
         {shot ? (
@@ -199,9 +209,9 @@ export default function Checkin() {
           </>
         )}
       </View>
-      </View>
+      <View style={styles.gap} />
 
-      <View ref={bottom}>
+      <View ref={bottom} style={{ paddingBottom: space(6) + insets.bottom }} onLayout={(e) => setBottomH(e.nativeEvent.layout.height)}>
         {error || busy === 'upload' ? <Notice tone={error ? 'error' : undefined}>{error || T.uploading}</Notice> : null}
         <View style={styles.tiles}>
           {EXERCISES.map((e) => {
@@ -232,16 +242,15 @@ export default function Checkin() {
 
 const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: layout.minTouch },
-  title: { ...type.rankName, fontSize: 28, lineHeight: 32, color: color.black, paddingTop: space(3), paddingBottom: space(1) },
+  title: { ...type.rankName, fontSize: 28, lineHeight: 32, color: color.black },
   x: { width: layout.minTouch, height: layout.minTouch, alignItems: 'flex-end', justifyContent: 'center' },
   xText: { ...font.bodyBold, fontSize: 20, color: color.black },
-  // 남는 칸 전부. 내용보다 작아질 수 있게 minHeight 0 + 넘치는 건 자른다
-  // 폭이 먼저 차면(4:5) 남는 높이는 프레임 위아래로 똑같이 나눈다
   // 이 화면만 양옆 여백 16px: 제목·프레임·셔터·운동 칸 가장자리를 한 줄로 맞춘다 (사용자 요청 2026-12-07)
-  page: { flex: 1, marginHorizontal: -(layout.gutter - space(4)) },
-  // 프레임 + 셔터 줄. 남는 높이는 제목↔프레임, 프레임↔셔터, 셔터↔운동 칸에 똑같이 (space-evenly)
-  middle: { flex: 1, minHeight: 0, overflow: 'hidden', alignItems: 'center', justifyContent: 'space-evenly' },
-  tiles: { flexDirection: 'row', gap: space(2), paddingBottom: space(3) },
+  page: { flex: 1, overflow: 'hidden', marginHorizontal: -(layout.gutter - space(4)) },
+  // 남는 높이를 똑같이 나눠 갖는 간격 4개 (맨 아래는 운동 칸 아래 고정 여백 24 + 홈 막대)
+  gap: { flexGrow: 1, flexShrink: 1, minHeight: GAP },
+  frameSlot: { alignItems: 'center', flexShrink: 0 },
+  tiles: { flexDirection: 'row', gap: space(2) },
   tile: { flex: 1, alignItems: 'center', paddingVertical: space(1), borderWidth: line.selected, borderRadius: radius.button, overflow: 'hidden', backgroundColor: color.mochiBg },
   tileOff: { borderColor: 'transparent' },
   tileOn: { borderColor: color.red },

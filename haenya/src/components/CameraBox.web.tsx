@@ -5,7 +5,9 @@ import { color, font, radius, space, type } from '../theme';
 import { T } from '../copy/checkin';
 
 /** 찍히는 사진 비율 (가로:세로). 직전 사진과 같은 틀로 맞춰 찍게 고정 */
+/** 기본 비율 4:5. 세로 공간이 남으면 3:4까지 길게 (토스처럼 화면이 길 때, 사용자 확정 2026-12-07 A안) */
 export const SHOT_ASPECT = 4 / 5;
+export const SHOT_ASPECT_TALL = 3 / 4;
 const GHOST_PREF = 'camera-ghost';
 const FACING_PREF = 'camera-facing';
 
@@ -33,11 +35,13 @@ const fmtZ = (z: number) => `${Math.round(z * 10) / 10}x`;
  * shotUrl이 있으면 찍은(고른) 사진을 그 자리에 멈춰 보여주고, 오른쪽 위 "다시 찍기"(onRetake).
  */
 export function CameraBox({
-  ref, width, ghostUrl, shotUrl, onShot, onFallback, onRetake, photoHidden, onToggleHidden,
+  ref, width, height: heightProp, ghostUrl, shotUrl, onShot, onFallback, onRetake, photoHidden, onToggleHidden,
 }: {
   ref?: Ref<CameraHandle>;
-  /** 네모 폭(px). 높이는 4:5 */
+  /** 네모 폭(px) */
   width: number;
+  /** 네모 높이(px). 없으면 4:5. 찍히는 사진도 이 비율 */
+  height?: number;
   ghostUrl?: string | null;
   shotUrl?: string | null;
   onShot: (file: File) => void;
@@ -170,18 +174,21 @@ export function CameraBox({
     applyZoom(i === -1 ? zoomSteps[0] : zoomSteps[i]);
   };
 
+  const height = heightProp ?? width / SHOT_ASPECT;
+  const aspect = width / height;
+
   useImperativeHandle(ref, () => ({
     capture: () => {
       const v = video.current;
       if (state !== 'live' || !v || !v.videoWidth) return false;
-      // 가운데를 4:5로 잘라 그린다 (화면 네모에 보이는 것과 같은 부분)
+      // 가운데를 네모 비율로 잘라 그린다 (화면 네모에 보이는 것과 같은 부분)
       const vw = v.videoWidth;
       const vh = v.videoHeight;
       let sw = vw;
-      let sh = vw / SHOT_ASPECT;
+      let sh = vw / aspect;
       if (sh > vh) {
         sh = vh;
-        sw = vh * SHOT_ASPECT;
+        sw = vh * aspect;
       }
       // 화면 확대면 보이는 만큼만 (렌즈 확대는 이미 영상이 확대돼 있다)
       const dz = zoomInfo.hw ? 1 : zoom;
@@ -200,7 +207,7 @@ export function CameraBox({
       c.toBlob((b) => b && onShot(new File([b], 'shot.jpg', { type: 'image/jpeg', lastModified: Date.now() })), 'image/jpeg', 0.92);
       return true;
     },
-  }), [state, facing, onShot, zoom, zoomInfo.hw]);
+  }), [state, facing, onShot, zoom, zoomInfo.hw, aspect]);
 
   function flip() {
     const f = facing === 'user' ? 'environment' : 'user';
@@ -217,7 +224,7 @@ export function CameraBox({
   const fill = { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' } as const;
 
   return (
-    <View style={[styles.box, { width, height: width / SHOT_ASPECT }]}>
+    <View style={[styles.box, { width, height }]}>
       <video
         ref={video}
         playsInline
