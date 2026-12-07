@@ -16,13 +16,13 @@ import { color, font, radius, space, type } from '../theme';
  */
 
 type Summary = {
-  users: number; toss: number; web: number; placeholders: number; groups: number;
+  users: number; unfinished: number; toss: number; web: number; placeholders: number; groups: number;
   new_today: number; new_week: number; checked_today: number; checked_week: number; goal_done_week: number;
   stopped_7: number; nudges_week: number; invites_week: number; joins_week: number;
 };
 type Day = { d: string; signups: number; checkins: number; nudges: number; invites: number };
 type Member = {
-  name: string; group: string | null; toss: boolean; placeholder: boolean; joined: string;
+  name: string; group: string | null; toss: boolean; placeholder: boolean; unfinished: boolean; joined: string;
   last_check: string | null; last_seen: string | null; idle_days: number; year: number; week: number; weekly_goal: number | null;
 };
 type Data = { today: string; summary: Summary; daily: Day[]; members: Member[] };
@@ -55,7 +55,7 @@ export default function Admin() {
   if (!data) return <Msg text="불러오는 중." />;
 
   const sm = data.summary;
-  const real = data.members.filter((m) => !m.placeholder);
+  const real = data.members.filter((m) => !m.placeholder && !m.unfinished);
   const list = filter === 'stopped' ? real.filter((m) => m.group && m.idle_days >= 7) : data.members;
 
   return (
@@ -65,7 +65,7 @@ export default function Admin() {
         <Pressable onPress={load} hitSlop={12}><Text style={[type.label, styles.link]}>새로고침 →</Text></Pressable>
       </View>
       <Text style={[type.headline, styles.headline]}>{sm.users}명</Text>
-      <Text style={type.caption}>웹 {sm.web} · 토스 {sm.toss} · 그룹 {sm.groups}{sm.placeholders ? ` · 아직 안 온 자리 ${sm.placeholders}` : ''}</Text>
+      <Text style={type.caption}>웹 {sm.web} · 토스 {sm.toss} · 그룹 {sm.groups}{sm.placeholders ? ` · 아직 안 온 자리 ${sm.placeholders}` : ''}{sm.unfinished ? ` · 가입 중간에 멈춤 ${sm.unfinished}` : ''}</Text>
 
       <Rule />
       <Section title="오늘 · 이번 주" />
@@ -158,6 +158,8 @@ function MemberRow({ m }: { m: Member }) {
   const stopped = !!m.group && m.idle_days >= 7;
   const right = m.placeholder
     ? '아직 안 옴'
+    : m.unfinished
+      ? '가입 중간에 멈춤'
     : m.last_check == null
       ? `인증 없음 · ${m.idle_days}일째`
       : m.idle_days === 0 ? '오늘 했다' : `${m.idle_days}일째 무소식`;
