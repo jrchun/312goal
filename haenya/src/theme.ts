@@ -30,6 +30,7 @@ const light = {
   checkLine: '#D1D6DB',
   meTag: '#191F28',
   mochiBg: '#F2F4F6', // 모찌 캐릭터 칸 바탕
+  shutter: '#D1D6DB', // 인증샷 셔터 안쪽 (회색 — 빨강은 영상 촬영처럼 보여서)
   onRed: '#FFFFFF', // 빨강 블록 위 글자 (고정)
   ink: '#191F28', // 사진·카메라 위 검정 (고정)
   paper: '#FFFFFF', // 사진·카메라 위 흰색 (고정)
@@ -55,6 +56,7 @@ const dark: Palette = {
   checkLine: '#4D4D59',
   meTag: '#191F28',
   mochiBg: '#24242B',
+  shutter: '#8B95A1',
   onRed: '#FFFFFF',
   ink: '#191F28',
   paper: '#FFFFFF',

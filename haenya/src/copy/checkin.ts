@@ -2,11 +2,11 @@
 export const T = {
   title: '인증샷 남기기.',
   rule: '오늘 찍은 사진만 된다.',
-  whatDid: '오늘 뭐 했냐?',
-  editMochi: '내 요정 꾸미기 →',
   exercise: { strength: '근력', run: '러닝', yoga: '요가', home: '홈트' } as Record<'strength' | 'run' | 'yoga' | 'home', string>,
   pickExercise: '뭐 했는지 먼저 골라.',
-  hidePhoto: '타인에게 사진 숨기기',
+  /** 카메라 위 사진 숨김 버튼 (누를 때마다 바뀜) */
+  photoHidden: '사진 숨김',
+  photoShown: '사진 공개',
   uploading: '올리는 중.',
   camera: '지금 찍기',
   album: '앨범에서 →',
