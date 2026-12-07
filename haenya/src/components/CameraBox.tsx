@@ -4,7 +4,12 @@ import { color, font, radius, space, type } from '../theme';
 import { T } from '../copy/checkin';
 
 export const SHOT_ASPECT = 4 / 5;
-export type CameraHandle = { capture: () => boolean };
+export type CameraHandle = { capture: () => boolean; flip: () => void };
+
+/** 앞뒤 바꾸기 아이콘 (앱은 2단계, 지금은 빈 자리) */
+export function FlipIcon(_p: { stroke: string }) {
+  return null;
+}
 
 /** 사이트 안 카메라 (앱): 앱 카메라는 2단계(expo-camera). 지금은 찍은 사진 보기 + 기본 카메라 버튼만. capture()는 늘 false → 기본 카메라 */
 export function CameraBox({ width, shotUrl, onFallback, onRetake }: {
