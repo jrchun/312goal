@@ -16,13 +16,13 @@ import { color, font, radius, space, type } from '../theme';
  */
 
 type Summary = {
-  users: number; unfinished: number; toss: number; web: number; placeholders: number; groups: number;
+  users: number; unfinished: number; toss: number; web: number; moved: number; moved_week: number; placeholders: number; groups: number;
   new_today: number; new_week: number; checked_today: number; checked_week: number; goal_done_week: number;
   stopped_7: number; nudges_week: number; invites_week: number; joins_week: number;
 };
 type Day = { d: string; signups: number; checkins: number; nudges: number; invites: number };
 type Member = {
-  name: string; group: string | null; toss: boolean; placeholder: boolean; unfinished: boolean; joined: string;
+  name: string; group: string | null; toss: boolean; placeholder: boolean; unfinished: boolean; moved: string | null; joined: string;
   last_check: string | null; last_seen: string | null; idle_days: number; year: number; week: number; weekly_goal: number | null;
 };
 type Data = { today: string; summary: Summary; daily: Day[]; members: Member[] };
@@ -34,7 +34,7 @@ export default function Admin() {
   const hydrated = useHydrated();
   const [data, setData] = useState<Data | null>(null);
   const [state, setState] = useState<'loading' | 'ok' | 'denied' | 'error'>('loading');
-  const [filter, setFilter] = useState<'stopped' | 'all'>('stopped');
+  const [filter, setFilter] = useState<'web' | 'stopped' | 'all'>('web');
   const uid = s.session?.user.id;
 
   const load = useCallback(async () => {
@@ -56,7 +56,8 @@ export default function Admin() {
 
   const sm = data.summary;
   const real = data.members.filter((m) => !m.placeholder && !m.unfinished);
-  const list = filter === 'stopped' ? real.filter((m) => m.group && m.idle_days >= 7) : data.members;
+  const webOnly = real.filter((m) => !m.toss);
+  const list = filter === 'web' ? webOnly : filter === 'stopped' ? real.filter((m) => m.group && m.idle_days >= 7) : data.members;
 
   return (
     <Screen>
@@ -65,7 +66,7 @@ export default function Admin() {
         <Pressable onPress={load} hitSlop={12}><Text style={[type.label, styles.link]}>새로고침 →</Text></Pressable>
       </View>
       <Text style={[type.headline, styles.headline]}>{sm.users}명</Text>
-      <Text style={type.caption}>웹 {sm.web} · 토스 {sm.toss} · 그룹 {sm.groups}{sm.placeholders ? ` · 아직 안 온 자리 ${sm.placeholders}` : ''}{sm.unfinished ? ` · 가입 중간에 멈춤 ${sm.unfinished}` : ''}</Text>
+      <Text style={type.caption}>웹만 {sm.web} · 토스 {sm.toss}(웹에서 옮김 {sm.moved}) · 그룹 {sm.groups}{sm.placeholders ? ` · 아직 안 온 자리 ${sm.placeholders}` : ''}{sm.unfinished ? ` · 가입 중간에 멈춤 ${sm.unfinished}` : ''}</Text>
 
       <Rule />
       <Section title="오늘 · 이번 주" />
@@ -78,6 +79,8 @@ export default function Admin() {
         <Tile label="이번 주 합류" value={sm.joins_week} />
         <Tile label="이번 주 찌르기" value={sm.nudges_week} />
         <Tile label="이번 주 초대장" value={sm.invites_week} />
+        <Tile label="아직 웹만 쓰는 사람" value={sm.web} strong />
+        <Tile label="토스로 옮김 (전체/이번 주)" value={`${sm.moved} / ${sm.moved_week}`} />
       </View>
 
       <Rule />
@@ -92,11 +95,12 @@ export default function Admin() {
 
       <Rule />
       <View style={styles.tabs}>
+        <Chip on={filter === 'web'} label={`토스 안 옮김 ${webOnly.length}`} onPress={() => setFilter('web')} />
         <Chip on={filter === 'stopped'} label={`멈춘 사람 ${sm.stopped_7}`} onPress={() => setFilter('stopped')} />
         <Chip on={filter === 'all'} label={`전체 ${data.members.length}`} onPress={() => setFilter('all')} />
       </View>
       <Text style={[type.caption, styles.note]}>마지막 인증이 오래된 순. 7일 넘게 인증이 없으면 빨강.</Text>
-      {list.length === 0 ? <Text style={[type.sentence, styles.empty]}>멈춘 사람 없다.</Text> : null}
+      {list.length === 0 ? <Text style={[type.sentence, styles.empty]}>{filter === 'web' ? '다 옮겼다.' : '멈춘 사람 없다.'}</Text> : null}
       {list.map((m, i) => <MemberRow key={i} m={m} />)}
       <View style={{ height: space(10) }} />
     </Screen>
@@ -170,7 +174,7 @@ function MemberRow({ m }: { m: Member }) {
         <Text style={[styles.right, stopped && { color: color.textRed }]}>{right}</Text>
       </View>
       <Text style={styles.sub}>
-        {m.toss ? '토스' : '웹'} · 가입 {md(m.joined)} · 마지막 인증 {md(m.last_check)} · 접속 {md(m.last_seen)} · 올해 {m.year}번 · 이번 주 {m.week}{m.weekly_goal ? `/${m.weekly_goal}` : '번'}
+        {m.moved ? `웹→토스 옮김 ${md(m.moved)}` : m.toss ? '토스' : '웹만(안 옮김)'} · 가입 {md(m.joined)} · 마지막 인증 {md(m.last_check)} · 접속 {md(m.last_seen)} · 올해 {m.year}번 · 이번 주 {m.week}{m.weekly_goal ? `/${m.weekly_goal}` : '번'}
       </Text>
     </View>
   );
@@ -192,7 +196,7 @@ const styles = StyleSheet.create({
   axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space(1) },
   axisText: { ...font.body, fontSize: 11, color: color.bodyGray },
   note: { marginBottom: space(2) },
-  tabs: { flexDirection: 'row', gap: space(2), marginBottom: space(2) },
+  tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2), marginBottom: space(2) },
   chip: { paddingHorizontal: space(3), paddingVertical: space(2), borderRadius: radius.button, backgroundColor: color.surface },
   chipOn: { backgroundColor: color.black },
   empty: { color: color.bodyGray, marginTop: space(6) },
