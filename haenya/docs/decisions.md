@@ -442,3 +442,10 @@ bash scripts/test-toss-login.sh  # /api/toss-login 점검
 npm run typecheck    # 타입 검사
 npx serve dist       # export 결과 확인
 ```
+
+## 2026-12-07 문서·코드 정리
+
+- CLAUDE.md를 지금 규칙만 남기고(75KB→10KB) 이 파일로 결정 기록을 옮김.
+- 카카오 **로그인** 코드 삭제(쓰는 사람 0명, "다시 안 넣는다" 결정): `src/lib/auth.*`, `/auth/kakao`, `functions/api/kakao-token.ts`·`kakao-unlink.ts`, `KAKAO_REST_KEY`. 카카오 **공유**는 그대로. DB의 `kakao_unlink_target` 함수는 남아 있음(안 씀).
+- 이모지 반응 앱 코드(타입·`REACTIONS`) 삭제. DB `reactions` 표와 `group_tab`의 reactions 칸은 그대로.
+- 되찾기에서 숫자 없는 계정 동그라미(테두리만) 이름을 `kakao` → `outline`으로.

@@ -45,10 +45,3 @@ export function cachedUrls(paths: string[]): Record<string, string> {
 export function clearSignedUrls() {
   signed.clear();
 }
-
-export const REACTIONS: { key: 'fire' | 'muscle' | 'clap' | 'laugh'; label: string }[] = [
-  { key: 'fire', label: '🔥' },
-  { key: 'muscle', label: '💪' },
-  { key: 'clap', label: '👏' },
-  { key: 'laugh', label: '😂' },
-];
