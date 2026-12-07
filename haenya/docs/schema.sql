@@ -1869,6 +1869,7 @@ begin
 
   with u as (
     select p.id, coalesce(p.nickname, '') as name, p.created_at, p.is_placeholder,
+           (not p.is_placeholder and (p.terms_agreed_at is null or p.given_name is null)) as unfinished,
            (a.email like '%@toss.haenya.app' or exists (select 1 from public.toss_links l where l.user_id = p.id)) as toss,
            a.last_sign_in_at,
            m.group_id, g.name as group_name, coalesce(g.weekly_goal, 0) as weekly_goal,
@@ -1885,13 +1886,14 @@ begin
   select jsonb_build_object(
     'today', today,
     'summary', jsonb_build_object(
-      'users', (select count(*) from u where not is_placeholder),
-      'toss', (select count(*) from u where not is_placeholder and toss),
-      'web', (select count(*) from u where not is_placeholder and not toss),
+      'users', (select count(*) from u where not is_placeholder and not unfinished),
+      'unfinished', (select count(*) from u where unfinished),
+      'toss', (select count(*) from u where not is_placeholder and not unfinished and toss),
+      'web', (select count(*) from u where not is_placeholder and not unfinished and not toss),
       'placeholders', (select count(*) from u where is_placeholder),
       'groups', (select count(*) from public.groups),
-      'new_today', (select count(*) from u where not is_placeholder and public.to_check_date(created_at) = today),
-      'new_week', (select count(*) from u where not is_placeholder and public.to_check_date(created_at) >= wk),
+      'new_today', (select count(*) from u where not is_placeholder and not unfinished and public.to_check_date(created_at) = today),
+      'new_week', (select count(*) from u where not is_placeholder and not unfinished and public.to_check_date(created_at) >= wk),
       'checked_today', (select count(distinct user_id) from public.checkins where check_date = today and counted),
       'checked_week', (select count(distinct user_id) from public.checkins where check_date >= wk and counted),
       'goal_done_week', (select count(*) from u where weekly_goal > 0 and week_count >= weekly_goal),
@@ -1904,14 +1906,14 @@ begin
     ),
     'daily', (select jsonb_agg(jsonb_build_object(
         'd', d,
-        'signups', (select count(*) from u where not is_placeholder and public.to_check_date(created_at) = d),
+        'signups', (select count(*) from u where not is_placeholder and not unfinished and public.to_check_date(created_at) = d),
         'checkins', (select count(*) from public.checkins c where c.check_date = d and c.counted),
         'nudges', (select count(*) from public.nudges n where n.nudge_date = d)
                   + (select count(*) from public.group_nudges n where n.nudge_date = d),
         'invites', (select count(*) from public.invites i where public.to_check_date(i.created_at) = d)
       ) order by d) from days),
     'members', (select coalesce(jsonb_agg(jsonb_build_object(
-        'name', name, 'group', group_name, 'toss', toss, 'placeholder', is_placeholder,
+        'name', name, 'group', group_name, 'toss', toss, 'placeholder', is_placeholder, 'unfinished', unfinished,
         'joined', public.to_check_date(created_at), 'last_check', last_check,
         'last_seen', public.to_check_date(last_sign_in_at),
         'idle_days', today - coalesce(last_check, public.to_check_date(created_at)),
