@@ -1,6 +1,6 @@
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { type HostInstance, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { type HostInstance, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../components/Button';
 import { CameraBox, type CameraHandle } from '../components/CameraBox';
 import { CheckinIntro } from '../components/CheckinIntro';
@@ -10,7 +10,6 @@ import { useHydrated } from '../lib/useHydrated';
 const SHOT_ASPECT = 4 / 5;
 import { Notice } from '../components/Form';
 import { Mochi } from '../components/Mochi';
-import { Rule } from '../components/Rule';
 import { Screen } from '../components/Screen';
 import { useCache } from '../lib/cache';
 import { submitCheckin } from '../lib/checkin';
@@ -55,27 +54,10 @@ export default function Checkin() {
   const [error, setError] = useState('');
   const bottom = useRef<HostInstance>(null);
   const cam = useRef<CameraHandle>(null);
-  // 카메라 네모: 한 화면에 다 들어오게 화면 높이에 맞춘다 (4:5 유지, 남는 폭은 양옆 여백)
-  // (웹은 미리 그려 둔 페이지(크기 0 기준)와 첫 화면이 달라지면 크기가 안 바뀐 채 남는다 →
-  //  브라우저 창 크기를 읽은 뒤에 카메라 네모를 그린다)
-  const native = useWindowDimensions();
-  const [web, setWeb] = useState<{ w: number; h: number } | null>(null);
-  useEffect(() => {
-    if (Platform.OS !== 'web') return;
-    const f = () => setWeb({ w: window.innerWidth, h: window.innerHeight });
-    f();
-    window.addEventListener('resize', f);
-    return () => window.removeEventListener('resize', f);
-  }, []);
-  const win = web ? { width: web.w, height: web.h } : native;
-  const colW = Math.min(win.width || layout.maxWidth, layout.maxWidth) - layout.gutter * 2;
-  // 네모 말고 나머지(제목·운동·버튼 등) 높이를 실제로 재서 뺀다. 토스판은 제목·칸이 더 커서
-  // 고정값(318)으로는 [찍기]가 아래로 잘렸다. 재기 전에는 318.
-  const [topH, setTopH] = useState(0);
-  const [botH, setBotH] = useState(0);
-  const chrome = topH && botH ? topH + botH + space(2) + SHUTTER_ROW + space(1) : 318;
-  const boxH = Math.max(240, Math.min(colW / SHOT_ASPECT, (win.height || 844) - chrome));
-  const boxW = Math.round(boxH * SHOT_ASPECT);
+  // 카메라 네모: 제목·셔터 줄·운동 칸을 뺀 남는 칸을 다 쓴다(4:5 유지). 남는 칸을 직접 재서 맞춘다
+  // (예전엔 창 높이 − 나머지로 계산했는데 아이폰 Safari 주소창 때문에 작게 잡혀 셔터 아래가 비었다, 2026-12-07)
+  const [area, setArea] = useState<{ w: number; h: number } | null>(null);
+  const boxW = area ? Math.floor(Math.min(area.w, area.h * SHOT_ASPECT)) : 0;
 
   // 찍고(고르고) 나면 아래(운동·올리기 버튼)가 보이게 내려 준다. 카메라 네모가 커서 버튼이 화면 밖에 있다
   useEffect(() => {
@@ -165,20 +147,21 @@ export default function Checkin() {
   };
 
   return (
-    <Screen>
-      <View onLayout={(e) => setTopH(Math.ceil(e.nativeEvent.layout.height))}>
+    <Screen scroll={false}>
       <View style={styles.titleRow}>
         <Text style={styles.title}>{T.title}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel={T.close} hitSlop={8} onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.x}>
           <Text style={styles.xText}>✕</Text>
         </Pressable>
       </View>
-      <Rule />
-      </View>
-      <View style={styles.cam}>
-        {Platform.OS === 'web' && !web ? (
-          <View style={{ height: boxH }} />
-        ) : (
+      <View
+        style={styles.cam}
+        onLayout={(e) => {
+          const { width, height } = e.nativeEvent.layout;
+          setArea((a) => (a && Math.abs(a.w - width) < 1 && Math.abs(a.h - height) < 1 ? a : { w: width, h: height }));
+        }}
+      >
+        {!boxW ? null : (
         <CameraBox
           ref={cam}
           width={boxW}
@@ -212,7 +195,7 @@ export default function Checkin() {
         )}
       </View>
 
-      <View style={styles.bottom} ref={bottom} onLayout={(e) => setBotH(Math.ceil(e.nativeEvent.layout.height))}>
+      <View ref={bottom}>
         {error || busy === 'upload' ? <Notice tone={error ? 'error' : undefined}>{error || T.uploading}</Notice> : null}
         <View style={styles.tiles}>
           {EXERCISES.map((e) => {
@@ -242,17 +225,17 @@ export default function Checkin() {
 
 const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { ...type.rankName, fontSize: 36, lineHeight: 40, color: color.black, paddingTop: space(2), paddingBottom: space(1) },
+  title: { ...type.rankName, fontSize: 28, lineHeight: 32, color: color.black, paddingTop: space(2), paddingBottom: space(2) },
   x: { width: layout.minTouch, height: layout.minTouch, alignItems: 'flex-end', justifyContent: 'center' },
   xText: { ...font.bodyBold, fontSize: 20, color: color.black },
-  cam: { paddingTop: space(2) },
+  // 남는 칸 전부. 내용보다 작아질 수 있게 minHeight 0 + 넘치는 건 자른다
+  cam: { flex: 1, minHeight: 0, overflow: 'hidden', alignItems: 'center' },
   tiles: { flexDirection: 'row', gap: space(2), paddingBottom: space(3) },
   tile: { flex: 1, alignItems: 'center', paddingVertical: space(1), borderWidth: line.selected, borderRadius: radius.button, overflow: 'hidden', backgroundColor: color.mochiBg },
   tileOff: { borderColor: 'transparent' },
   tileOn: { borderColor: color.red },
   tileText: { ...font.bodySemi, fontSize: 12, color: color.black },
   tileTextOn: { ...font.bodyBold, color: color.textRed },
-  bottom: { marginTop: 'auto' },
   // 셔터 줄: 카메라 앱의 약속이라 둥근 셔터·버튼 ("모서리 0"의 예외)
   shutterRow: { height: SHUTTER_ROW, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space(1) },
   side: { width: SIDE, height: SIDE, borderRadius: radius.button, overflow: 'hidden', backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center' },
