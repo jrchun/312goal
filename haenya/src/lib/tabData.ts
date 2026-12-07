@@ -5,9 +5,9 @@
 import { fetchInto } from './cache';
 import { signedUrls, thumbOf } from './photos';
 import { supabase } from './supabase';
-import type { BoardRow, CheckinRow, MyCheckinRow, MyStats, MyWeek, ReactionRow } from './types';
+import type { BoardRow, CheckinRow, MyCheckinRow, MyStats, MyWeek } from './types';
 
-export type GroupTab = { board: BoardRow[]; checkins: CheckinRow[]; reactions: ReactionRow[]; urls: Record<string, string>; /** 멤버별 모찌 꾸미기 {user_id: 설정} */ mochi?: Record<string, unknown> };
+export type GroupTab = { board: BoardRow[]; checkins: CheckinRow[]; urls: Record<string, string>; /** 멤버별 모찌 꾸미기 {user_id: 설정} */ mochi?: Record<string, unknown> };
 
 /** 사진 주소를 받을 경로들 (사진을 숨긴 남의 인증은 경로가 없다) */
 const photoPaths = (rows: CheckinRow[]) => rows.flatMap((c) => (c.photo_path ? [c.photo_path, thumbOf(c.photo_path)] : []));

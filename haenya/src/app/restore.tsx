@@ -7,7 +7,6 @@ import { MemberCircles } from '../components/MemberCircles';
 import { NameCircle } from '../components/NameCircle';
 import { Rule } from '../components/Rule';
 import { Screen } from '../components/Screen';
-import { signInWithKakao } from '../lib/auth';
 import { claimAccount, restoreWithPin } from '../lib/device-auth';
 import { errorMessage } from '../lib/errors';
 import { nextRoute, useSession } from '../lib/session';
@@ -151,7 +150,7 @@ export default function Restore() {
         </View>
       ) : picked ? (
         <View style={styles.form}>
-          <NameCircle name={picked.given_name ?? picked.display_name} caption={picked.display_name} kakao={!picked.can_pin && !picked.claimable} size={112} />
+          <NameCircle name={picked.given_name ?? picked.display_name} caption={picked.display_name} outline={!picked.can_pin && !picked.claimable} size={112} />
           {picked.can_pin ? (
             <PinField
               label="숫자 4자리"
@@ -194,10 +193,7 @@ export default function Restore() {
           ) : picked.toss ? (
             <Text style={[type.sentence, { color: color.black }]}>토스 앱에서 했냐를 열면 바로 들어간다.</Text>
           ) : (
-            <>
-              <Text style={[type.sentence, { color: color.black }]}>카카오로 가입한 계정이다. 카카오로 이어가자.</Text>
-              <Button label="카카오로 이어가기" onPress={() => signInWithKakao(after).catch(() => setError('카카오 로그인이 안 열렸다.'))} />
-            </>
+            <Text style={[type.sentence, { color: color.black }]}>아직 숫자를 안 정한 계정이다. 그룹장한테 숫자 초기화해달라고 해.</Text>
           )
         ) : null}
         {picked ? (

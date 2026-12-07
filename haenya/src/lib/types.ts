@@ -85,8 +85,6 @@ export type CheckinRow = {
 /** 내 인증 (마이 탭): 내 사진은 언제나 경로가 있다 */
 export type MyCheckinRow = CheckinRow & { photo_path: string };
 
-export type ReactionKey = 'fire' | 'muscle' | 'clap' | 'laugh';
-export type ReactionRow = { checkin_id: string; user_id: string; emoji: ReactionKey };
 
 /** my_stats() */
 export type MyStats = {

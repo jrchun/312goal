@@ -12,7 +12,7 @@ export function MemberCircles({ members, onPick, size = 84 }: { members: Restore
           <NameCircle
             name={m.given_name ?? m.display_name}
             caption={m.can_pin || m.claimable ? m.display_name : `${m.display_name} · ${m.toss ? '토스' : '카카오'}`}
-            kakao={!m.can_pin && !m.claimable}
+            outline={!m.can_pin && !m.claimable}
             size={size}
             onPress={() => onPick(m)}
           />

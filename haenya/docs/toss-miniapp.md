@@ -73,7 +73,7 @@
 - 화면 문구는 화면 코드에 직접 쓰지 않고 **`src/copy/<화면>.ts`(웹판)**에서 가져다 쓴다. 토스판은 같은 이름의 **`src/toss/copy/<화면>.ts`**로 갈아 끼운다.
   파일: `errors`(오류 코드), `common`(속도 문장), `feed`(그룹 소식 한 줄), `cards`(공유 카드·내 영상 그림 속 글자), `components`(부품·워드마크 `BRAND`·하단 메뉴),
   `checkin`, `checkin-done`, `home`, `group`, `my`, `start`(시작하기·그룹 만들기·합류·0번째 인증), `join`, `clip`, `event`, `settings`.
-- **새 문구를 넣을 때는 두 파일에 다 넣는다.** 빠지면 `_check.ts` 타입 검사(`npm run typecheck`)가 오류를 낸다. 웹 전용 화면(`/restore`, `/auth/kakao`, `/debug/photo`, `MemberCircles`, `KakaoSendSheet`, 웹 첫 화면)은 토스에서 안 열려서 문구를 빼지 않았다.
+- **새 문구를 넣을 때는 두 파일에 다 넣는다.** 빠지면 `_check.ts` 타입 검사(`npm run typecheck`)가 오류를 낸다. 웹 전용 화면(`/restore`, `/debug/photo`, `MemberCircles`, `KakaoSendSheet`, 웹 첫 화면)은 토스에서 안 열려서 문구를 빼지 않았다.
 - 토스판 말투 규칙: 해요체, 느낌표 없음, 사람은 "OO 님"(재촉 카드 "민지 님, 오늘 운동했나요?", 다 같이 = "다들"), 무소식 = "소식 없음", 비속어·유행어 없음.
 - 토스판 링크 미리보기 그림: `public/og-toss.png`(크림 바탕 "오늘 / 운동 / 했나요?" + 인증 사진, 2026-12-07. 원본 `assets/brand/brand.html`). `+html`의 og 문구도 토스판은 "했나요".
 - 앱인토스 콘솔의 앱 이름(한국어)도 "했나요"로 바꾼다(★ 사용자). appName `haenya`(주소용 영문 ID)는 그대로.
@@ -84,7 +84,7 @@
 1. `haenya/`를 새 폴더(예: `haenya-toss/`)로 복사.
 2. `src/toss/` 안의 파일을 같은 경로(`src/…`)에 덮어쓴다(`.web` 붙은 원래 파일은 지움). `src/toss/sdk.ts`·`auth.ts`·`config.ts`는 `src/lib/toss/` 같은 곳으로.
 3. `IS_TOSS`를 쓰던 곳에서 웹 쪽 분기를 지우고, `metro.config.js`의 갈아 끼우기 부분을 지운다.
-4. 웹 전용(카카오, 웹 되찾기 `/restore`, `/auth/kakao`, 홈 화면 추가 태그, `functions/api/register·restore·claim·kakao-*`)을 지운다.
+4. 웹 전용(카카오 공유, 웹 되찾기 `/restore`, 홈 화면 추가 태그, `functions/api/register·restore·claim`)을 지운다.
 5. 빌드 명령을 `build`로 바꾸고 배포 설정을 새 폴더로. DB는 그대로 같이 써도 된다.
 
 ### 1차 진행 상황 (2026-12-02 시작)

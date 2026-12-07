@@ -17,8 +17,7 @@
   },
   "vars": {
     "EXPO_PUBLIC_SUPABASE_URL": "https://hfnwadutbowgxrosnypz.supabase.co",
-    "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_Sobhyh8d3S0u9WXLoilazw_K2_EmF2u",
-    "KAKAO_REST_KEY": "cfb24bff044fe41aba3c0772b9d9a2d7"
+    "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_Sobhyh8d3S0u9WXLoilazw_K2_EmF2u"
   },
   // 토스 미니앱 로그인(/api/toss-login)이 앱인토스 파트너 API를 부를 때 쓰는 mTLS 인증서(앱인토스 콘솔에서 발급,
   // `wrangler mtls-certificate upload`로 이 계정에 올림, 2026-12-02). 키 파일은 저장소에 없다. 코드에서는 env.TOSS_MTLS.fetch.

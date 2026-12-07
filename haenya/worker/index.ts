@@ -9,8 +9,6 @@
  */
 import * as claim from '../functions/api/claim';
 import * as health from '../functions/api/health';
-import * as kakaoToken from '../functions/api/kakao-token';
-import * as kakaoUnlink from '../functions/api/kakao-unlink';
 import * as manifest from '../functions/api/manifest';
 import * as register from '../functions/api/register';
 import * as restore from '../functions/api/restore';
@@ -23,8 +21,6 @@ type Mod = { onRequestGet?: Handler; onRequestPost?: Handler; onRequestOptions?:
 const API: Record<string, Mod> = {
   claim,
   health,
-  'kakao-token': kakaoToken,
-  'kakao-unlink': kakaoUnlink,
   manifest,
   register,
   restore,
