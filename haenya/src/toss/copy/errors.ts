@@ -27,7 +27,7 @@ export const messages: Record<string, string> = {
   CLAIM_FAILED: '이미 다른 사람이 들어온 자리예요. 그룹장에게 물어봐 주세요.',
   RESTORE_FAILED: '들어가지 못했어요. 다시 시도해 주세요.',
   MOVE_WEB_ONLY: '웹 계정만 옮길 수 있어요.',
-  MOVE_CODE_INVALID: '코드가 틀렸거나 10분이 지났어요. 새 코드를 받아 주세요.',
+  MOVE_CODE_INVALID: '링크가 만료됐어요. 웹 "했냐"에서 [토스에서 열기]를 다시 눌러 주세요.',
   MOVE_ALREADY: '이미 기록을 가져왔어요.',
 };
 

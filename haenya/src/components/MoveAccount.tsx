@@ -11,7 +11,7 @@ import { Rule } from './Rule';
 import { Screen } from './Screen';
 import { errorMessage } from '../lib/errors';
 import { nextRoute, profileComplete, useSession } from '../lib/session';
-import { createMoveCode, isMovedToToss, prettyMoveCode, tossMoveLink, useMovePageVisible } from '../lib/tossMove';
+import { createMoveCode, isMovedToToss, prettyMoveCode, TOSS_MOVE_OPEN, tossMoveLink, useMovePageVisible } from '../lib/tossMove';
 import { useScreenFocused } from '../lib/useScreenFocused';
 import { color, radius, space, type } from '../theme';
 import { T } from '../copy/move';
@@ -111,7 +111,8 @@ export function MoveAccount() {
             {'\n'}
             {T.line2}
           </Text>
-          {code && !expired ? (
+          {/* 코드는 시험용(출시 전 ?preview=1)에만 보인다. 토스 안에 코드 입력칸이 없어서(2026-12-07 검수 반려) 사람은 [토스에서 열기]만 쓴다 */}
+          {code && !expired && !TOSS_MOVE_OPEN ? (
             <View style={styles.codeBox}>
               <Label>{T.codeLabel}</Label>
               <Text style={styles.code} selectable>
