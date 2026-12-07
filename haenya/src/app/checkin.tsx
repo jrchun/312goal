@@ -229,7 +229,8 @@ const styles = StyleSheet.create({
   x: { width: layout.minTouch, height: layout.minTouch, alignItems: 'flex-end', justifyContent: 'center' },
   xText: { ...font.bodyBold, fontSize: 20, color: color.black },
   // 남는 칸 전부. 내용보다 작아질 수 있게 minHeight 0 + 넘치는 건 자른다
-  cam: { flex: 1, minHeight: 0, overflow: 'hidden', alignItems: 'center' },
+  // 폭이 먼저 차면(4:5) 남는 높이는 프레임 위아래로 똑같이 나눈다
+  cam: { flex: 1, minHeight: 0, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   tiles: { flexDirection: 'row', gap: space(2), paddingBottom: space(3) },
   tile: { flex: 1, alignItems: 'center', paddingVertical: space(1), borderWidth: line.selected, borderRadius: radius.button, overflow: 'hidden', backgroundColor: color.mochiBg },
   tileOff: { borderColor: 'transparent' },
