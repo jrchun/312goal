@@ -449,3 +449,5 @@ npx serve dist       # export 결과 확인
 - 카카오 **로그인** 코드 삭제(쓰는 사람 0명, "다시 안 넣는다" 결정): `src/lib/auth.*`, `/auth/kakao`, `functions/api/kakao-token.ts`·`kakao-unlink.ts`, `KAKAO_REST_KEY`. 카카오 **공유**는 그대로. DB의 `kakao_unlink_target` 함수는 남아 있음(안 씀).
 - 이모지 반응 앱 코드(타입·`REACTIONS`) 삭제. DB `reactions` 표와 `group_tab`의 reactions 칸은 그대로.
 - 되찾기에서 숫자 없는 계정 동그라미(테두리만) 이름을 `kakao` → `outline`으로.
+- 웹 첫 화면(`Landing`): 휴대폰에서 이미 로그인한 사람도 바로 홈으로 보내지 않고 [토스에서 이어 하기](안 옮겼으면 `/move`, 옮겼으면 토스 열기) + "웹으로 계속". 컴퓨터는 바로 홈(사용자 요청).
+- 인증샷: 카메라 네모 바로 아래 아이폰식 셔터 줄(왼쪽 앨범=직전 사진, 가운데 둥근 빨강 셔터, 오른쪽 앞뒤 바꾸기). 아래 [찍기] 버튼·"앨범에서 →"·네모 위 앞뒤 아이콘을 여기로 옮김. 찍은 뒤엔 셔터 줄이 빠지고 [이걸로 올린다](사용자 요청).
