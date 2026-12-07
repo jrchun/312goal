@@ -16,7 +16,6 @@ import { supabase } from '../lib/supabase';
 import type { RestoreCandidate } from '../lib/types';
 import { color, line, space, type } from '../theme';
 import { T } from '../copy/settings';
-import { isTossEmail } from '../lib/accounts';
 import { isMovedToToss, TOSS_MOVE_OPEN } from '../lib/tossMove';
 
 type Msg = { text: string; tone: 'info' | 'error' } | null;
@@ -64,7 +63,8 @@ export default function Settings() {
     isMovedToToss().then(setMoved, () => setMoved(null));
   }, [uid]);
 
-  const showMove = IS_TOSS ? isTossEmail(s.session?.user.email) : TOSS_MOVE_OPEN && moved === false;
+  // 토스판에는 메뉴를 두지 않는다(2026-12-07 검수 반려: 토스 안 코드 입력 = 자체 로그인으로 봄). 웹 [토스에서 열기] 링크로만
+  const showMove = !IS_TOSS && TOSS_MOVE_OPEN && moved === false;
 
   const say = (key: string, text: string, tone: 'info' | 'error' = 'info') => setMsg((x) => ({ ...x, [key]: { text, tone } }));
 
