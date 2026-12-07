@@ -28,7 +28,8 @@ const PUBLIC_PREF = 'checkin-photo-public';
 /** 셔터 줄 높이 (셔터 68 + 위아래 여백) */
 const SHUTTER = 68;
 const SIDE = 48;
-const SHUTTER_ROW = SHUTTER + space(2) * 2;
+/** 제목·프레임·셔터·운동 칸 사이 최소 간격. 남는 높이는 이 세 간격에 똑같이 나눈다 */
+const GAP = space(2);
 /** 첫 인증 전 안내 2장을 이 기기에서 봤는지 */
 const INTRO_PREF = 'checkin-intro';
 
@@ -57,7 +58,7 @@ export default function Checkin() {
   // 카메라 네모: 제목·셔터 줄·운동 칸을 뺀 남는 칸을 다 쓴다(4:5 유지). 남는 칸을 직접 재서 맞춘다
   // (예전엔 창 높이 − 나머지로 계산했는데 아이폰 Safari 주소창 때문에 작게 잡혀 셔터 아래가 비었다, 2026-12-07)
   const [area, setArea] = useState<{ w: number; h: number } | null>(null);
-  const boxW = area ? Math.floor(Math.min(area.w, area.h * SHOT_ASPECT)) : 0;
+  const boxW = area ? Math.floor(Math.min(area.w, (area.h - SHUTTER - GAP * 3) * SHOT_ASPECT)) : 0;
 
   // 찍고(고르고) 나면 아래(운동·올리기 버튼)가 보이게 내려 준다. 카메라 네모가 커서 버튼이 화면 밖에 있다
   useEffect(() => {
@@ -148,6 +149,7 @@ export default function Checkin() {
 
   return (
     <Screen scroll={false}>
+      <View style={styles.page}>
       <View style={styles.titleRow}>
         <Text style={styles.title}>{T.title}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel={T.close} hitSlop={8} onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.x}>
@@ -155,7 +157,7 @@ export default function Checkin() {
         </Pressable>
       </View>
       <View
-        style={styles.cam}
+        style={styles.middle}
         onLayout={(e) => {
           const { width, height } = e.nativeEvent.layout;
           setArea((a) => (a && Math.abs(a.w - width) < 1 && Math.abs(a.h - height) < 1 ? a : { w: width, h: height }));
@@ -174,7 +176,6 @@ export default function Checkin() {
           onToggleHidden={() => choosePublic(!photoPublic)}
         />
         )}
-      </View>
 
       <View style={styles.shutterRow}>
         {shot ? (
@@ -193,6 +194,7 @@ export default function Checkin() {
             <View style={styles.sideEmpty} />
           </>
         )}
+      </View>
       </View>
 
       <View ref={bottom}>
@@ -219,19 +221,22 @@ export default function Checkin() {
           })}
         </View>
       </View>
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { ...type.rankName, fontSize: 28, lineHeight: 32, color: color.black, paddingTop: space(2), paddingBottom: space(2) },
+  title: { ...type.rankName, fontSize: 28, lineHeight: 32, color: color.black, paddingTop: space(3), paddingBottom: space(1) },
   x: { width: layout.minTouch, height: layout.minTouch, alignItems: 'flex-end', justifyContent: 'center' },
   xText: { ...font.bodyBold, fontSize: 20, color: color.black },
   // 남는 칸 전부. 내용보다 작아질 수 있게 minHeight 0 + 넘치는 건 자른다
   // 폭이 먼저 차면(4:5) 남는 높이는 프레임 위아래로 똑같이 나눈다
-  // 프레임만 양옆 여백 8px(다른 칸은 20px) — 4:5에서 크게 보이게 (사용자 요청 2026-12-07)
-  cam: { flex: 1, minHeight: 0, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', marginHorizontal: -(layout.gutter - space(2)) },
+  // 이 화면만 양옆 여백 16px: 제목·프레임·셔터·운동 칸 가장자리를 한 줄로 맞춘다 (사용자 요청 2026-12-07)
+  page: { flex: 1, marginHorizontal: -(layout.gutter - space(4)) },
+  // 프레임 + 셔터 줄. 남는 높이는 제목↔프레임, 프레임↔셔터, 셔터↔운동 칸에 똑같이 (space-evenly)
+  middle: { flex: 1, minHeight: 0, overflow: 'hidden', alignItems: 'center', justifyContent: 'space-evenly' },
   tiles: { flexDirection: 'row', gap: space(2), paddingBottom: space(3) },
   tile: { flex: 1, alignItems: 'center', paddingVertical: space(1), borderWidth: line.selected, borderRadius: radius.button, overflow: 'hidden', backgroundColor: color.mochiBg },
   tileOff: { borderColor: 'transparent' },
@@ -239,7 +244,7 @@ const styles = StyleSheet.create({
   tileText: { ...font.bodySemi, fontSize: 12, color: color.black },
   tileTextOn: { ...font.bodyBold, color: color.textRed },
   // 셔터 줄: 카메라 앱의 약속이라 둥근 셔터·버튼 ("모서리 0"의 예외)
-  shutterRow: { height: SHUTTER_ROW, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space(1) },
+  shutterRow: { alignSelf: 'stretch', height: SHUTTER, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   side: { width: SIDE, height: SIDE, borderRadius: radius.button, overflow: 'hidden', backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center' },
   sideEmpty: { width: SIDE, height: SIDE },
   uploadWrap: { flex: 1 },
