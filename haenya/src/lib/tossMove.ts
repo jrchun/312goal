@@ -12,7 +12,7 @@ import { supabase } from './supabase';
  * 웹 홈 안내·설정의 [토스로 옮기기]를 보여 줄지. 토스판 쪽(코드 받기)이 들어간 번들이 토스 검수를 통과해 나간 뒤에 true로.
  * 그 전에도 /move 주소로 직접 들어가면 코드는 만들 수 있다(시험용).
  */
-export const TOSS_MOVE_OPEN = false;
+export const TOSS_MOVE_OPEN = true;
 
 const PREVIEW_KEY = 'haenya:toss-move-preview';
 
