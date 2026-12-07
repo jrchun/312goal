@@ -127,6 +127,8 @@ export const space = (n: number) => n * 4;
 
 export const layout = {
   maxWidth: 390,
+  /** 화면 폭을 다 쓰는 화면(인증샷 카메라)의 최대 폭 — 430pt 큰 휴대폰에서도 양옆이 비지 않게 */
+  wideMaxWidth: 480,
   gutter: 20,
   minTouch: 44,
 } as const;
