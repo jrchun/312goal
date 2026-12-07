@@ -24,6 +24,7 @@ export function MoveAccount() {
   const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [copied, setCopied] = useState(false);
 
   const visible = useMovePageVisible();
   const ready = !!s.session && profileComplete(s) && visible === 'show';
@@ -37,6 +38,7 @@ export function MoveAccount() {
     setError('');
     try {
       setCode(await createMoveCode());
+      setCopied(false);
       setNow(Date.now());
     } catch (e) {
       setError(errorMessage(e));
@@ -67,6 +69,17 @@ export function MoveAccount() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/home'));
   const expired = !!code && new Date(code.until).getTime() <= now;
 
+
+  // 코드 복사 (토스 설정에 붙여 넣기용). 사파리는 누른 순간에 복사해야 해서 기다리는 일 없이 바로
+  const copy = async () => {
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code.code);
+      setCopied(true);
+    } catch {
+      setError(T.copyFailed);
+    }
+  };
 
   const open = () => {
     if (!code || typeof window === 'undefined') return;
@@ -104,6 +117,7 @@ export function MoveAccount() {
               <Text style={styles.code} selectable>
                 {prettyMoveCode(code.code)}
               </Text>
+              <Button variant="text" label={copied ? T.copied : T.copy} onPress={copy} />
               <Text style={type.caption}>{T.howTo}</Text>
             </View>
           ) : null}
