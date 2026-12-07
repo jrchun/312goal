@@ -5,6 +5,7 @@ import { Button } from '../components/Button';
 import { CameraBox, type CameraHandle } from '../components/CameraBox';
 import { CheckinIntro } from '../components/CheckinIntro';
 import { useHydrated } from '../lib/useHydrated';
+import { IS_TOSS } from '../lib/target';
 
 /** 카메라 네모·찍히는 사진 비율 (CameraBox와 같게) */
 const SHOT_ASPECT = 4 / 5;
@@ -148,13 +149,16 @@ export default function Checkin() {
   };
 
   return (
-    <Screen scroll={false}>
+    <Screen scroll={false} wide>
       <View style={styles.page}>
       <View style={styles.titleRow}>
         <Text style={styles.title}>{T.title}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel={T.close} hitSlop={8} onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.x}>
-          <Text style={styles.xText}>✕</Text>
-        </Pressable>
+        {/* 토스판은 토스 위쪽 바에 뒤로·닫기가 있어서 자체 닫기를 두지 않는다(겹쳐 보이고 검수 반려 항목) */}
+        {IS_TOSS ? null : (
+          <Pressable accessibilityRole="button" accessibilityLabel={T.close} hitSlop={8} onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.x}>
+            <Text style={styles.xText}>✕</Text>
+          </Pressable>
+        )}
       </View>
       <View
         style={styles.middle}
@@ -227,7 +231,7 @@ export default function Checkin() {
 }
 
 const styles = StyleSheet.create({
-  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: layout.minTouch },
   title: { ...type.rankName, fontSize: 28, lineHeight: 32, color: color.black, paddingTop: space(3), paddingBottom: space(1) },
   x: { width: layout.minTouch, height: layout.minTouch, alignItems: 'flex-end', justifyContent: 'center' },
   xText: { ...font.bodyBold, fontSize: 20, color: color.black },
