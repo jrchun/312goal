@@ -44,7 +44,7 @@
   | `src/toss/lib/autoLogin.ts` | `src/lib/autoLogin.ts` | 들어오자마자 토스 식별키 로그인 (웹: 없음) |
   | `src/toss/lib/device-auth.ts` | `src/lib/device-auth.ts` | "가입" = 토스 로그인. 숫자 되찾기·빈 자리 들어가기 없음 |
   | `src/toss/lib/invite.ts` | `src/lib/invite.ts` | 서버 주소 고정, 초대 = 토스 링크, 화면엔 "초대 코드 …" |
-  | `src/toss/lib/kakao.ts` | `src/lib/kakao.web.ts` | 카카오 SDK 대신 휴대폰 공유 창(카드 그림+문장+토스 링크) |
+  | `src/toss/lib/kakao.ts` | `src/lib/kakao.web.ts` | 카카오 SDK 대신 휴대폰 공유 창: 문장 + 토스 링크(미리보기 그림 = 카드, 공개 버킷 `share-cards`에 올림) |
   | `src/toss/lib/share.ts` | `src/lib/share.web.ts` | 공유 창 안 되면 토스 SDK로 휴대폰에 저장 |
   | `src/toss/lib/useScheme.ts` | `src/lib/useScheme.ts` | 항상 밝게 |
   | `src/toss/components/Landing.tsx` | `src/components/Landing.tsx` | 첫 화면: 토스 링크 입구(?join=, ?go=event), [시작하기] |
@@ -106,7 +106,7 @@
 **남은 것**
 - ★ 앱인토스 콘솔: 미니앱 등록(appName `haenya`로. 다르면 세 곳 같이 고침) → **mTLS 인증서 발급**(개발 › mTLS 인증서, zip 안에 `.crt`·`.key`).
 - (끝, 12-02) 인증서를 Cloudflare에 올림(사용자) → `wrangler.jsonc`에 `TOSS_MTLS` 바인딩(ID 3d3333a2-…). **실서버 확인:** 가짜 코드로 `/api/toss-login` → 401 `TOSS_AUTH_FAILED`(토스 서버가 봉투로 거절 = 인증서 통과). 인증서가 안 통하면 502 `TOSS_UNREACHABLE`. 인증서 만료일은 콘솔 목록에서 보고 만료 전에 새로 받아 바꾼다. 참고용 예전 안내: 인증서를 Worker에 올리기 `npx wrangler mtls-certificate upload --cert … --key … --name haenya-toss` → 나온 ID를 `wrangler.jsonc`의 `"mtls_certificates": [{ "binding": "TOSS_MTLS", "certificate_id": "…" }]`에 넣고 배포. 키 파일은 저장소에 올리지 않는다.
-- 공유: 토스판은 카카오 SDK 대신 휴대폰 공유 창 + 토스 링크로 바꿨다(`src/toss/lib/kakao.ts`, `share.ts`). 토스 웹뷰에서 그림 파일 공유(navigator.share files)가 되는지 실기기 확인 필요(안 되면 문장+링크만 감). 공유 창에서 실제로 보냈는지는 알 수 없어 찌르기는 보낸 것으로 친다.
+- 공유: 토스판은 카카오 SDK 대신 휴대폰 공유 창 + 토스 링크로 바꿨다(`src/toss/lib/kakao.ts`, `share.ts`). **2026-12-07~ 카드 그림 파일은 따로 안 보낸다**(그림·문장·미리보기가 따로 가서 두 번 보낸 것처럼 보였다, 사용자 제보): 카드를 공개 버킷 `share-cards`(`{user_id}/{uuid}.jpg`, 목록은 본인만, 탈퇴·토스로 옮길 때 지움)에 올리고 그 주소를 `Share.createLink`의 `ogImageUrl`로 → 카톡엔 문장 + 카드 미리보기 한 덩어리. 올리기 실패면 기본 그림 `og-toss.png?v=2`(그림을 바꾸면 v를 올린다, 같은 주소는 예전 그림이 남는다). ogImageUrl은 토스앱 Android 5.240.0 / iOS 5.239.0 이상. 토스 웹뷰에서 그림 파일 공유(navigator.share files)가 되는지 실기기 확인 필요(안 되면 문장+링크만 감). 공유 창에서 실제로 보냈는지는 알 수 없어 찌르기는 보낸 것으로 친다.
 - 사진: 토스 웹뷰에서 `<input type=file>` 카메라·앨범이 되는지, 앨범 EXIF 날짜가 오는지 테스트앱에서 확인.
 - (끝) 설정: 토스 계정은 로그아웃·숫자 바꾸기 숨김, 그룹장 멤버 목록에 "토스 계정".
 - (끝, 12-02) 토스판 문구 전부 해요체 + "했나요?", 토스판 약관·개인정보처리방침(토스 식별값·비바리퍼블리카 위탁).

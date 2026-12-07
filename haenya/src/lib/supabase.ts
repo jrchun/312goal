@@ -24,3 +24,6 @@ export const supabase = createClient(url || 'http://localhost', anonKey || 'miss
 
 /** 사진 버킷. 경로는 {group_id}/{user_id}/{uuid}.jpg */
 export const CHECKIN_BUCKET = 'checkins';
+
+/** 공유 카드 그림(공개). 토스판 카톡 링크 미리보기용. 경로는 {user_id}/{uuid}.jpg */
+export const SHARE_CARD_BUCKET = 'share-cards';

@@ -1734,6 +1734,24 @@ drop policy if exists checkins_photos_delete on storage.objects;
 create policy checkins_photos_delete on storage.objects for delete to authenticated
   using (bucket_id = 'checkins' and split_part(name, '/', 2) = auth.uid()::text);
 
+-- 11-1. 공유 카드 그림 (공개 버킷, 사용자 요청 2026-12-07)
+-- 토스판은 카카오 SDK를 못 써서, 카톡 링크 미리보기 그림(토스 링크의 ogImageUrl)으로 쓸 카드 그림을 주소로 올려 둔다.
+-- 경로: {user_id}/{uuid}.jpg · 본인이 고른 공유 카드만 · 주소를 아는 사람만 볼 수 있음(목록은 본인만) · 탈퇴 때 지움
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('share-cards', 'share-cards', true, 2097152, array['image/jpeg'])
+on conflict (id) do update
+  set public = true, file_size_limit = 2097152, allowed_mime_types = array['image/jpeg'];
+
+drop policy if exists share_cards_select on storage.objects;
+create policy share_cards_select on storage.objects for select to authenticated
+  using (bucket_id = 'share-cards' and split_part(name, '/', 1) = auth.uid()::text);
+drop policy if exists share_cards_insert on storage.objects;
+create policy share_cards_insert on storage.objects for insert to authenticated
+  with check (bucket_id = 'share-cards' and split_part(name, '/', 1) = auth.uid()::text);
+drop policy if exists share_cards_delete on storage.objects;
+create policy share_cards_delete on storage.objects for delete to authenticated
+  using (bucket_id = 'share-cards' and split_part(name, '/', 1) = auth.uid()::text);
+
 -- ---------------------------------------------------------------------
 -- 12. 웹 계정 → 토스로 옮기기 (사용자 결정 2026-12-06)
 -- ---------------------------------------------------------------------

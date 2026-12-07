@@ -422,6 +422,7 @@
 - 같은 코드, 빌드만 따로: `npm run build:ait` → `haenya.ait`(EXPO_PUBLIC_TARGET=toss, `dist-toss/`). 나중에 별도 앱으로 떼어 낼 수 있게(사용자 결정 2026-12-02):
   **토스판에서 달라야 하는 것은 `src/toss/`에 같은 경로의 파일로 만든다** → 토스 빌드 때 `metro.config.js`가 원래 파일 대신 끼운다(예: `src/lib/kakao.web.ts` → `src/toss/lib/kakao.ts`). 새로 만들면 `src/toss/_check.ts`에 한 줄. 토스 SDK는 `src/toss/sdk.ts`에서만.
   `src/app/`·`+html`은 못 갈아 끼우니 작은 차이만 `IS_TOSS`, 큰 차이는 부품(`src/components/`)으로 빼서 갈아 끼운다. 목록·떼어 내는 법: `docs/toss-miniapp.md` "코드 구조".
+- 토스판 카톡 보내기(2026-12-07): 카드 그림을 공개 버킷 `share-cards`에 올려 토스 링크의 미리보기 그림으로 → 카톡엔 문장 + 카드 미리보기 한 덩어리(그림 파일은 따로 안 보냄). 실패하면 `og-toss.png?v=2`. 자세히 `docs/toss-miniapp.md`.
 - 토스판 규칙: 로그인 화면 없음(토스 식별키 자동 로그인 `/api/toss-login`, 계정 `t…@toss.haenya.app`, 숫자 4자리 없음), 웹 계정 되찾기 길 없음, 라이트 모드만, 확대 금지, 공유 링크는 토스 링크(`intoss://haenya?join=코드`)만 — 웹 주소로 보내면 검수 반려.
 - **토스판 이름·말투(사용자 결정 2026-12-02): 서비스 이름 "했나요?", 문구는 해요체**(토스 화면 글 가이드). 화면 문구는 `src/copy/<화면>.ts`(웹판 반말)에서 가져다 쓰고, 토스판은 `src/toss/copy/<화면>.ts`(해요체)로 갈아 끼운다. **화면에 문구를 새로 넣으면 두 파일 다**(빠지면 `npm run typecheck` 오류). 약관·방침 본문은 `src/components/docs/`(토스판 `src/toss/components/docs/`).
 - **토스판 화면 모양 = B안 "TDS 뼈대 + 했나요 포인트"(사용자 결정 2026-12-03)**: 흰 바탕·연회색 칸·둥근 모서리·떠 있는 하단 메뉴 + 빨강·큰 제목은 유지. 2026-12-04부터 웹판도 같은 모양이라 토큰·부품은 `src/theme.ts`·`src/components/`·`src/lib/tabBar.ts` 하나(갈아 끼우지 않음). 자세히 `docs/toss-miniapp.md` "토스판 디자인".
