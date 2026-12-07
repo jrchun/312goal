@@ -29,7 +29,7 @@ const PUBLIC_PREF = 'checkin-photo-public';
 /** 셔터 줄 높이 (셔터 68 + 위아래 여백) */
 const SHUTTER = 68;
 const SIDE = 48;
-const SHUTTER_ROW = SHUTTER + space(3) * 2;
+const SHUTTER_ROW = SHUTTER + space(2) * 2;
 /** 첫 인증 전 안내 2장을 이 기기에서 봤는지 */
 const INTRO_PREF = 'checkin-intro';
 
@@ -73,7 +73,7 @@ export default function Checkin() {
   // 고정값(318)으로는 [찍기]가 아래로 잘렸다. 재기 전에는 318.
   const [topH, setTopH] = useState(0);
   const [botH, setBotH] = useState(0);
-  const chrome = topH && botH ? topH + botH + space(3) + SHUTTER_ROW + space(2) : 318;
+  const chrome = topH && botH ? topH + botH + space(2) + SHUTTER_ROW + space(1) : 318;
   const boxH = Math.max(240, Math.min(colW / SHOT_ASPECT, (win.height || 844) - chrome));
   const boxW = Math.round(boxH * SHOT_ASPECT);
 
@@ -242,11 +242,11 @@ export default function Checkin() {
 
 const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { ...type.rankName, fontSize: 44, lineHeight: 48, color: color.black, paddingTop: space(3), paddingBottom: space(2) },
+  title: { ...type.rankName, fontSize: 36, lineHeight: 40, color: color.black, paddingTop: space(2), paddingBottom: space(1) },
   x: { width: layout.minTouch, height: layout.minTouch, alignItems: 'flex-end', justifyContent: 'center' },
   xText: { ...font.bodyBold, fontSize: 20, color: color.black },
-  cam: { paddingTop: space(3) },
-  tiles: { flexDirection: 'row', gap: space(2), paddingBottom: space(4) },
+  cam: { paddingTop: space(2) },
+  tiles: { flexDirection: 'row', gap: space(2), paddingBottom: space(3) },
   tile: { flex: 1, alignItems: 'center', paddingVertical: space(1), borderWidth: line.selected, borderRadius: radius.button, overflow: 'hidden', backgroundColor: color.mochiBg },
   tileOff: { borderColor: 'transparent' },
   tileOn: { borderColor: color.red },
