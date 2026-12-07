@@ -8,6 +8,7 @@ import { Screen } from '../components/Screen';
 import { registerDevice } from '../lib/device-auth';
 import { errorMessage } from '../lib/errors';
 import { isTossAccount, needsPin, nextRoute, profileComplete, useSession } from '../lib/session';
+import { track } from '../lib/track';
 import { supabase } from '../lib/supabase';
 import { IS_TOSS } from '../lib/target';
 import { useHydrated } from '../lib/useHydrated';
@@ -77,6 +78,7 @@ export default function Start() {
         const { error: e2 } = await supabase.rpc('set_my_pin', { p_pin: pin });
         if (e2) throw new Error(e2.message);
       }
+      if (!agreedBefore) track('signup_complete', { toss });
       // 그룹이 없고 초대 링크로 온 게 아니면 내 그룹을 여기서 바로 만든다(/create-group을 거치면 읽기가 한 번 더 든다).
       // 실패하면 그냥 넘어가고 /create-group이 다시 시도한다.
       if (!s.membership && !next?.startsWith('/join/')) {

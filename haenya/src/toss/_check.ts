@@ -12,6 +12,7 @@ export type Checks = [
   Same<typeof import('./lib/kakao'), typeof import('../lib/kakao')>,
   Same<typeof import('./lib/share'), typeof import('../lib/share')>,
   Same<typeof import('./lib/useScheme'), typeof import('../lib/useScheme')>,
+  Same<typeof import('./lib/track'), typeof import('../lib/track')>,
   Same<typeof import('./components/Landing'), typeof import('../components/Landing')>,
   Same<typeof import('./components/MoveAccount'), typeof import('../components/MoveAccount')>,
   Same<typeof import('./copy/errors'), typeof import('../copy/errors')>,

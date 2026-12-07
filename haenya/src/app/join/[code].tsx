@@ -9,6 +9,7 @@ import { Screen } from '../../components/Screen';
 import { Wordmark } from '../../components/Wordmark';
 import { errorMessage } from '../../lib/errors';
 import { profileComplete, useSession } from '../../lib/session';
+import { track } from '../../lib/track';
 import { supabase } from '../../lib/supabase';
 import { IS_TOSS } from '../../lib/target';
 import type { InvitePreview, RestoreCandidate } from '../../lib/types';
@@ -76,6 +77,7 @@ export default function Join() {
         setError(errorMessage(e));
         return;
       }
+      track('group_join', { moved: false });
       await s.refresh();
       router.replace('/joined');
     })();
@@ -95,6 +97,7 @@ export default function Join() {
       setError(errorMessage(e));
       return;
     }
+    track('group_join', { moved: true });
     await s.refresh();
     router.replace('/joined');
   };
