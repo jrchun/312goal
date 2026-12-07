@@ -1,0 +1,34 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- 링크 미리보기(og)·아이콘 원본. 다시 만들기: node assets/brand/render.cjs (2026-12-07 사용자 확정: 크림 바탕 "오늘/운동/했냐?" + 인증 사진, 글자 아이콘) -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@800&display=block">
+<style>
+@font-face{font-family:BHS;src:url(../../public/fonts/black-han-sans.woff2);font-display:block}
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:'Gothic A1';word-break:keep-all}
+:root{--red:#E0361C;--ink:#191F28;--cream:#F1EDE4;--gray:#5E5950}
+.abs{position:absolute}
+.og{width:1200px;height:630px;position:relative;overflow:hidden;background:var(--cream)}
+.h{font-family:BHS;font-size:150px;line-height:.9;letter-spacing:-5px;color:var(--ink)}
+.sub{font-size:30px;font-weight:800;color:var(--gray)}
+.band{position:absolute;left:0;right:0;bottom:0;height:16px;background:var(--ink)}
+.st{position:absolute;font-family:BHS;line-height:1.1;white-space:nowrap}
+.icon{width:600px;height:600px;position:relative;overflow:hidden;background:var(--red);display:flex;align-items:center;justify-content:center}
+</style></head><body>
+<div class="og" id="og">
+  <div class="abs h" style="left:70px;top:52px">오늘<br>운동<br><span style="color:var(--red)" data-t="q"></span></div>
+  <div class="abs sub" style="left:74px;top:528px" data-t="sub"></div>
+  <div class="abs" style="left:780px;top:40px;width:350px;height:438px;transform:rotate(3deg)">
+    <div style="width:100%;height:100%;background:url(../../public/sample-checkin.jpg) center/cover"></div>
+    <div class="st" style="left:-44px;top:250px;background:var(--red);color:#fff;font-size:92px;padding:4px 22px;transform:rotate(-8deg)">했다.</div>
+    <div class="st" style="left:-30px;top:374px;background:var(--ink);color:#fff;font-size:38px;padding:6px 16px;transform:rotate(-3deg)">이번 주 2/3</div>
+  </div>
+  <div class="band"></div>
+</div>
+<div class="icon" id="icon">
+  <div style="margin-top:14px;font-family:BHS;font-size:146px;line-height:.92;letter-spacing:-5px;color:#fff">오늘<br>운동<br><span style="color:var(--ink)" data-t="q"></span></div>
+</div>
+<script>
+const toss=location.hash==='#toss';
+const T=toss?{q:'했나요?',sub:'사진 한 장이면 끝나요. 친구들이랑 주 3번.'}:{q:'했냐?',sub:'사진 한 장이면 끝. 친구들이랑 주 3번.'};
+document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T[e.dataset.t]);
+</script>
+</body></html>
