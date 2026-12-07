@@ -16,6 +16,8 @@ import type { InvitePreview, RestoreCandidate } from '../../lib/types';
 import { color, line, radius, space, type } from '../../theme';
 import { T } from '../../copy/join';
 import { fitHeadline, useHeadlineWidth } from '../../lib/fit';
+import { useHydrated } from '../../lib/useHydrated';
+import { isMobileWeb, openToss } from '../../lib/tossMove';
 
 /**
  * 초대 랜딩 (/join/[code]) — "너도 했냐?" 한 문장과 참여 버튼만.
@@ -34,6 +36,9 @@ export default function Join() {
   const [asNew, setAsNew] = useState(false);
   const [confirmMove, setConfirmMove] = useState(false);
   const joining = useRef(false);
+  const hydrated = useHydrated();
+  const [tossBusy, setTossBusy] = useState(false);
+  const [tossFailed, setTossFailed] = useState(false);
   // 화면 아래에 깔려 있는(안 보이는) 초대 화면이 같이 합류 요청을 보내지 않게, 보이는 화면만 합류한다
   const [focused, setFocused] = useState(false);
   useFocusEffect(
@@ -106,6 +111,16 @@ export default function Join() {
   // 로그인 전: 가입하고 돌아오면 바로 새 멤버로 합류(fresh=1). 빈 자리를 물어보는 중이면: 새로 들어간다
   const join = () => (askSeat ? setAsNew(true) : router.push(`/login?next=${encodeURIComponent(`/join/${code}?fresh=1`)}` as never));
 
+  // 웹(휴대폰)으로 온 새 사람: 주 버튼을 [토스에서 열기](같은 초대장으로 토스판 그 그룹에, 사용자 결정 2026-12-07). 웹 참여는 글자 버튼
+  const viaToss = !IS_TOSS && hydrated && isMobileWeb() && !loggedIn && !askSeat;
+  const joinInToss = async () => {
+    setTossBusy(true);
+    setTossFailed(false);
+    const opened = await openToss(`join=${encodeURIComponent(code)}`);
+    setTossBusy(false);
+    if (!opened) setTossFailed(true);
+  };
+
   const invalid = preview === null;
   const inviter = preview?.owner_nickname;
   const pct = preview && preview.week_target ? Math.min(1, preview.week_total / preview.week_target) : 0;
@@ -139,6 +154,12 @@ export default function Join() {
           <Notice>{T.already}</Notice>
           <Button label={T.home} onPress={() => router.replace('/home')} />
         </>
+      ) : viaToss ? (
+        <>
+          {tossFailed ? <Notice tone="error">{T.tossFailed}</Notice> : null}
+          <Button label={T.openToss} onPress={joinInToss} busy={tossBusy || preview === undefined} disabled={!!preview?.is_full} />
+          <Button variant="text" label={T.webJoin} onPress={join} disabled={!!preview?.is_full} />
+        </>
       ) : (
         <Button
           label={askSeat ? T.newSeat : members.length && !loggedIn && !IS_TOSS ? T.firstJoin : T.join}
@@ -147,7 +168,7 @@ export default function Join() {
           disabled={!!preview?.is_full}
         />
       )}
-      {IS_TOSS ? null : <Text style={[type.caption, styles.center]}>{T.noInstall}</Text>}
+      {IS_TOSS || viaToss ? null : <Text style={[type.caption, styles.center]}>{T.noInstall}</Text>}
     </>
   );
 
