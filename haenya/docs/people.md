@@ -16,7 +16,7 @@ const uri = personDataUrl({ pose: 'yoga', hair: 'f_bob', hairColor: 'pink', skin
 <Image source={{ uri }} style={{ width: 384, height: 384 }} />
 ```
 
-- 고를 수 있는 것: `POSES`(기본 서기 + 근력 strength·요가 yoga(나무 자세)·러닝 running·홈트 hometraining(맨몸 스쿼트)), `HAIR_STYLES`(민머리 + 6종), `HAIR_COLORS`(9색), `SKIN_TONES`(5톤). 각 항목에 `id`·`label`(한글), 색은 `swatch`.
+- 고를 수 있는 것: `POSES`(기본 서기 + 근력 strength·요가 yoga(나무 자세)·러닝 running·홈트 hometraining(팔짱 끼고 맨몸 스쿼트)), `HAIR_STYLES`(민머리 + 6종), `HAIR_COLORS`(9색), `SKIN_TONES`(5톤). 각 항목에 `id`·`label`(한글), 색은 `swatch`.
 - 키울 때는 **정수 배율(2, 3, 4…)만**. 1.5배처럼 키우면 도트가 뭉개진다. 웹 CSS로 키우면 `image-rendering: pixelated`.
 - `personDataUrl`은 웹 canvas가 필요하다(앱 native에선 null). 픽셀만 필요하면 `personPixels`(플랫폼 무관).
 
