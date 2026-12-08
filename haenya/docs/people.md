@@ -1,6 +1,6 @@
 # 도트 사람 캐릭터
 
-128×128 도트 사람 캐릭터. 포즈·머리 스타일·머리색·피부톤을 골라 조합한다. **아직 어느 화면에서도 쓰지 않는다**(재료만 들어와 있음).
+128×128 도트 사람 캐릭터. 포즈·머리 스타일·머리색·피부톤을 골라 조합한다. **했나요정이 이 캐릭터다**(2026-12-08~): 꾸미기는 `/mochi`, 그리는 부품은 `src/components/Mochi`(웹 `.web.tsx` canvas PNG / 앱 SVG), 설정·저장은 `src/lib/mochi.ts`.
 
 ## 파일
 
@@ -19,6 +19,13 @@ const uri = personDataUrl({ pose: 'yoga', hair: 'f_bob', hairColor: 'pink', skin
 - 고를 수 있는 것: `POSES`(기본 서기 + 근력 strength·요가 yoga(나무 자세)·러닝 running·홈트 hometraining(팔짱 끼고 맨몸 스쿼트)), `HAIR_STYLES`(민머리 + 6종), `HAIR_COLORS`(9색), `SKIN_TONES`(5톤). 각 항목에 `id`·`label`(한글), 색은 `swatch`.
 - 키울 때는 **정수 배율(2, 3, 4…)만**. 1.5배처럼 키우면 도트가 뭉개진다. 웹 CSS로 키우면 `image-rendering: pixelated`.
 - `personDataUrl`은 웹 canvas가 필요하다(앱 native에선 null). 픽셀만 필요하면 `personPixels`(플랫폼 무관).
+- 화면 부품용: `personImage(spec, 배율, crop)`(웹, 같은 설정은 캐시) / `personSvg(spec, crop)`(앱). crop `square` = 모든 포즈가 들어가는 120×120(가로 4~123·세로 8~127), `tight` = 가로를 그림 있는 곳만(한 줄에 포즈 여러 개 세울 때).
+
+## 했나요정 저장 모양
+
+- `profiles.mochi` = `{ "v": 2, "skin": "light", "hair": "f_bob", "hairColor": "brown" }`(200자 제한 안). `v`가 2가 아니면(예전 모찌 설정) 기본 캐릭터로 보이고, 홈에서 한 번 새로 만들기 화면을 띄운다(기억 이름 `mochi-intro-2`).
+- 인증 운동 → 포즈: 근력 strength, 러닝 running, 요가 yoga, 홈트 hometraining. 운동이 없으면 서 있기.
+- 부위가 늘면(옷 등) `Avatar`에 칸 추가 → `toAvatar`·`avatarToDb`·`AVATAR_OPTIONS`·꾸미기 화면 줄 하나·문구 두 파일.
 
 ## 포즈
 

@@ -1,45 +1,65 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../components/Button';
-import { ColorStrip } from '../components/ColorStrip';
-import { Label, Notice } from '../components/Form';
+import { Notice } from '../components/Form';
 import { Mochi } from '../components/Mochi';
 import { Rule } from '../components/Rule';
 import { Screen } from '../components/Screen';
 import { saveMochi } from '../lib/account';
 import { errorMessage } from '../lib/errors';
-import { type Avatar, DEFAULT_AVATAR, EXERCISES, type Exercise, GRAD_TYPES, randomAvatar, toAvatar } from '../lib/mochi';
+import { type Avatar, AVATAR_OPTIONS, EXERCISES, randomAvatar, toAvatar } from '../lib/mochi';
 import { MOCHI_INTRO_PREF } from '../lib/mochiIntro';
 import { setPref } from '../lib/prefs';
 import { nextRoute, useSession } from '../lib/session';
 import { loadGroupTab } from '../lib/tabData';
+import { IS_TOSS } from '../lib/target';
 import { useScreenFocused } from '../lib/useScreenFocused';
 import { useHydrated } from '../lib/useHydrated';
-import { color, font, line, radius, space, type } from '../theme';
+import { color, font, layout, radius, space, type } from '../theme';
 import { T } from '../copy/mochi';
 
 /**
- * 내 모찌 꾸미기 (사용자 확정 2026-12-03): 몸 색(그라데이션 모양 + 시작색·끝색) / 머리띠 색.
- * 색은 연속 팔레트 막대에서 고른다. 위 큰 모찌를 누르면 운동 4가지 모습으로 바뀐다.
- * 캐릭터 이름은 "했나요정"(화면 문장에선 "요정", 사용자 결정 2026-12-03). 코드 이름은 mochi 그대로.
- * `?first=1`: 처음 한 번 만들기(가입 직후 `next=/onboarding`, 이미 쓰던 사람은 홈에서 한 번 띄움). 나중에도 된다.
+ * 내 요정 꾸미기 (C안, 사용자 확정 2026-12-08): 도트 캐릭터.
+ *  - 위: 서 있는 캐릭터(120px 그림을 정확히 2배) + 왼쪽 위 셔플 버튼(아무거나)
+ *  - 가운데: 피부색 / 머리 모양 / 머리 색 — 둥근 알약 칸 양쪽 화살표로 바꾼다
+ *  - 아래: 운동 4가지 모습이 한 바닥 위에 나란히(원래 크기 1배, 가로는 그림 있는 곳만 잘라서)
+ *  - 닫기: 웹은 제목 오른쪽 ✕(홈 화면에 추가한 앱엔 브라우저 뒤로가 없고, 안 바꾸면 저장이 꺼져 있어서 필요).
+ *    토스판은 토스 위쪽 바에 뒤로·닫기가 있어 없음(자체 뒤로 버튼은 검수 반려 항목).
+ * 캐릭터 이름은 "했나요정"(화면 문장에선 "요정"). 코드 이름은 mochi 그대로.
+ * `?first=1`: 처음 한 번 만들기(가입 직후 `next=/onboarding`, 이미 쓰던 사람은 홈에서 한 번 띄움). 이때는 [나중에].
  */
+type Key = keyof Avatar;
+const ROWS: Key[] = ['skin', 'hair', 'hairColor'];
+const STAGE = 240; // 도트 120칸 × 2
+
 export default function MochiScreen() {
   const s = useSession();
   const params = useLocalSearchParams<{ first?: string; next?: string }>();
   const first = useHydrated() && params.first === '1'; // 정적 HTML과 첫 화면을 맞춘다(lib/useHydrated)
   const focused = useScreenFocused();
   const saved = useMemo(() => toAvatar(s.profile?.mochi), [s.profile?.mochi]);
-  const [a, setA] = useState<Avatar>(saved);
-  const [pose, setPose] = useState<Exercise>('strength');
+  const [a, setAvatar] = useState<Avatar>(saved);
+  const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
+  // 주소로 바로 들어오면 프로필이 화면보다 늦게 온다 → 아직 안 건드렸으면 저장된 요정으로 맞춘다
+  useEffect(() => {
+    if (!touched) setAvatar(saved);
+  }, [saved, touched]);
+  const setA = (next: Avatar | ((v: Avatar) => Avatar)) => {
+    setTouched(true);
+    setAvatar(next);
+  };
   const [error, setError] = useState('');
 
   if (focused && !s.loading && !s.session) return <Redirect href={nextRoute(s) as never} />;
 
-  const changed = a.b1 !== saved.b1 || a.b2 !== saved.b2 || a.grad !== saved.grad || a.band !== saved.band;
-  const set = (patch: Partial<Avatar>) => setA((v) => ({ ...v, ...patch }));
+  const changed = ROWS.some((k) => a[k] !== saved[k]);
+  const step = (k: Key, d: number) => {
+    const list = AVATAR_OPTIONS[k];
+    const i = list.findIndex((o) => o.id === a[k]);
+    setA((v) => ({ ...v, [k]: list[(i + d + list.length) % list.length].id }));
+  };
   const close = () => {
     if (first) setPref(MOCHI_INTRO_PREF, '1');
     if (first && params.next) router.replace(params.next as never);
@@ -64,77 +84,118 @@ export default function MochiScreen() {
     }
   };
 
-  // 저장 버튼은 화면 아래에 붙인다 (색 막대가 길어 버튼이 첫 화면 밖으로 밀렸다)
   const footer = (
     <>
       <Notice tone="error">{error}</Notice>
       <Button label={first ? T.firstSave : T.save} onPress={save} busy={busy} disabled={!first && !changed} />
-      <View style={styles.row}>
-        <Button variant="text" label={T.random} onPress={() => setA(randomAvatar())} />
-        {first ? null : <Button variant="text" label={T.reset} onPress={() => setA(DEFAULT_AVATAR)} />}
-        <Button variant="text" label={first ? T.later : T.close} onPress={close} />
-      </View>
+      {first ? <Button variant="text" label={T.later} onPress={close} /> : null}
     </>
   );
   return (
     <Screen footer={footer}>
-      <Text style={styles.title}>{first ? T.firstTitle : T.title}</Text>
+      <View style={styles.titleRow}>
+        <Text style={styles.title}>{first ? T.firstTitle : T.title}</Text>
+        {/* 토스판은 토스 위쪽 바에 뒤로·닫기가 있어서 자체 닫기를 두지 않는다. 처음 만들기는 [나중에]가 대신한다 */}
+        {IS_TOSS || first ? null : (
+          <Pressable accessibilityRole="button" accessibilityLabel={T.close} hitSlop={8} onPress={close} style={styles.x}>
+            <Text style={styles.xText}>✕</Text>
+          </Pressable>
+        )}
+      </View>
       <Rule />
       {first ? <Text style={[type.sentence, styles.firstLine]}>{T.firstLine}</Text> : null}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={T.nextPose}
-        onPress={() => setPose(EXERCISES[(EXERCISES.indexOf(pose) + 1) % EXERCISES.length])}
-        style={styles.stage}
-      >
-        <Mochi avatar={a} exercise={pose} size={160} />
-        <Text style={[type.caption, styles.poseText]}>{T.poseHint(T.exercise[pose])}</Text>
-      </Pressable>
 
-      <Label>{T.bodyShape}</Label>
-      <View style={styles.grads}>
-        {GRAD_TYPES.map((g) => {
-          const on = a.grad === g;
-          return (
-            <Pressable
-              key={g}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: on }}
-              accessibilityLabel={T.grad[g]}
-              onPress={() => set({ grad: g })}
-              style={[styles.grad, on ? styles.gradOn : styles.gradOff]}
-            >
-              <Mochi avatar={{ ...a, grad: g }} exercise="yoga" />
-              <Text style={[styles.gradText, on && styles.gradTextOn]} numberOfLines={1}>{T.grad[g]}</Text>
-            </Pressable>
-          );
-        })}
+      <View style={styles.stage}>
+        <Mochi avatar={a} size={STAGE} />
+        <Pressable accessibilityRole="button" accessibilityLabel={T.random} onPress={() => setA(randomAvatar())} style={({ pressed }) => [styles.shuffle, pressed && styles.pressed]}>
+          <ShuffleIcon />
+        </Pressable>
       </View>
 
-      <Text style={[type.label, styles.stripLabel]}>{a.grad === 'v' || a.grad === 'd' ? T.startTop : T.startCenter}</Text>
-      <ColorStrip kind="body" value={a.b1} label={T.startTop} onChange={(b1) => set({ b1 })} />
-      <Text style={[type.label, styles.stripLabel]}>{a.grad === 'v' || a.grad === 'd' ? T.endBottom : T.endEdge}</Text>
-      <ColorStrip kind="body" value={a.b2} label={T.endBottom} onChange={(b2) => set({ b2 })} />
+      {ROWS.map((k) => {
+        const cur = AVATAR_OPTIONS[k].find((o) => o.id === a[k]) ?? AVATAR_OPTIONS[k][0];
+        return (
+          <View key={k} style={styles.row}>
+            <Text style={[type.label, styles.rowLabel]}>{T[k]}</Text>
+            <View style={styles.pill}>
+              <Pressable accessibilityRole="button" accessibilityLabel={T.prev(T[k])} onPress={() => step(k, -1)} style={({ pressed }) => [styles.arrow, pressed && styles.pressed]}>
+                <Chevron dir="left" />
+              </Pressable>
+              <View style={styles.value} accessibilityLiveRegion="polite">
+                {cur.swatch ? <View style={[styles.swatch, { backgroundColor: cur.swatch }]} /> : null}
+                <Text style={styles.valueText} numberOfLines={1}>{cur.label}</Text>
+              </View>
+              <Pressable accessibilityRole="button" accessibilityLabel={T.next(T[k])} onPress={() => step(k, 1)} style={({ pressed }) => [styles.arrow, pressed && styles.pressed]}>
+                <Chevron dir="right" />
+              </Pressable>
+            </View>
+          </View>
+        );
+      })}
 
-      <View style={styles.gap}><Label>{T.band}</Label></View>
-      <ColorStrip kind="band" value={a.band} label={T.band} onChange={(band) => set({ band })} />
-
+      <View style={styles.lineup}>
+        <Text style={[type.label, styles.lineupTitle]}>{T.preview}</Text>
+        <View style={styles.floor}>
+          {/* 바닥 줄: 4명이 같은 바닥 위에 선다(그림 높이 120 바로 아래) */}
+          <View style={styles.floorLine} />
+          {EXERCISES.map((e) => (
+            <View key={e} style={styles.slot}>
+              <Mochi avatar={a} exercise={e} size={120} crop="tight" />
+              <Text style={styles.name}>{T.exercise[e]}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
     </Screen>
   );
 }
 
+/** 화살표 (웹·토스는 SVG, 앱은 글자) */
+function Chevron({ dir }: { dir: 'left' | 'right' }) {
+  if (Platform.OS !== 'web') return <Text style={styles.xText}>{dir === 'left' ? '‹' : '›'}</Text>;
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={color.black} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d={dir === 'left' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} />
+    </svg>
+  );
+}
+
+/** 셔플(엇갈린 두 화살표) */
+function ShuffleIcon() {
+  if (Platform.OS !== 'web') return <Text style={styles.xText}>?</Text>;
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={color.black} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 4.8c1.1 1.6 2.3 2.6 4.3 2.6H21" />
+      <path d="M3 17h3.5c1.4 0 2.4-.5 3.2-1.3M14.3 8.3c.8-.8 1.8-1.3 3.2-1.3H21" />
+      <path d="M18 4l3 3-3 3M18 14l3 3-3 3" />
+    </svg>
+  );
+}
+
 const styles = StyleSheet.create({
-  title: { ...type.rankName, fontSize: 56, lineHeight: 60, color: color.black, paddingTop: space(4), paddingBottom: space(2) },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: space(5), paddingBottom: space(2) },
+  title: { ...type.rankName, fontSize: 40, lineHeight: 44, color: color.black },
+  x: { width: layout.minTouch, height: layout.minTouch, alignItems: 'flex-end', justifyContent: 'center' },
+  xText: { ...font.bodyBold, fontSize: 20, color: color.black },
   firstLine: { color: color.black, paddingTop: space(3) },
-  stage: { alignItems: 'center', paddingVertical: space(3), marginTop: space(3), marginBottom: space(3), backgroundColor: color.mochiBg, borderRadius: radius.card },
-  poseText: { color: color.bodyGray },
-  grads: { flexDirection: 'row', gap: space(2), paddingTop: space(2), paddingBottom: space(1) },
-  grad: { flex: 1, alignItems: 'center', paddingBottom: space(1), borderWidth: line.selected, borderRadius: radius.button, overflow: 'hidden', backgroundColor: color.mochiBg },
-  gradOff: { borderColor: 'transparent' },
-  gradOn: { borderColor: color.red },
-  gradText: { ...font.bodySemi, fontSize: 11, color: color.black },
-  gradTextOn: { ...font.bodyBold, color: color.textRed },
-  stripLabel: { color: color.black, paddingTop: space(3) },
-  gap: { paddingTop: space(4) },
-  row: { flexDirection: 'row', justifyContent: 'space-between' },
+  stage: { alignItems: 'center', justifyContent: 'flex-end', paddingTop: space(2), paddingBottom: space(1) },
+  shuffle: {
+    position: 'absolute', left: 0, top: space(3),
+    width: layout.minTouch, height: layout.minTouch, borderRadius: layout.minTouch / 2,
+    backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center',
+  },
+  pressed: { opacity: 0.6 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), marginTop: space(2) },
+  rowLabel: { width: 64, color: color.bodyGray },
+  pill: { flex: 1, flexDirection: 'row', alignItems: 'center', height: 52, borderRadius: 26, backgroundColor: color.surface },
+  arrow: { width: layout.minTouch, height: layout.minTouch, alignItems: 'center', justifyContent: 'center' },
+  value: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space(2) },
+  swatch: { width: 14, height: 14, borderRadius: 7, borderWidth: 1, borderColor: color.checkLine },
+  valueText: { ...font.bodyBold, fontSize: 16, color: color.black },
+  lineup: { marginTop: space(3), marginBottom: space(1), paddingTop: space(3.5), backgroundColor: color.surface, borderRadius: radius.card, overflow: 'hidden' },
+  lineupTitle: { color: color.black, paddingHorizontal: space(4) },
+  floor: { flexDirection: 'row', justifyContent: 'space-around', marginTop: space(1), paddingBottom: space(3) },
+  floorLine: { position: 'absolute', left: 0, right: 0, top: 120, height: 6, backgroundColor: color.line },
+  slot: { alignItems: 'center' },
+  name: { ...font.bodySemi, fontSize: 12, color: color.black, marginTop: 6 + space(2) },
 });

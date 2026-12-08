@@ -40,6 +40,7 @@
 - **토큰은 `src/theme.ts`만.** 색·폰트·크기 하드코딩 금지, 새 값은 theme.ts에 먼저. 웹·토스 같은 토큰·부품(`src/components/`, `src/lib/tabBar.ts`).
 - 모양: 흰 바탕(웹 밝게만 크림 `webLight`), 연회색 둥근 칸(`color.surface`, `radius`), 가는 선(`color.line`), 떠 있는 하단 메뉴(390px 가운데), 빨강 주 버튼(글자 `color.onRed`), 큰 제목·숫자 Black Han Sans, 본문 Gothic A1.
 - 어둡게 모드(웹만): 색이 CSS 변수라 `+html.tsx`의 `colorCss`가 바꾼다(어두운 값 `theme.ts`의 `dark`). 사진·카메라 위는 고정색 `color.ink`/`color.paper`, canvas는 `paint`. 빨강 위 글자에 `color.cream` 쓰지 말 것(→ `onRed`). 토스는 밝게만.
+- 했나요정 = 도트 사람 캐릭터(`src/lib/people.ts`, 설명 `docs/people.md`). 도트는 정수 배율로만 키운다(120의 배수 크기).
 - 원칙: **한 화면 한 문장**, 빨강은 화면에서 가장 중요한 한 곳만, 주 버튼 화면당 1개·아래쪽, 터치 44px 이상, 이모지 금지, 화면 안 일러스트 금지(예외: 요정 캐릭터, 이름 동그라미, 2+1 황금별 `color.gold`).
 - 화면 높이: 아이폰 Safari 보이는 높이 ≈ 692px. **홈에 뭘 더 넣으면 390×692에서 소식 2줄까지 보이는지** 확인. 주 버튼이 밀리면 `Screen`의 `footer`.
 - 아이콘·링크 미리보기 원본 `assets/brand/brand.html` → `node assets/brand/render.cjs`로 전부 다시 만든다. 토스 로고·카카오 아이콘은 콘솔에 사람이 올림.
