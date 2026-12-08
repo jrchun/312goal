@@ -26,19 +26,24 @@ type PeopleData = {
   skin: Record<string, Ramp>;
   hair_colors: Record<string, Ramp>;
   base: number[];
+  poses: Record<string, Pose>;
   parts: Record<string, Record<string, Item>>;
 };
+/** 포즈: 몸 + 머리보다 앞에 그릴 부분(든 팔·바벨 등) + 머리 위치 이동량 [아래로, 오른쪽으로] */
+type Pose = { label: string; base: number[]; front: Rle; head: [number, number]; source?: string };
 
 const D = data as unknown as PeopleData;
 
 export const PERSON_SIZE = D.size;
 
 /** 고를 수 있는 것들 (화면의 선택지용). */
+export const POSES = Object.entries(D.poses).map(([id, v]) => ({ id, label: v.label }));
 export const HAIR_STYLES = Object.entries(D.parts.hair ?? {}).map(([id, v]) => ({ id, label: v.label }));
 export const HAIR_COLORS = Object.entries(D.hair_colors).map(([id, v]) => ({ id, label: v.label, swatch: v.ramp[1] }));
 export const SKIN_TONES = Object.entries(D.skin).map(([id, v]) => ({ id, label: v.label, swatch: v.ramp[0] }));
 
 export type PersonSpec = {
+  pose?: string;       // POSES의 id(stand/strength/yoga/running/hometraining). 없으면 기본(서 있기)
   hair?: string;       // HAIR_STYLES의 id. 없거나 'bald'면 민머리
   hairColor?: string;  // HAIR_COLORS의 id. 없으면 그 머리의 기본 색
   skin?: string;       // SKIN_TONES의 id. 없으면 첫 번째 톤
@@ -67,14 +72,28 @@ function hex(h: string): [number, number, number] {
 
 /** 조합 결과 RGBA 픽셀 (길이 size*size*4). 투명 칸은 알파 0. */
 export function personPixels(spec: PersonSpec): Uint8ClampedArray<ArrayBuffer> {
-  const codes = decode(D.base)!.slice();
+  const pose = (spec.pose && D.poses[spec.pose]) || D.poses.stand;
+  const codes = decode(pose.base)!.slice();
+  const n = D.size;
+  const [dy, dx] = pose.head;
   const chosen: Record<string, string | undefined> = { hair: spec.hair };
   for (const cat of D.order) {
     const id = chosen[cat];
     const layer = id ? decode(D.parts[cat]?.[id]?.rle ?? null) : null;
     if (!layer) continue;
-    for (let i = 0; i < layer.length; i++) if (layer[i]) codes[i] = layer[i];
+    // 부위는 서 있는 몸 기준으로 그려져 있다 → 포즈의 머리 위치만큼 옮겨서 얹는다
+    for (let y = 0; y < n; y++) {
+      const ty = y + dy;
+      if (ty < 0 || ty >= n) continue;
+      for (let x = 0; x < n; x++) {
+        const v = layer[y * n + x];
+        const tx = x + dx;
+        if (v && tx >= 0 && tx < n) codes[ty * n + tx] = v;
+      }
+    }
   }
+  const front = decode(pose.front);
+  if (front) for (let i = 0; i < front.length; i++) if (front[i]) codes[i] = front[i];
   const skinId = spec.skin && D.skin[spec.skin] ? spec.skin : Object.keys(D.skin)[0];
   const hairItem = spec.hair ? D.parts.hair?.[spec.hair] : undefined;
   const hairId =
