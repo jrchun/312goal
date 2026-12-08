@@ -7,7 +7,7 @@ import { useHydrated } from '../lib/useHydrated';
 /**
  * 했나요정 (웹): 도트 캐릭터를 canvas로 그린 PNG를 <img>로. 같은 설정은 한 번만 그린다(lib/people 캐시).
  * - size가 120의 정수배면 그 배율 그대로(도트 또렷), 아니면 화면 크기의 2배 이상으로 그려서 줄여 보인다.
- * - crop="tight"는 가로를 그림 있는 곳만 잘라 원래 비율로(높이 = size). 한 줄에 여러 포즈를 세울 때.
+ * - crop="row"는 모든 포즈가 같은 가로 칸(104×120)으로, 높이 = size. 한 줄에 여러 포즈를 세울 때.
  * - 정적 HTML에는 canvas가 없어서 화면이 뜬 뒤에 그린다.
  */
 export function Mochi({ avatar, exercise, size, style, crop = 'square' }: { avatar: Avatar; exercise?: Exercise | null; size?: number; style?: StyleProp<ViewStyle>; crop?: PersonCrop }) {
@@ -19,7 +19,7 @@ export function Mochi({ avatar, exercise, size, style, crop = 'square' }: { avat
     [ready, avatar.skin, avatar.hair, avatar.hairColor, exercise, scale, crop],
   );
   const box: ViewStyle = size
-    ? { width: crop === 'tight' && img ? Math.round((size * img.w) / img.h) : size, height: size }
+    ? { width: crop === 'row' && img ? Math.round((size * img.w) / img.h) : size, height: size }
     : { width: '100%', aspectRatio: 1 };
   return (
     <View style={[box, style]}>

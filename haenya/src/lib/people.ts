@@ -145,26 +145,19 @@ export function personDataUrl(spec: PersonSpec, scale = 1): string | null {
 /**
  * 잘라 쓰는 칸.
  *  - square: 모든 포즈가 들어가는 같은 크기 정사각형(가로 4~123, 세로 8~127 = 120×120). 격자·작은 칸용.
- *  - tight: 세로는 같고(8~127) 가로는 그림 있는 곳만. 한 줄에 여러 포즈를 나란히 세울 때.
+ *  - row: 모든 포즈가 같은 가로 칸(12~115, 가장 넓은 근력 바벨 기준 104칸) × 세로 8~127. 한 줄에 여러 포즈를 나란히 세울 때.
+ *    포즈마다 그림 있는 곳만 자르면 그림 폭이 제각각이라 간격이 안 맞는다(2026-12-08 사용자 제보) → 모두 같은 칸, 몸 가운데도 같은 자리.
  */
-export type PersonCrop = 'square' | 'tight';
+export type PersonCrop = 'square' | 'row';
 export const PERSON_BOX = 120;
 const BOX_X = 4;
 const BOX_Y = 8;
+const ROW_X = 12;
+const ROW_W = 104;
 
-function cropBox(px: Uint8ClampedArray, crop: PersonCrop): { x: number; y: number; w: number; h: number } {
-  const n = D.size;
-  if (crop === 'square') return { x: BOX_X, y: BOX_Y, w: PERSON_BOX, h: PERSON_BOX };
-  let x0 = n;
-  let x1 = -1;
-  for (let y = BOX_Y; y < n; y++)
-    for (let x = 0; x < n; x++)
-      if (px[(y * n + x) * 4 + 3]) {
-        if (x < x0) x0 = x;
-        if (x > x1) x1 = x;
-      }
-  if (x1 < 0) return { x: BOX_X, y: BOX_Y, w: PERSON_BOX, h: PERSON_BOX };
-  return { x: x0, y: BOX_Y, w: x1 - x0 + 1, h: n - BOX_Y };
+function cropBox(crop: PersonCrop): { x: number; y: number; w: number; h: number } {
+  if (crop === 'row') return { x: ROW_X, y: BOX_Y, w: ROW_W, h: D.size - BOX_Y };
+  return { x: BOX_X, y: BOX_Y, w: PERSON_BOX, h: PERSON_BOX };
 }
 
 const specKey = (s: PersonSpec) => `${s.pose ?? ''}|${s.hair ?? ''}|${s.hairColor ?? ''}|${s.skin ?? ''}`;
@@ -180,7 +173,7 @@ export function personImage(spec: PersonSpec, scale = 1, crop: PersonCrop = 'squ
   const key = `${specKey(spec)}|${s}|${crop}`;
   if (imageCache.has(key)) return imageCache.get(key)!;
   const px = personPixels(spec);
-  const box = cropBox(px, crop);
+  const box = cropBox(crop);
   const src = document.createElement('canvas');
   src.width = src.height = D.size;
   const out = document.createElement('canvas');
@@ -203,7 +196,7 @@ export function personImage(spec: PersonSpec, scale = 1, crop: PersonCrop = 'squ
 /** 앱(native)용: 잘라 낸 그림을 SVG 문자열로(가로로 이어진 같은 색 칸을 사각형 하나로). canvas가 없어도 된다. */
 export function personSvg(spec: PersonSpec, crop: PersonCrop = 'square'): { xml: string; w: number; h: number } {
   const px = personPixels(spec);
-  const box = cropBox(px, crop);
+  const box = cropBox(crop);
   const n = D.size;
   const rects: string[] = [];
   const colorAt = (x: number, y: number) => {

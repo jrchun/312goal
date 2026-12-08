@@ -19,7 +19,7 @@ const uri = personDataUrl({ pose: 'yoga', hair: 'f_bob', hairColor: 'pink', skin
 - 고를 수 있는 것: `POSES`(기본 서기 + 근력 strength·요가 yoga(나무 자세)·러닝 running·홈트 hometraining(팔짱 끼고 맨몸 스쿼트)), `HAIR_STYLES`(민머리 + 6종), `HAIR_COLORS`(9색), `SKIN_TONES`(5톤). 각 항목에 `id`·`label`(한글), 색은 `swatch`.
 - 키울 때는 **정수 배율(2, 3, 4…)만**. 1.5배처럼 키우면 도트가 뭉개진다. 웹 CSS로 키우면 `image-rendering: pixelated`.
 - `personDataUrl`은 웹 canvas가 필요하다(앱 native에선 null). 픽셀만 필요하면 `personPixels`(플랫폼 무관).
-- 화면 부품용: `personImage(spec, 배율, crop)`(웹, 같은 설정은 캐시) / `personSvg(spec, crop)`(앱). crop `square` = 모든 포즈가 들어가는 120×120(가로 4~123·세로 8~127), `tight` = 가로를 그림 있는 곳만(한 줄에 포즈 여러 개 세울 때).
+- 화면 부품용: `personImage(spec, 배율, crop)`(웹, 같은 설정은 캐시) / `personSvg(spec, crop)`(앱). crop `square` = 모든 포즈가 들어가는 120×120(가로 4~123·세로 8~127), `row` = 모든 포즈가 같은 104×120(가로 12~115, 한 줄에 포즈 여러 개 세울 때. 포즈마다 따로 자르면 폭이 달라 간격이 어긋난다).
 
 ## 했나요정 저장 모양
 
