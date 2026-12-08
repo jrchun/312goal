@@ -1,5 +1,5 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../components/Button';
 import { Notice } from '../components/Form';
@@ -108,6 +108,8 @@ export default function MochiScreen() {
       </View>
       <Rule weight="row" />
 
+      {/* 사이 간격은 화면 높이에 따라 늘었다 줄었다(Gap): 692px에선 빽빽하게 다 들어가고, 더 긴 휴대폰(토스 앱 등)에선 고르게 넉넉해진다 */}
+      <Gap min={space(1)} max={space(10)} />
       <View style={styles.stage}>
         <Mochi avatar={a} size={STAGE} crop="stand" />
         <Pressable accessibilityRole="button" accessibilityLabel={T.random} onPress={() => setA(randomAvatar())} style={({ pressed }) => [styles.shuffle, pressed && styles.pressed]}>
@@ -115,10 +117,13 @@ export default function MochiScreen() {
         </Pressable>
       </View>
 
-      {ROWS.map((k) => {
+      <Gap min={space(1)} max={space(10)} />
+      {ROWS.map((k, i) => {
         const cur = AVATAR_OPTIONS[k].find((o) => o.id === a[k]) ?? AVATAR_OPTIONS[k][0];
         return (
-          <View key={k} style={styles.row}>
+          <Fragment key={k}>
+          {i ? <Gap min={space(1)} max={space(4)} /> : null}
+          <View style={styles.row}>
             <Text style={[type.label, styles.rowLabel]}>{T[k]}</Text>
             <View style={styles.pill}>
               <Pressable accessibilityRole="button" accessibilityLabel={T.prev(T[k])} onPress={() => step(k, -1)} style={({ pressed }) => [styles.arrow, pressed && styles.pressed]}>
@@ -133,9 +138,11 @@ export default function MochiScreen() {
               </Pressable>
             </View>
           </View>
+          </Fragment>
         );
       })}
 
+      <Gap min={space(2)} max={space(12)} />
       <View style={styles.lineup}>
         <Text style={[type.label, styles.lineupTitle]}>{T.preview}</Text>
         <View style={styles.floor}>
@@ -149,8 +156,15 @@ export default function MochiScreen() {
           ))}
         </View>
       </View>
+      {/* 남는 높이는 맨 아래로(사이 간격이 끝없이 벌어지지 않게) */}
+      <View style={styles.rest} />
     </Screen>
   );
+}
+
+/** 늘었다 줄었다 하는 간격: 남는 높이를 나눠 갖되 min~max 사이 */
+function Gap({ min, max }: { min: number; max: number }) {
+  return <View style={{ flexGrow: 1, flexShrink: 0, minHeight: min, maxHeight: max }} />;
 }
 
 /** 화살표 (웹·토스는 SVG, 앱은 글자) */
@@ -176,7 +190,7 @@ function ShuffleIcon() {
 }
 
 // 390×692(아이폰 Safari 보이는 높이)에서 스크롤 없이 한 화면에 (사용자 요청 2026-12-08).
-// 대략: 제목 줄 48 + 선 1 + 큰 그림 220 + 고르기 3줄 144 + 운동 칸 180 + 저장 버튼 칸 84.
+// 더 긴 화면(토스 앱 실기기)에선 Gap이 늘어나 너무 모여 보이지 않게(사용자 요청 2026-12-08, 1.3.1).
 const BAND = 24; // 바닥 띠 높이(운동 이름이 들어감)
 const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: layout.minTouch + space(2), paddingTop: space(1), paddingBottom: space(1) },
@@ -185,21 +199,22 @@ const styles = StyleSheet.create({
   xText: { ...font.bodyBold, fontSize: 20, color: color.black },
   later: { minHeight: layout.minTouch, justifyContent: 'center' },
   laterText: { ...font.bodySemi, fontSize: 15, color: color.bodyGray },
-  stage: { alignItems: 'center', justifyContent: 'flex-end', paddingTop: space(1.5), paddingBottom: space(0.5) },
+  stage: { alignItems: 'center', justifyContent: 'flex-end' },
   shuffle: {
-    position: 'absolute', left: 0, top: space(1.5),
+    position: 'absolute', left: 0, top: 0,
     width: layout.minTouch, height: layout.minTouch, borderRadius: layout.minTouch / 2,
     backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center',
   },
   pressed: { opacity: 0.6 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), marginTop: space(1) },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space(1.5) },
   rowLabel: { width: 64, color: color.bodyGray },
   pill: { flex: 1, flexDirection: 'row', alignItems: 'center', height: layout.minTouch, borderRadius: layout.minTouch / 2, backgroundColor: color.surface },
   arrow: { width: layout.minTouch, height: layout.minTouch, alignItems: 'center', justifyContent: 'center' },
   value: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space(2) },
   swatch: { width: 14, height: 14, borderRadius: 7, borderWidth: 1, borderColor: color.checkLine },
   valueText: { ...font.bodyBold, fontSize: 16, color: color.black },
-  lineup: { marginTop: space(2), paddingTop: space(2.5), backgroundColor: color.surface, borderRadius: radius.card, overflow: 'hidden' },
+  rest: { flexGrow: 0.5, flexShrink: 0 },
+  lineup: { paddingTop: space(3), backgroundColor: color.surface, borderRadius: radius.card, overflow: 'hidden' },
   lineupTitle: { color: color.black, paddingHorizontal: space(4) },
   // 칸 4개는 같은 폭(약 81). 그림(104)이 칸보다 넓어 양옆으로 투명한 여백이 겹치지만 몸 사이 간격은 같다. 양끝 여백 12 = 근력 바벨이 안 잘리는 최소
   floor: { flexDirection: 'row', marginTop: space(0.5), paddingHorizontal: space(3) },
