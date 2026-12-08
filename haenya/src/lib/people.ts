@@ -147,16 +147,25 @@ export function personDataUrl(spec: PersonSpec, scale = 1): string | null {
  *  - square: 모든 포즈가 들어가는 같은 크기 정사각형(가로 4~123, 세로 8~127 = 120×120). 격자·작은 칸용.
  *  - row: 모든 포즈가 같은 가로 칸(12~115, 가장 넓은 근력 바벨 기준 104칸) × 세로 8~127. 한 줄에 여러 포즈를 나란히 세울 때.
  *    포즈마다 그림 있는 곳만 자르면 그림 폭이 제각각이라 간격이 안 맞는다(2026-12-08 사용자 제보) → 모두 같은 칸, 몸 가운데도 같은 자리.
+ *  - stand: 서 있는 모습 전용. 가로는 square와 같고 세로는 22~127(가장 높은 삐죽 머리 위부터) = 120×106. 꾸미기 화면 큰 그림(머리 위 빈칸을 줄여 한 화면에 들어가게).
  */
-export type PersonCrop = 'square' | 'row';
+export type PersonCrop = 'square' | 'row' | 'stand';
 export const PERSON_BOX = 120;
 const BOX_X = 4;
 const BOX_Y = 8;
 const ROW_X = 12;
 const ROW_W = 104;
+const STAND_Y = 22;
+
+/** 잘라 쓰는 칸의 1배 크기 (화면 부품이 정수 배율인지 볼 때) */
+export function cropSize(crop: PersonCrop): { w: number; h: number } {
+  const b = cropBox(crop);
+  return { w: b.w, h: b.h };
+}
 
 function cropBox(crop: PersonCrop): { x: number; y: number; w: number; h: number } {
   if (crop === 'row') return { x: ROW_X, y: BOX_Y, w: ROW_W, h: D.size - BOX_Y };
+  if (crop === 'stand') return { x: BOX_X, y: STAND_Y, w: PERSON_BOX, h: D.size - STAND_Y };
   return { x: BOX_X, y: BOX_Y, w: PERSON_BOX, h: PERSON_BOX };
 }
 

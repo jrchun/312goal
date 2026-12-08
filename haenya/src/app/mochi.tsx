@@ -31,7 +31,7 @@ import { T } from '../copy/mochi';
  */
 type Key = keyof Avatar;
 const ROWS: Key[] = ['skin', 'hair', 'hairColor'];
-const STAGE = 240; // 도트 120칸 × 2
+const STAGE = 212; // 서 있는 그림 106칸(머리 위 빈칸 뺌) × 2
 
 export default function MochiScreen() {
   const s = useSession();
@@ -88,25 +88,28 @@ export default function MochiScreen() {
     <>
       <Notice tone="error">{error}</Notice>
       <Button label={first ? T.firstSave : T.save} onPress={save} busy={busy} disabled={!first && !changed} />
-      {first ? <Button variant="text" label={T.later} onPress={close} /> : null}
     </>
   );
   return (
     <Screen footer={footer}>
       <View style={styles.titleRow}>
         <Text style={styles.title}>{first ? T.firstTitle : T.title}</Text>
-        {/* 토스판은 토스 위쪽 바에 뒤로·닫기가 있어서 자체 닫기를 두지 않는다. 처음 만들기는 [나중에]가 대신한다 */}
-        {IS_TOSS || first ? null : (
+        {/* 처음 만들기는 제목 오른쪽 [나중에](한 화면에 들어가게 아래 버튼 줄 대신 여기).
+            그 밖엔 웹만 ✕ — 토스판은 토스 위쪽 바에 뒤로·닫기가 있어서 자체 닫기를 두지 않는다 */}
+        {first ? (
+          <Pressable accessibilityRole="button" hitSlop={8} onPress={close} style={styles.later}>
+            <Text style={styles.laterText}>{T.later}</Text>
+          </Pressable>
+        ) : IS_TOSS ? null : (
           <Pressable accessibilityRole="button" accessibilityLabel={T.close} hitSlop={8} onPress={close} style={styles.x}>
             <Text style={styles.xText}>✕</Text>
           </Pressable>
         )}
       </View>
-      <Rule />
-      {first ? <Text style={[type.sentence, styles.firstLine]}>{T.firstLine}</Text> : null}
+      <Rule weight="row" />
 
       <View style={styles.stage}>
-        <Mochi avatar={a} size={STAGE} />
+        <Mochi avatar={a} size={STAGE} crop="stand" />
         <Pressable accessibilityRole="button" accessibilityLabel={T.random} onPress={() => setA(randomAvatar())} style={({ pressed }) => [styles.shuffle, pressed && styles.pressed]}>
           <ShuffleIcon />
         </Pressable>
@@ -136,12 +139,12 @@ export default function MochiScreen() {
       <View style={styles.lineup}>
         <Text style={[type.label, styles.lineupTitle]}>{T.preview}</Text>
         <View style={styles.floor}>
-          {/* 바닥 줄: 4명이 같은 바닥 위에 선다(그림 높이 120 바로 아래) */}
-          <View style={styles.floorLine} />
+          {/* 바닥 띠: 4명이 같은 바닥 위에 서고, 운동 이름은 바닥 띠 안에 쓴다(한 화면에 들어가게) */}
+          <View style={styles.floorBand} />
           {EXERCISES.map((e) => (
             <View key={e} style={styles.slot}>
               <Mochi avatar={a} exercise={e} size={120} crop="row" />
-              <Text style={styles.name}>{T.exercise[e]}</Text>
+              <Text style={styles.name} numberOfLines={1}>{T.exercise[e]}</Text>
             </View>
           ))}
         </View>
@@ -172,31 +175,35 @@ function ShuffleIcon() {
   );
 }
 
+// 390×692(아이폰 Safari 보이는 높이)에서 스크롤 없이 한 화면에 (사용자 요청 2026-12-08).
+// 대략: 제목 줄 48 + 선 1 + 큰 그림 220 + 고르기 3줄 144 + 운동 칸 180 + 저장 버튼 칸 84.
+const BAND = 24; // 바닥 띠 높이(운동 이름이 들어감)
 const styles = StyleSheet.create({
-  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: space(5), paddingBottom: space(2) },
-  title: { ...type.rankName, fontSize: 40, lineHeight: 44, color: color.black },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: layout.minTouch + space(2), paddingTop: space(1), paddingBottom: space(1) },
+  title: { ...type.rankName, fontSize: 36, lineHeight: 40, color: color.black },
   x: { width: layout.minTouch, height: layout.minTouch, alignItems: 'flex-end', justifyContent: 'center' },
   xText: { ...font.bodyBold, fontSize: 20, color: color.black },
-  firstLine: { color: color.black, paddingTop: space(3) },
-  stage: { alignItems: 'center', justifyContent: 'flex-end', paddingTop: space(2), paddingBottom: space(1) },
+  later: { minHeight: layout.minTouch, justifyContent: 'center' },
+  laterText: { ...font.bodySemi, fontSize: 15, color: color.bodyGray },
+  stage: { alignItems: 'center', justifyContent: 'flex-end', paddingTop: space(1.5), paddingBottom: space(0.5) },
   shuffle: {
-    position: 'absolute', left: 0, top: space(3),
+    position: 'absolute', left: 0, top: space(1.5),
     width: layout.minTouch, height: layout.minTouch, borderRadius: layout.minTouch / 2,
     backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center',
   },
   pressed: { opacity: 0.6 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), marginTop: space(2) },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), marginTop: space(1) },
   rowLabel: { width: 64, color: color.bodyGray },
-  pill: { flex: 1, flexDirection: 'row', alignItems: 'center', height: 52, borderRadius: 26, backgroundColor: color.surface },
+  pill: { flex: 1, flexDirection: 'row', alignItems: 'center', height: layout.minTouch, borderRadius: layout.minTouch / 2, backgroundColor: color.surface },
   arrow: { width: layout.minTouch, height: layout.minTouch, alignItems: 'center', justifyContent: 'center' },
   value: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space(2) },
   swatch: { width: 14, height: 14, borderRadius: 7, borderWidth: 1, borderColor: color.checkLine },
   valueText: { ...font.bodyBold, fontSize: 16, color: color.black },
-  lineup: { marginTop: space(3), marginBottom: space(1), paddingTop: space(3.5), backgroundColor: color.surface, borderRadius: radius.card, overflow: 'hidden' },
+  lineup: { marginTop: space(2), paddingTop: space(2.5), backgroundColor: color.surface, borderRadius: radius.card, overflow: 'hidden' },
   lineupTitle: { color: color.black, paddingHorizontal: space(4) },
   // 칸 4개는 같은 폭(약 81). 그림(104)이 칸보다 넓어 양옆으로 투명한 여백이 겹치지만 몸 사이 간격은 같다. 양끝 여백 12 = 근력 바벨이 안 잘리는 최소
-  floor: { flexDirection: 'row', marginTop: space(1), paddingHorizontal: space(3), paddingBottom: space(3) },
-  floorLine: { position: 'absolute', left: 0, right: 0, top: 120, height: 6, backgroundColor: color.line },
+  floor: { flexDirection: 'row', marginTop: space(0.5), paddingHorizontal: space(3) },
+  floorBand: { position: 'absolute', left: 0, right: 0, top: 120, height: BAND, backgroundColor: color.line },
   slot: { flex: 1, alignItems: 'center' },
-  name: { ...font.bodySemi, fontSize: 12, color: color.black, marginTop: 6 + space(2) },
+  name: { ...font.bodySemi, fontSize: 12, lineHeight: BAND, height: BAND, color: color.black },
 });
