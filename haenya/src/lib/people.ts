@@ -29,8 +29,9 @@ type PeopleData = {
   poses: Record<string, Pose>;
   parts: Record<string, Record<string, Item>>;
 };
-/** 포즈: 몸 + 머리보다 앞에 그릴 부분(든 팔·바벨 등) + 머리 위치 이동량 [아래로, 오른쪽으로] */
-type Pose = { label: string; base: number[]; front: Rle; head: [number, number]; source?: string };
+/** 포즈: 몸 + 머리보다 앞에 그릴 부분(든 팔·바벨 등) + 머리 위치 이동량 [아래로, 오른쪽으로].
+ *  flip이면 거꾸로 선 자세: 부위를 위아래로 뒤집어 y' = head[0] - y 에 놓는다. */
+type Pose = { label: string; base: number[]; front: Rle; head: [number, number]; flip?: boolean; source?: string };
 
 const D = data as unknown as PeopleData;
 
@@ -76,6 +77,7 @@ export function personPixels(spec: PersonSpec): Uint8ClampedArray<ArrayBuffer> {
   const codes = decode(pose.base)!.slice();
   const n = D.size;
   const [dy, dx] = pose.head;
+  const flip = !!pose.flip;
   const chosen: Record<string, string | undefined> = { hair: spec.hair };
   for (const cat of D.order) {
     const id = chosen[cat];
@@ -83,7 +85,7 @@ export function personPixels(spec: PersonSpec): Uint8ClampedArray<ArrayBuffer> {
     if (!layer) continue;
     // 부위는 서 있는 몸 기준으로 그려져 있다 → 포즈의 머리 위치만큼 옮겨서 얹는다
     for (let y = 0; y < n; y++) {
-      const ty = y + dy;
+      const ty = flip ? dy - y : y + dy;
       if (ty < 0 || ty >= n) continue;
       for (let x = 0; x < n; x++) {
         const v = layer[y * n + x];
