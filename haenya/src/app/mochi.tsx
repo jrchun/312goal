@@ -23,7 +23,7 @@ import { T } from '../copy/mochi';
  * 내 요정 꾸미기 (C안, 사용자 확정 2026-12-08): 도트 캐릭터.
  *  - 위: 서 있는 캐릭터(120px 그림을 정확히 2배) + 왼쪽 위 셔플 버튼(아무거나)
  *  - 가운데: 피부색 / 머리 모양 / 머리 색 — 둥근 알약 칸 양쪽 화살표로 바꾼다
- *  - 아래: 운동 4가지 모습이 한 바닥 위에 나란히(원래 크기 1배, 가로는 그림 있는 곳만 잘라서)
+ *  - 아래: 운동 4가지 모습이 한 바닥 위에 나란히(원래 크기 1배, 모두 같은 폭 104로 잘라 같은 폭 칸 4개 가운데에)
  *  - 닫기: 웹은 제목 오른쪽 ✕(홈 화면에 추가한 앱엔 브라우저 뒤로가 없고, 안 바꾸면 저장이 꺼져 있어서 필요).
  *    토스판은 토스 위쪽 바에 뒤로·닫기가 있어 없음(자체 뒤로 버튼은 검수 반려 항목).
  * 캐릭터 이름은 "했나요정"(화면 문장에선 "요정"). 코드 이름은 mochi 그대로.
@@ -140,7 +140,7 @@ export default function MochiScreen() {
           <View style={styles.floorLine} />
           {EXERCISES.map((e) => (
             <View key={e} style={styles.slot}>
-              <Mochi avatar={a} exercise={e} size={120} crop="tight" />
+              <Mochi avatar={a} exercise={e} size={120} crop="row" />
               <Text style={styles.name}>{T.exercise[e]}</Text>
             </View>
           ))}
@@ -194,8 +194,9 @@ const styles = StyleSheet.create({
   valueText: { ...font.bodyBold, fontSize: 16, color: color.black },
   lineup: { marginTop: space(3), marginBottom: space(1), paddingTop: space(3.5), backgroundColor: color.surface, borderRadius: radius.card, overflow: 'hidden' },
   lineupTitle: { color: color.black, paddingHorizontal: space(4) },
-  floor: { flexDirection: 'row', justifyContent: 'space-around', marginTop: space(1), paddingBottom: space(3) },
+  // 칸 4개는 같은 폭(약 81). 그림(104)이 칸보다 넓어 양옆으로 투명한 여백이 겹치지만 몸 사이 간격은 같다. 양끝 여백 12 = 근력 바벨이 안 잘리는 최소
+  floor: { flexDirection: 'row', marginTop: space(1), paddingHorizontal: space(3), paddingBottom: space(3) },
   floorLine: { position: 'absolute', left: 0, right: 0, top: 120, height: 6, backgroundColor: color.line },
-  slot: { alignItems: 'center' },
+  slot: { flex: 1, alignItems: 'center' },
   name: { ...font.bodySemi, fontSize: 12, color: color.black, marginTop: 6 + space(2) },
 });

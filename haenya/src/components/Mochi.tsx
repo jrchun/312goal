@@ -7,7 +7,7 @@ import { personSvg, type PersonCrop } from '../lib/people';
 /** 했나요정 (앱): 도트 캐릭터를 SVG로. 웹은 Mochi.web.tsx(canvas PNG) */
 export function Mochi({ avatar, exercise, size, style, crop = 'square' }: { avatar: Avatar; exercise?: Exercise | null; size?: number; style?: StyleProp<ViewStyle>; crop?: PersonCrop }) {
   const svg = useMemo(() => personSvg(personSpec(avatar, exercise), crop), [avatar.skin, avatar.hair, avatar.hairColor, exercise, crop]);
-  const box: ViewStyle = size ? { width: crop === 'tight' ? Math.round((size * svg.w) / svg.h) : size, height: size } : { width: '100%', aspectRatio: 1 };
+  const box: ViewStyle = size ? { width: crop === 'row' ? Math.round((size * svg.w) / svg.h) : size, height: size } : { width: '100%', aspectRatio: 1 };
   return (
     <View style={[box, style]}>
       <SvgXml xml={svg.xml} width="100%" height="100%" />
