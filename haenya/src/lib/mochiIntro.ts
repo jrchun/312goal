@@ -1,10 +1,14 @@
 import type { Profile } from './types';
+import { isNewAvatar } from './mochi';
 import { getPref } from './prefs';
 
 /** 처음 한 번 요정 만들기 화면을 봤는지(이 기기). 저장하거나 "나중에"를 누르면 '1' */
-export const MOCHI_INTRO_PREF = 'mochi-intro';
+export const MOCHI_INTRO_PREF = 'mochi-intro-2';
 
-/** 아직 요정을 안 만들었고 이 기기에서 안내를 본 적 없으면 true (사용자 요청 2026-12-03) */
+/**
+ * 아직 요정을 안 만들었고 이 기기에서 안내를 본 적 없으면 true (사용자 요청 2026-12-03).
+ * 2026-12-08 도트 캐릭터로 바뀜: 예전 모찌만 꾸민 사람도 새로 한 번 만들게 띄운다(기억 이름도 새로 'mochi-intro-2').
+ */
 export function needsMochiIntro(profile: Profile | null | undefined): boolean {
-  return !!profile && profile.mochi == null && getPref(MOCHI_INTRO_PREF) !== '1';
+  return !!profile && !isNewAvatar(profile.mochi) && getPref(MOCHI_INTRO_PREF) !== '1';
 }

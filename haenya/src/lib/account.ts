@@ -2,7 +2,7 @@
  * 인증 삭제 · 그룹 나가기 · 회원 탈퇴.
  * 사진 파일은 SQL로 못 지우므로(Storage 보호) 먼저 Storage API로 내 폴더를 비우고 DB 함수를 부른다.
  */
-import type { Avatar } from './mochi';
+import { avatarToDb, type Avatar } from './mochi';
 import { thumbOf } from './photos';
 import { CHECKIN_BUCKET, SHARE_CARD_BUCKET, supabase } from './supabase';
 
@@ -67,8 +67,8 @@ export async function setCheckinPhotoPublic(checkinId: string, isPublic: boolean
   if (error) throw new Error(error.message);
 }
 
-/** 내 모찌 꾸미기 저장 */
-export async function saveMochi(userId: string, mochi: Avatar) {
-  const { error } = await supabase.from('profiles').update({ mochi }).eq('id', userId);
+/** 내 요정 꾸미기 저장 ({ v: 2, skin, hair, hairColor }) */
+export async function saveMochi(userId: string, avatar: Avatar) {
+  const { error } = await supabase.from('profiles').update({ mochi: avatarToDb(avatar) }).eq('id', userId);
   if (error) throw new Error(error.message);
 }

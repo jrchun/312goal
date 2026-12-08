@@ -139,3 +139,90 @@ export function personDataUrl(spec: PersonSpec, scale = 1): string | null {
   ctx.drawImage(src, 0, 0, out.width, out.height);
   return out.toDataURL('image/png');
 }
+
+// ---------- 잘라서 쓰기 (화면 부품용) ----------
+
+/**
+ * 잘라 쓰는 칸.
+ *  - square: 모든 포즈가 들어가는 같은 크기 정사각형(가로 4~123, 세로 8~127 = 120×120). 격자·작은 칸용.
+ *  - tight: 세로는 같고(8~127) 가로는 그림 있는 곳만. 한 줄에 여러 포즈를 나란히 세울 때.
+ */
+export type PersonCrop = 'square' | 'tight';
+export const PERSON_BOX = 120;
+const BOX_X = 4;
+const BOX_Y = 8;
+
+function cropBox(px: Uint8ClampedArray, crop: PersonCrop): { x: number; y: number; w: number; h: number } {
+  const n = D.size;
+  if (crop === 'square') return { x: BOX_X, y: BOX_Y, w: PERSON_BOX, h: PERSON_BOX };
+  let x0 = n;
+  let x1 = -1;
+  for (let y = BOX_Y; y < n; y++)
+    for (let x = 0; x < n; x++)
+      if (px[(y * n + x) * 4 + 3]) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+      }
+  if (x1 < 0) return { x: BOX_X, y: BOX_Y, w: PERSON_BOX, h: PERSON_BOX };
+  return { x: x0, y: BOX_Y, w: x1 - x0 + 1, h: n - BOX_Y };
+}
+
+const specKey = (s: PersonSpec) => `${s.pose ?? ''}|${s.hair ?? ''}|${s.hairColor ?? ''}|${s.skin ?? ''}`;
+const imageCache = new Map<string, { uri: string; w: number; h: number } | null>();
+
+/**
+ * 웹 전용: 잘라서 정수 배율(scale)로 키운 PNG 주소와 원래(1배) 크기.
+ * 같은 설정은 다시 만들지 않는다(그룹 격자에 같은 사람이 여러 번 나와도 가볍게). 웹이 아니면 null.
+ */
+export function personImage(spec: PersonSpec, scale = 1, crop: PersonCrop = 'square'): { uri: string; w: number; h: number } | null {
+  if (typeof document === 'undefined') return null;
+  const s = Math.max(1, Math.min(8, Math.floor(scale)));
+  const key = `${specKey(spec)}|${s}|${crop}`;
+  if (imageCache.has(key)) return imageCache.get(key)!;
+  const px = personPixels(spec);
+  const box = cropBox(px, crop);
+  const src = document.createElement('canvas');
+  src.width = src.height = D.size;
+  const out = document.createElement('canvas');
+  out.width = box.w * s;
+  out.height = box.h * s;
+  const sctx = src.getContext('2d');
+  const ctx = out.getContext('2d');
+  let res: { uri: string; w: number; h: number } | null = null;
+  if (sctx && ctx) {
+    sctx.putImageData(new ImageData(px, D.size, D.size), 0, 0);
+    ctx.imageSmoothingEnabled = false; // 도트가 흐려지지 않게 (계단 확대)
+    ctx.drawImage(src, box.x, box.y, box.w, box.h, 0, 0, out.width, out.height);
+    res = { uri: out.toDataURL('image/png'), w: box.w, h: box.h };
+  }
+  if (imageCache.size > 300) imageCache.clear();
+  imageCache.set(key, res);
+  return res;
+}
+
+/** 앱(native)용: 잘라 낸 그림을 SVG 문자열로(가로로 이어진 같은 색 칸을 사각형 하나로). canvas가 없어도 된다. */
+export function personSvg(spec: PersonSpec, crop: PersonCrop = 'square'): { xml: string; w: number; h: number } {
+  const px = personPixels(spec);
+  const box = cropBox(px, crop);
+  const n = D.size;
+  const rects: string[] = [];
+  const colorAt = (x: number, y: number) => {
+    const i = (y * n + x) * 4;
+    return px[i + 3] ? '#' + ((1 << 24) | (px[i] << 16) | (px[i + 1] << 8) | px[i + 2]).toString(16).slice(1) : '';
+  };
+  for (let y = box.y; y < box.y + box.h; y++) {
+    let x = box.x;
+    while (x < box.x + box.w) {
+      const c = colorAt(x, y);
+      let e = x + 1;
+      while (e < box.x + box.w && colorAt(e, y) === c) e++;
+      if (c) rects.push(`<rect x="${x - box.x}" y="${y - box.y}" width="${e - x}" height="1" fill="${c}"/>`);
+      x = e;
+    }
+  }
+  return {
+    xml: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${box.w} ${box.h}" shape-rendering="crispEdges">${rects.join('')}</svg>`,
+    w: box.w,
+    h: box.h,
+  };
+}
