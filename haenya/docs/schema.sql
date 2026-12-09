@@ -1946,3 +1946,113 @@ begin
 end $$;
 revoke execute on function public.is_admin(), public.admin_dashboard() from public, anon;
 grant execute on function public.is_admin(), public.admin_dashboard() to authenticated;
+
+-- ---------------------------------------------------------------------
+-- 14. 찌르기 알림 (토스 푸시, 사용자 요청 2026-12-09)
+-- ---------------------------------------------------------------------
+-- 토스 사용자가 "찌르기 알림 받기"에 동의하면 서버(/api/push-key)가 토스 서버에서 받은 사용자 식별키를
+-- 서버 비밀값으로 암호화해 여기에 둔다(화면·DB는 원래 값을 모른다. 남의 값을 흉내 내 넣을 수도 없다).
+-- 누가 나를 찌르면 서버(/api/nudge-push)가 nudge_push_claim()으로 암호문을 받아 풀고 토스 푸시를 보낸다.
+create table if not exists public.toss_push (
+  user_id    uuid primary key references public.profiles (id) on delete cascade,
+  key_enc    text not null check (char_length(key_enc) between 20 and 1000),
+  updated_at timestamptz not null default now()
+);
+alter table public.toss_push enable row level security;   -- 정책 없음 = 함수로만
+revoke all on public.toss_push from anon, authenticated;
+
+-- 찌르기 한 번에 알림은 한 번만 (보낸 시각)
+alter table public.nudges add column if not exists push_at timestamptz;
+
+-- 내 알림 켜기(암호문)·끄기(null). 화면이 아니라 서버(/api/push-key)가 내 로그인으로 부른다. 끄기는 화면도 부른다
+create or replace function public.set_toss_push_key(p_key_enc text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'NOT_LOGGED_IN'; end if;
+  if p_key_enc is null then
+    delete from public.toss_push where user_id = auth.uid();
+  else
+    insert into public.toss_push (user_id, key_enc) values (auth.uid(), p_key_enc)
+    on conflict (user_id) do update set key_enc = excluded.key_enc, updated_at = now();
+  end if;
+end $$;
+
+-- 내 찌르기 알림이 켜져 있나 (설정 화면)
+create or replace function public.toss_push_on()
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.toss_push where user_id = auth.uid())
+$$;
+
+-- 서버(/api/nudge-push) 전용, 찌른 사람의 로그인으로 부른다: 오늘 내가 p_to_user를 찔렀고 아직 알림을 안 보냈으면
+-- 보낸 것으로 표시하고 받는 사람의 암호문 + 내 이름을 돌려준다. 받는 사람이 알림을 안 켰으면 0행.
+-- (암호문은 서버 비밀값 없이는 못 푼다. 찌르기는 하루 1번이라 알림도 하루 1번)
+create or replace function public.nudge_push_claim(p_to_user uuid)
+returns table (key_enc text, from_name text, from_user uuid)
+language plpgsql security definer set search_path = public as $$
+#variable_conflict use_column
+declare
+  uid uuid := auth.uid();
+  nid uuid;
+begin
+  if uid is null then raise exception 'NOT_LOGGED_IN'; end if;
+  select n.id into nid from public.nudges n
+   where n.from_user = uid and n.to_user = p_to_user and n.nudge_date = public.haenya_today() and n.push_at is null;
+  if nid is null or not exists (select 1 from public.toss_push t where t.user_id = p_to_user) then return; end if;
+  update public.nudges set push_at = now() where id = nid;
+  return query
+  select t.key_enc, coalesce(p.given_name, p.nickname), uid
+  from public.toss_push t, public.profiles p
+  where t.user_id = p_to_user and p.id = uid;
+end $$;
+
+-- 찌르기 알림을 누르면 열리는 화면(/poked): 최근 7일 나를 찌른 사람들(사람마다 마지막 한 번, 최근 순) +
+-- 고른 사람(p_from, 없으면 가장 최근)의 공개 인증샷 4장 + 그 사람과 나의 이번 주·올해 횟수
+create or replace function public.poke_view(p_from uuid default null)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare
+  uid uuid := auth.uid();
+  gid uuid;
+  d date := public.haenya_today();
+  pokers jsonb;
+  sel uuid;
+begin
+  if uid is null then raise exception 'NOT_LOGGED_IN'; end if;
+  select m.group_id into gid from public.group_members m where m.user_id = uid limit 1;
+  if gid is null then raise exception 'NOT_A_MEMBER'; end if;
+
+  select coalesce(jsonb_agg(jsonb_build_object('user_id', x.from_user, 'name', x.name, 'date', x.nudge_date) order by x.created_at desc), '[]')
+    into pokers
+  from (
+    select distinct on (n.from_user) n.from_user, n.nudge_date, n.created_at, coalesce(p.given_name, p.nickname) as name
+    from public.nudges n
+    join public.profiles p on p.id = n.from_user
+    join public.group_members gm on gm.group_id = gid and gm.user_id = n.from_user
+    where n.group_id = gid and n.to_user = uid and n.nudge_date > d - 7
+    order by n.from_user, n.created_at desc
+  ) x;
+
+  sel := case when p_from is not null and pokers @> jsonb_build_array(jsonb_build_object('user_id', p_from)) then p_from
+              else (pokers -> 0 ->> 'user_id')::uuid end;
+
+  return jsonb_build_object(
+    'today', d,
+    'pokers', pokers,
+    'from', sel,
+    'photos', coalesce((
+      select jsonb_agg(jsonb_build_object('path', c.photo_path, 'date', c.check_date) order by c.check_date desc, c.created_at desc)
+      from (select * from public.checkins c
+            where c.group_id = gid and c.user_id = sel and not c.photo_removed and c.photo_public
+            order by c.check_date desc, c.created_at desc limit 4) c), '[]'),
+    'board', coalesce((
+      select jsonb_agg(jsonb_build_object('user_id', b.user_id, 'name', b.nickname, 'is_me', b.user_id = uid,
+               'week_count', b.week_count, 'weekly_goal', b.weekly_goal, 'season_count', b.season_count,
+               'season_goal', b.season_goal, 'last_check_date', b.last_check_date)
+             order by (b.user_id = uid))
+      from public.group_week_board(gid) b where b.user_id in (uid, sel)), '[]')
+  );
+end $$;
+
+revoke execute on function public.set_toss_push_key(text), public.toss_push_on(), public.nudge_push_claim(uuid),
+  public.poke_view(uuid) from public, anon;
+grant execute on function public.set_toss_push_key(text), public.toss_push_on(), public.nudge_push_claim(uuid),
+  public.poke_view(uuid) to authenticated;

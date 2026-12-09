@@ -13,6 +13,7 @@ export type Checks = [
   Same<typeof import('./lib/share'), typeof import('../lib/share')>,
   Same<typeof import('./lib/useScheme'), typeof import('../lib/useScheme')>,
   Same<typeof import('./lib/track'), typeof import('../lib/track')>,
+  Same<typeof import('./lib/push'), typeof import('../lib/push')>,
   Same<typeof import('./components/Landing'), typeof import('../components/Landing')>,
   Same<typeof import('./components/MoveAccount'), typeof import('../components/MoveAccount')>,
   Same<typeof import('./copy/errors'), typeof import('../copy/errors')>,
@@ -31,6 +32,7 @@ export type Checks = [
   Same<typeof import('./copy/event'), typeof import('../copy/event')>,
   Same<typeof import('./copy/settings'), typeof import('../copy/settings')>,
   Same<typeof import('./copy/mochi'), typeof import('../copy/mochi')>,
+  Same<typeof import('./copy/poked'), typeof import('../copy/poked')>,
   Same<typeof import('./components/docs/terms'), typeof import('../components/docs/terms')>,
   Same<typeof import('./components/docs/privacy'), typeof import('../components/docs/privacy')>,
 ];

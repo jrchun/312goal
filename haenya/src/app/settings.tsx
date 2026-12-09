@@ -17,6 +17,7 @@ import type { RestoreCandidate } from '../lib/types';
 import { color, line, space, type } from '../theme';
 import { T } from '../copy/settings';
 import { isMovedToToss, TOSS_MOVE_OPEN } from '../lib/tossMove';
+import { askPush, PUSH_ASK, stopPush } from '../lib/push';
 
 type Msg = { text: string; tone: 'info' | 'error' } | null;
 
@@ -62,6 +63,29 @@ export default function Settings() {
     if (IS_TOSS || !TOSS_MOVE_OPEN || !uid) return;
     isMovedToToss().then(setMoved, () => setMoved(null));
   }, [uid]);
+
+  // 토스판: 찌르기 알림 켜짐 여부 (템플릿 검수 통과 전에는 칸 자체가 없다)
+  const [pushOn, setPushOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!PUSH_ASK || !uid) return;
+    supabase.rpc('toss_push_on').then(({ data }) => setPushOn(data === true));
+  }, [uid]);
+  const togglePush = async () => {
+    setBusy('push');
+    try {
+      if (pushOn) {
+        await stopPush();
+        setPushOn(false);
+        say('push', T.changed);
+      } else if (await askPush()) {
+        setPushOn(true);
+        say('push', T.changed);
+      } else say('push', T.pushFailed, 'error');
+    } catch {
+      say('push', T.pushFailed, 'error');
+    }
+    setBusy(null);
+  };
 
   // 토스판에는 메뉴를 두지 않는다(2026-12-07 검수 반려: 토스 안 코드 입력 = 자체 로그인으로 봄). 웹 [토스에서 열기] 링크로만
   const showMove = !IS_TOSS && TOSS_MOVE_OPEN && moved === false;
@@ -169,6 +193,16 @@ export default function Settings() {
           </Check>
           <Text style={type.caption}>{T.leagueNote}</Text>
           <Notice tone={msg.league?.tone}>{msg.league?.text}</Notice>
+        </Section>
+      ) : null}
+
+      {PUSH_ASK && s.profile && uid && pushOn !== null ? (
+        <Section>
+          <Check checked={pushOn} onToggle={() => busy !== 'push' && togglePush()}>
+            {T.pushOn}
+          </Check>
+          <Text style={type.caption}>{T.pushNote}</Text>
+          <Notice tone={msg.push?.tone}>{msg.push?.text}</Notice>
         </Section>
       ) : null}
 
