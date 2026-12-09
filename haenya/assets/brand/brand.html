@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset="utf-8">
-<!-- 링크 미리보기(og)·아이콘 원본. 다시 만들기: node assets/brand/render.cjs (2026-12-07 사용자 확정: 크림 바탕 "오늘/운동/했냐?" + 인증 사진, 글자 아이콘) -->
+<!-- 링크 미리보기(og)·아이콘 원본. 다시 만들기: node assets/brand/render.cjs (2026-12-07 사용자 확정: 크림 바탕 "오늘/운동/했냐?" + 인증 사진. 2026-12-09 웹 아이콘 = 빨강 바탕 + 기본 캐릭터 근력 자세 상반신 5배, 토스 로고는 예전 글자 그대로) -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@800&display=block">
 <style>
 @font-face{font-family:BHS;src:url(../../public/fonts/black-han-sans.woff2);font-display:block}
@@ -11,6 +11,7 @@
 .sub{font-size:30px;font-weight:800;color:var(--gray)}
 .band{position:absolute;left:0;right:0;bottom:0;height:16px;background:var(--ink)}
 .st{position:absolute;font-family:BHS;line-height:1.1;white-space:nowrap}
+.icon-p{position:absolute;left:40px;top:40px;width:520px;height:565px;image-rendering:pixelated}
 .icon{width:600px;height:600px;position:relative;overflow:hidden;background:var(--red);display:flex;align-items:center;justify-content:center}
 </style></head><body>
 <div class="og" id="og">
@@ -23,7 +24,8 @@
   </div>
   <div class="band"></div>
 </div>
-<div class="icon" id="icon">
+<div class="icon" id="icon"><img class="icon-p" src="icon-person.png" alt=""></div>
+<div class="icon" id="tossicon">
   <div style="margin-top:14px;font-family:BHS;font-size:146px;line-height:.92;letter-spacing:-5px;color:#fff">오늘<br>운동<br><span style="color:var(--ink)" data-t="q"></span></div>
 </div>
 <script>
