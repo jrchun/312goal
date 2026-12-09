@@ -68,6 +68,26 @@ select pg_temp.try(format('select send_group_nudge(%L)', :'gid')) as "다 같이
 select my_nudges_today(:'gid') ->> 'all' as "다 같이 했음(true 기대)";
 select nudges_sent as "찌른 횟수(개인 2 + 얘들아 1 = 3)" from my_stats(:'gid');
 select pg_temp.try(format('delete from group_members where group_id = %L and user_id = auth.uid()', :'gid')) as "멤버 표 직접 삭제(ERR)";
+\echo '== 5-1. 찌르기 알림'
+select count(*) as "받는 사람 알림 꺼짐 → 0행" from nudge_push_claim(pg_temp.uid('c'));
+select pg_temp.as_user('c');
+select pg_temp.try($$select set_toss_push_key('enc-0123456789abcdefghij')$$) as "알림 켜기(ok)";
+select toss_push_on() as "켜짐(t)";
+select pg_temp.try('select * from toss_push') as "암호문 표 직접 읽기(ERR)";
+select jsonb_array_length(v -> 'pokers') as "나를 찌른 사람(1)", v -> 'pokers' -> 0 ->> 'name' as "찌른 사람 이름",
+       (v ->> 'from')::uuid = pg_temp.uid('a') as "고른 사람 = a(t)", jsonb_array_length(v -> 'photos') as "a 사진(2)",
+       jsonb_array_length(v -> 'board') as "비교 2명(2)", (v -> 'board' -> 1 ->> 'is_me')::boolean as "마지막이 나(t)"
+  from (select poke_view() v) x;
+select (poke_view(pg_temp.uid('d')) ->> 'from')::uuid = pg_temp.uid('a') as "안 찌른 사람 고르면 무시(t)";
+select pg_temp.as_user('a');
+select key_enc, from_user = pg_temp.uid('a') as "보낸 사람(t)" from nudge_push_claim(pg_temp.uid('c'));
+select count(*) as "같은 찌르기 두 번째 알림 → 0행" from nudge_push_claim(pg_temp.uid('c'));
+select count(*) as "안 찌른 사람 → 0행" from nudge_push_claim(pg_temp.uid('d'));
+select jsonb_array_length(poke_view() -> 'pokers') as "a를 찌른 사람(0)";
+select pg_temp.as_user('c');
+select pg_temp.try('select set_toss_push_key(null)') as "알림 끄기(ok)";
+select toss_push_on() as "꺼짐(f)";
+select pg_temp.as_user('a');
 select pg_temp.as_user('c');
 select pg_temp.try(format('select send_nudge(%L, %L)', :'gid', pg_temp.uid('d'))) as "오늘 인증 안 한 사람 찌르기(CHECKIN_FIRST)";
 select pg_temp.try(format('select send_group_nudge(%L)', :'gid')) as "인증 안 하고 다 같이(CHECKIN_FIRST)";

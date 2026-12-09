@@ -10,6 +10,8 @@
 import * as claim from '../functions/api/claim';
 import * as health from '../functions/api/health';
 import * as manifest from '../functions/api/manifest';
+import * as nudgePush from '../functions/api/nudge-push';
+import * as pushKey from '../functions/api/push-key';
 import * as register from '../functions/api/register';
 import * as restore from '../functions/api/restore';
 import * as tossLogin from '../functions/api/toss-login';
@@ -25,6 +27,8 @@ const API: Record<string, Mod> = {
   register,
   restore,
   'toss-login': tossLogin, // 토스 미니앱 자동 로그인 (CORS: 토스판 주소만)
+  'nudge-push': nudgePush, // 찌르기 알림(토스 푸시) 보내기
+  'push-key': pushKey, // 토스판 찌르기 알림 동의 → 식별키 저장
 };
 
 export default {

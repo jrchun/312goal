@@ -44,3 +44,24 @@ export async function tossLog(name: string, params: Record<string, string | numb
   const { Analytics } = await sdk();
   await Analytics.log({ log_name: name, log_type: 'event', params });
 }
+
+/**
+ * 토스 알림 동의 창(콘솔 템플릿 코드). 토스 앱 5.255.0 미만이면 'unsupported'.
+ * 'agreed' = 새로 동의했거나 이미 동의함, 'rejected' = 거절
+ */
+export async function tossNotificationAgreement(templateCode: string): Promise<'agreed' | 'rejected' | 'unsupported'> {
+  const { Notification } = await sdk();
+  if (!Notification.requestAgreement.isSupported()) return 'unsupported';
+  return new Promise((resolve) => {
+    let cleanup: (() => void) | undefined;
+    const done = (v: 'agreed' | 'rejected' | 'unsupported') => {
+      cleanup?.();
+      resolve(v);
+    };
+    cleanup = Notification.requestAgreement({
+      options: { templateCode },
+      onEvent: (r) => done(r.type === 'agreementRejected' ? 'rejected' : 'agreed'),
+      onError: () => done('unsupported'),
+    });
+  });
+}

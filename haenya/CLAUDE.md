@@ -34,6 +34,7 @@
 - 토스판 규칙: 로그인 화면 없음(토스 자동 로그인 `/api/toss-login`), 숫자 4자리·웹 되찾기·"코드/로그인" 문구 없음(검수 반려 사유), 라이트 모드만, 확대 금지, 자체 뒤로 버튼 없음, 공유 링크는 `intoss://haenya?...`만(웹 주소 금지).
 - 웹 전용 기능(카카오 공유·되찾기·홈 화면 추가)은 `IS_TOSS`로 가린다. 웹 화면을 고치면 토스판도 같이 바뀌는지 확인.
 - 토스판 전용 기능: 리그·전체 순위(`league_board`, `everyone_board`, `PublicRank`), 행동 기록 `track()`(`src/lib/track.ts`, 새 이름은 `TrackName`에).
+- 찌르기 알림(토스 푸시): 동의 → `/api/push-key`(식별키 암호화 저장, DB `toss_push`), 찌르기 성공 → `pushNudge()` → `/api/nudge-push`(하루 1번, DB `nudge_push_claim`). 템플릿 코드 `TOSS_NUDGE_TEMPLATE`(`src/toss/config.ts`·`functions/api/nudge-push.ts` 두 곳)가 비면 전부 꺼짐. 알림 문구는 있었던 일만("~하러 가기" 같은 권유 금지 — 기능성 메시지 규칙).
 
 ## 디자인 (지금 규칙)
 
@@ -104,5 +105,5 @@ bash scripts/cleanup-test-accounts.sh   # 테스트 계정 찾기 (--delete 로 
 
 ## 라우트
 
-`/` 첫 화면 · `/join/[code]` 초대 · `/login` 시작하기 · `/restore` 되찾기 · `/joined` 합류 확인 · `/create-group`(화면 없음) · `/onboarding` 0번째 인증 · `/home` `/group` `/my` 탭 · `/checkin` 인증샷(사이트 안 카메라 `CameraBox`) · `/checkin-done` 완료+카드 · `/settings` · `/mochi` 요정 꾸미기 · `/clip` 내 영상(`?week=`) · `/event` 연말 2+1(12월만) · `/move` 토스로 옮기기 · `/moving` 토스 오픈 포스터 · `/admin` 운영자 · `/terms` `/privacy` · `/debug/photo` `/debug/video` 진단용.
+`/` 첫 화면 · `/join/[code]` 초대 · `/login` 시작하기 · `/restore` 되찾기 · `/joined` 합류 확인 · `/create-group`(화면 없음) · `/onboarding` 0번째 인증 · `/home` `/group` `/my` 탭 · `/checkin` 인증샷(사이트 안 카메라 `CameraBox`) · `/checkin-done` 완료+카드 · `/settings` · `/mochi` 요정 꾸미기 · `/clip` 내 영상(`?week=`) · `/event` 연말 2+1(12월만) · `/move` 토스로 옮기기 · `/moving` 토스 오픈 포스터 · `/poked` 찌르기 알림 착지(찌른 사람 인증샷 + 둘 비교) · `/admin` 운영자 · `/terms` `/privacy` · `/debug/photo` `/debug/video` 진단용.
 `/move`·`/moving`·웹 홈 토스 알림은 `TOSS_MOVE_OPEN`(`src/lib/tossMove.ts`)이 켜야 보인다(시험은 `?preview=1`).
