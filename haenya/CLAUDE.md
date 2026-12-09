@@ -62,7 +62,8 @@
 - 그룹 합류는 3일짜리 초대장(`create_invite` → `/join/토큰`)으로만. 그룹 고정 코드(`invite_code`)는 이미 멤버인 사람용(카톡 링크 길잡이·되찾기·미리 만든 자리).
 - 목표는 모두 주 3회·올해 150(늦게 오면 남은 날만큼, `default_season_goal()`). 앱은 목표를 못 바꾼다.
   건강모임_2026(초대 코드 FB8SHE98, 실제 운영 모임)만 2026년 동안 "주간 목표 없음" 모드 → **2027-01-01에 SQL로 주 3회·150으로 맞추고**, 그 뒤 "주간 목표 없음" 화면 코드는 지워도 된다.
-- 테스트 계정은 성 '테'로 만들고 끝나면 `delete_user_account`로 지운다.
+- **테스트 계정은 반드시 지운다(사용자 결정 2026-12-09).** 만들 땐 성 '테'. 테스트·토스 테스트 QR(`deploy:ait`) 작업을 한 날은 **작업 끝에 `bash scripts/cleanup-test-accounts.sh`(목록만) → `--delete`**(사진 파일 먼저, 그다음 `delete_user_account`). 이 스크립트 후보는 묻지 않고 지운다.
+  후보 = 성 '테'·이름 '테…' + 토스 계정 중 이름 기본값 '친구'(이름 입력 전에 멈춤)이고 그룹·인증 없음. ★ 토스판 정식 오픈 뒤엔 '친구'가 진짜 사람일 수 있으니 그때부턴 '친구'는 묻고 지운다.
 
 ## 웹 함정 — 다시 만들지 말 것
 
@@ -98,6 +99,7 @@ npm run build:web    # 웹 → dist/
 npm run build:ait    # 토스 → haenya.ait
 AIT_API_KEY=proxy-injected npm run deploy:ait -- -m "메모"  # 토스 콘솔에 올리기(테스트 QR)
 bash scripts/test-toss-login.sh
+bash scripts/cleanup-test-accounts.sh   # 테스트 계정 찾기 (--delete 로 지움)
 ```
 
 ## 라우트
