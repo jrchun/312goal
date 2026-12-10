@@ -12,6 +12,9 @@ export async function askPush(): Promise<boolean> {
   return false;
 }
 
+/** 찌르기를 보낸 직후 한 번: 알림이 꺼져 있으면 동의 창 (웹은 아무것도 안 함) */
+export async function askPushAfterPoke(_uid: string): Promise<void> {}
+
 /** 알림 끄기 */
 export async function stopPush(): Promise<void> {
   await supabase.rpc('set_toss_push_key', { p_key_enc: null });

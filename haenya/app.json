@@ -2,7 +2,7 @@
   "expo": {
     "name": "했냐",
     "slug": "haenya",
-    "version": "1.3.4",
+    "version": "1.3.5",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
