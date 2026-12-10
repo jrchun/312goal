@@ -16,13 +16,13 @@ import { color, font, radius, space, type } from '../theme';
  */
 
 type Summary = {
-  users: number; unfinished: number; toss: number; web: number; moved: number; moved_week: number; placeholders: number; groups: number;
+  users: number; unfinished: number; toss: number; web: number; moved: number; moved_week: number; push_on: number; placeholders: number; groups: number;
   new_today: number; new_week: number; checked_today: number; checked_week: number; goal_done_week: number;
   stopped_7: number; nudges_week: number; invites_week: number; joins_week: number;
 };
 type Day = { d: string; signups: number; checkins: number; nudges: number; invites: number };
 type Member = {
-  name: string; group: string | null; toss: boolean; placeholder: boolean; unfinished: boolean; moved: string | null; joined: string;
+  name: string; group: string | null; toss: boolean; placeholder: boolean; unfinished: boolean; moved: string | null; push: string | null; joined: string;
   last_check: string | null; last_seen: string | null; idle_days: number; year: number; week: number; weekly_goal: number | null;
 };
 type Data = { today: string; summary: Summary; daily: Day[]; members: Member[] };
@@ -34,7 +34,7 @@ export default function Admin() {
   const hydrated = useHydrated();
   const [data, setData] = useState<Data | null>(null);
   const [state, setState] = useState<'loading' | 'ok' | 'denied' | 'error'>('loading');
-  const [filter, setFilter] = useState<'web' | 'stopped' | 'all'>('web');
+  const [filter, setFilter] = useState<'web' | 'stopped' | 'nopush' | 'all'>('web');
   const uid = s.session?.user.id;
 
   const load = useCallback(async () => {
@@ -57,7 +57,9 @@ export default function Admin() {
   const sm = data.summary;
   const real = data.members.filter((m) => !m.placeholder && !m.unfinished);
   const webOnly = real.filter((m) => !m.toss);
-  const list = filter === 'web' ? webOnly : filter === 'stopped' ? real.filter((m) => m.group && m.idle_days >= 7) : data.members;
+  // 토스 사용자 중 찌르기 알림을 안 켠 사람 (웹만 쓰는 사람은 알림을 못 받는다)
+  const noPush = real.filter((m) => m.toss && !m.push);
+  const list = filter === 'web' ? webOnly : filter === 'stopped' ? real.filter((m) => m.group && m.idle_days >= 7) : filter === 'nopush' ? noPush : data.members;
 
   return (
     <Screen>
@@ -81,6 +83,7 @@ export default function Admin() {
         <Tile label="이번 주 초대장" value={sm.invites_week} />
         <Tile label="아직 웹만 쓰는 사람" value={sm.web} strong />
         <Tile label="토스로 옮김 (전체/이번 주)" value={`${sm.moved} / ${sm.moved_week}`} />
+        <Tile label="찌르기 알림 켬 (토스 중)" value={`${sm.push_on} / ${sm.toss}`} />
       </View>
 
       <Rule />
@@ -97,10 +100,11 @@ export default function Admin() {
       <View style={styles.tabs}>
         <Chip on={filter === 'web'} label={`토스 안 옮김 ${webOnly.length}`} onPress={() => setFilter('web')} />
         <Chip on={filter === 'stopped'} label={`멈춘 사람 ${sm.stopped_7}`} onPress={() => setFilter('stopped')} />
+        <Chip on={filter === 'nopush'} label={`알림 안 켬 ${noPush.length}`} onPress={() => setFilter('nopush')} />
         <Chip on={filter === 'all'} label={`전체 ${data.members.length}`} onPress={() => setFilter('all')} />
       </View>
       <Text style={[type.caption, styles.note]}>마지막 인증이 오래된 순. 7일 넘게 인증이 없으면 빨강.</Text>
-      {list.length === 0 ? <Text style={[type.sentence, styles.empty]}>{filter === 'web' ? '다 옮겼다.' : '멈춘 사람 없다.'}</Text> : null}
+      {list.length === 0 ? <Text style={[type.sentence, styles.empty]}>{filter === 'web' ? '다 옮겼다.' : filter === 'nopush' ? '토스 사용자 모두 알림 켰다.' : '멈춘 사람 없다.'}</Text> : null}
       {list.map((m, i) => <MemberRow key={i} m={m} />)}
       <View style={{ height: space(10) }} />
     </Screen>
@@ -174,7 +178,7 @@ function MemberRow({ m }: { m: Member }) {
         <Text style={[styles.right, stopped && { color: color.textRed }]}>{right}</Text>
       </View>
       <Text style={styles.sub}>
-        {m.moved ? `웹→토스 옮김 ${md(m.moved)}` : m.toss ? '토스' : '웹만(안 옮김)'} · 가입 {md(m.joined)} · 마지막 인증 {md(m.last_check)} · 접속 {md(m.last_seen)} · 올해 {m.year}번 · 이번 주 {m.week}{m.weekly_goal ? `/${m.weekly_goal}` : '번'}
+        {m.moved ? `웹→토스 옮김 ${md(m.moved)}` : m.toss ? '토스' : '웹만(안 옮김)'}{m.toss ? (m.push ? ` · 알림 켬 ${md(m.push)}` : ' · 알림 안 켬') : ''} · 가입 {md(m.joined)} · 마지막 인증 {md(m.last_check)} · 접속 {md(m.last_seen)} · 올해 {m.year}번 · 이번 주 {m.week}{m.weekly_goal ? `/${m.weekly_goal}` : '번'}
       </Text>
     </View>
   );

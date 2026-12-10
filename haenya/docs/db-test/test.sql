@@ -548,7 +548,7 @@ select pg_temp.try('select * from admins') as "admins 직접 읽기(0행 또는 
 select set_config('request.jwt.claim.sub', md5('dev1'), false);
 select is_admin() as "관리자(t)";
 select (d -> 'summary' ->> 'users')::int > 0 as "회원 수(t)", (d -> 'summary' ->> 'unfinished') is not null as "가입 멈춤 칸(t)", (d -> 'summary' ->> 'moved')::int >= 1 as "옮긴 사람(t)", jsonb_array_length(d -> 'daily') as "30일(30)",
-       jsonb_array_length(d -> 'members') > 0 as "회원 목록(t)"
+       jsonb_array_length(d -> 'members') > 0 as "회원 목록(t)", (d -> 'summary' ->> 'push_on') is not null as "알림 켠 수 칸(t)", (d -> 'members' -> 0) ? 'push' as "회원 알림 칸(t)"
   from (select admin_dashboard() d) x;
 set role anon; select set_config('request.jwt.claim.sub', '', false);
 select pg_temp.try('select admin_dashboard()') as "비로그인(ERR)";
