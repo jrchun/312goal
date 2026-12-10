@@ -3,6 +3,7 @@ import { needsMochiIntro } from '../../lib/mochiIntro';
 import { useCache } from '../../lib/cache';
 import { boardKey, loadBoard, loadGroupTab, loadMyTab, MyTab, myKey } from '../../lib/tabData';
 import { TossMoveToast } from '../../components/TossMoveToast';
+import { PushAskToast } from '../../components/PushAskToast';
 import { photosInWeek } from '../../lib/clip';
 import { League, leagueKey, loadLeague, nextPlace } from '../../lib/league';
 import { IS_TOSS } from '../../lib/target';
@@ -467,6 +468,8 @@ export default function Home() {
     </Screen>
     {/* 웹: 토스 정식 오픈 알림(하루 한 번, 2026-12-06). 내 영상 알림은 사용자 요청으로 뺐다(2026-12-06) */}
     <TossMoveToast />
+    {/* 토스판: 찌르기 알림을 아직 안 켠 사람에게 한 번 (2026-12-10) */}
+    <PushAskToast />
     </View>
   );
 }
