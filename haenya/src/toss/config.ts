@@ -11,4 +11,4 @@ export const API_ORIGIN = (process.env.EXPO_PUBLIC_SITE_URL || 'https://haenya.w
  * 앱인토스 콘솔 "찌르기 알림" 템플릿 코드(검수 통과 뒤 넣는다). functions/api/nudge-push.ts 의 같은 이름 값과 같게.
  * 비어 있으면 알림 동의 창·설정 칸이 안 보이고 서버도 안 보낸다.
  */
-export const TOSS_NUDGE_TEMPLATE = '';
+export const TOSS_NUDGE_TEMPLATE = 'haenya-nudge';
