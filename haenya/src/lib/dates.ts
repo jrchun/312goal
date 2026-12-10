@@ -23,6 +23,13 @@ export function weekStart(d: string): string {
   return x.toISOString().slice(0, 10);
 }
 
+/** 날짜 + n일 */
+export function addDays(d: string, n: number): string {
+  const x = parse(d);
+  x.setUTCDate(x.getUTCDate() + n);
+  return x.toISOString().slice(0, 10);
+}
+
 /** "12월 첫째 주" — 그 주 목요일이 속한 달 기준 (W49 같은 주차 번호 대신 화면에 쓰는 말, 2026-12-03) */
 export function weekName(d: string): string {
   const x = parse(d);

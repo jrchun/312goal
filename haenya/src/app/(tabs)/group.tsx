@@ -40,13 +40,13 @@ export default function Group() {
   const [open, setOpen] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const [view, setView] = useState<'rank' | 'photos' | 'feed'>('rank');
-  // 순위 범위 (토스판만, 사용자 결정 2026-12-04): 우리 그룹 / 이번 주 리그 / 전체. 마지막에 본 걸 기억, 처음엔 혼자면 리그
-  const [scopePick, setScopePick] = useState<'group' | 'league' | 'all' | null>(() => {
+  // 순위 범위 (토스판만): 우리 그룹 / 이번 주 리그 (2026-12-10 전체 칸은 리그 위 한 줄로 합침). 마지막에 본 걸 기억, 처음엔 혼자면 리그
+  const [scopePick, setScopePick] = useState<'group' | 'league' | null>(() => {
     const v = IS_TOSS ? getPref('rank-scope') : null;
-    return v === 'group' || v === 'league' || v === 'all' ? v : null;
+    return v === 'group' ? 'group' : v === 'league' || v === 'all' ? 'league' : null;
   });
   const scope = !IS_TOSS ? 'group' : scopePick ?? (data && data.board.length <= 1 ? 'league' : 'group');
-  const pickScope = (v: 'group' | 'league' | 'all') => {
+  const pickScope = (v: 'group' | 'league') => {
     setScopePick(v);
     setPref('rank-scope', v);
   };
@@ -227,7 +227,6 @@ export default function Group() {
                 [
                   ['group', T.scopeGroup],
                   ['league', T.scopeLeague],
-                  ['all', T.scopeAll],
                 ] as const
               ).map(([k, label]) => {
                 const on = scope === k;
@@ -245,7 +244,10 @@ export default function Group() {
               })}
             </View>
           ) : null}
-          {view === 'rank' && scope !== 'group' && group ? <PublicRank scope={scope} group={group} /> : view === 'rank' ? rankList : view === 'feed' ? feedList : photos.length ? <PhotoGrid cols={4} items={items} onPress={setOpen} /> : empty}
+          {view === 'rank' && IS_TOSS ? (
+            <Text style={[type.caption, styles.scopeNote]}>{scope === 'group' ? T.scopeGroupNote : T.scopeLeagueNote}</Text>
+          ) : null}
+          {view === 'rank' && scope === 'league' && group ? <PublicRank group={group} /> : view === 'rank' ? rankList : view === 'feed' ? feedList : photos.length ? <PhotoGrid cols={4} items={items} onPress={setOpen} /> : empty}
         </>
       ) : null}
 
@@ -286,6 +288,7 @@ const styles = StyleSheet.create({
   scope: { minHeight: layout.minTouch, justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
   scopeOn: { borderBottomColor: color.black },
   scopeTextOn: { fontWeight: '800' },
+  scopeNote: { color: color.bodyGray, paddingBottom: space(3) },
   feedDay: { color: color.black, paddingBottom: space(1) },
   feedDayGap: { paddingTop: space(4) },
   feedRow: { flexDirection: 'row', alignItems: 'baseline', gap: space(3), paddingVertical: space(2), borderTopWidth: line.row, borderTopColor: color.line },
