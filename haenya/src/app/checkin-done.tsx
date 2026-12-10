@@ -19,9 +19,6 @@ import { displayName, useSession } from '../lib/session';
 import { shareImage } from '../lib/share';
 import { color, font, layout, radius, space, type } from '../theme';
 import { paceSentence, seasonPace } from '../lib/season';
-import { askPush, PUSH_ASK } from '../lib/push';
-import { getPref, setPref } from '../lib/prefs';
-import { supabase } from '../lib/supabase';
 import { T } from '../copy/checkin-done';
 
 /**
@@ -52,23 +49,6 @@ export default function CheckinDone() {
       timeLabel: r.takenAt ? stickerTime(r.takenAt) : T.unverified,
     };
   }, [r, membership, profile?.nickname]);
-
-  // 토스판: 찌르기 알림 동의를 한 번 묻는다 (사람마다 한 번, 이미 켰으면 안 묻는다. 들어오자마자 창을 띄우지 않으려고 인증 뒤에)
-  useEffect(() => {
-    const uid = profile?.id;
-    if (!PUSH_ASK || !uid || !r?.counted || getPref(`push-asked:${uid}`)) return;
-    let alive = true;
-    const t = setTimeout(async () => {
-      const { data: on } = await supabase.rpc('toss_push_on');
-      if (!alive || on) return;
-      setPref(`push-asked:${uid}`, '1');
-      askPush().catch(() => undefined);
-    }, 1200);
-    return () => {
-      alive = false;
-      clearTimeout(t);
-    };
-  }, [profile?.id, r?.counted]);
 
   // 화면에 보여줄 스토리 카드를 미리 만들어 둔다 (보이는 그대로 저장된다)
   useEffect(() => {

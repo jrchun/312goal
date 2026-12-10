@@ -34,7 +34,7 @@
 - 토스판 규칙: 로그인 화면 없음(토스 자동 로그인 `/api/toss-login`), 숫자 4자리·웹 되찾기·"코드/로그인" 문구 없음(검수 반려 사유), 라이트 모드만, 확대 금지, 자체 뒤로 버튼 없음, 공유 링크는 `intoss://haenya?...`만(웹 주소 금지).
 - 웹 전용 기능(카카오 공유·되찾기·홈 화면 추가)은 `IS_TOSS`로 가린다. 웹 화면을 고치면 토스판도 같이 바뀌는지 확인.
 - 토스판 전용 기능: 리그·전체 순위(`league_board`, `everyone_board`, `PublicRank`), 행동 기록 `track()`(`src/lib/track.ts`, 새 이름은 `TrackName`에).
-- 찌르기 알림(토스 푸시): 동의 → `/api/push-key`(식별키 암호화 저장, DB `toss_push`), 찌르기 성공 → `pushNudge()` → `/api/nudge-push`(하루 1번, DB `nudge_push_claim`). 템플릿 코드 `TOSS_NUDGE_TEMPLATE`(`src/toss/config.ts`·`functions/api/nudge-push.ts` 두 곳)가 비면 전부 꺼짐. 알림 문구는 있었던 일만("~하러 가기" 같은 권유 금지 — 기능성 메시지 규칙). 동의는 처음 가입 직후·첫 인증 뒤·홈 안내 줄(`PushAskToast`)·설정에서 묻고, 한 번 물으면 다시 안 묻는다(`push-asked:<id>`).
+- 찌르기 알림(토스 푸시): 동의 → `/api/push-key`(식별키 암호화 저장, DB `toss_push`), 찌르기 성공 → `pushNudge()` → `/api/nudge-push`(하루 1번, DB `nudge_push_claim`). 템플릿 코드 `TOSS_NUDGE_TEMPLATE`(`src/toss/config.ts`·`functions/api/nudge-push.ts` 두 곳)가 비면 전부 꺼짐. 알림 문구는 있었던 일만("~하러 가기" 같은 권유 금지 — 기능성 메시지 규칙). 동의는 처음 가입 직후·홈 안내 줄(`PushAskToast`)에서 한 번(`push-asked:<id>`), 첫 찌르기 뒤 한 번(`push-asked-poke:<id>`), 설정에서는 언제든. 알림을 켠 사람에겐 안 묻는다. 찌르기를 동의 조건으로 걸지 않는다(선택 동의 강제 금지).
 
 ## 디자인 (지금 규칙)
 

@@ -36,7 +36,7 @@ import { T } from '../../copy/home';
 import { INVITE } from '../../copy/common';
 import { sendInviteCard } from '../../lib/inviteShare';
 import { track } from '../../lib/track';
-import { pushNudge } from '../../lib/push';
+import { askPushAfterPoke, pushNudge } from '../../lib/push';
 
 /** 홈 — "오늘 했냐?"에 답하는 화면. 이번 주 n/목표 + 인증 버튼 + 이번 주 순위 + 무소식 찌르기 */
 export default function Home() {
@@ -232,6 +232,7 @@ export default function Home() {
         // 받는 사람이 토스에서 찌르기 알림을 켰으면 서버가 토스 푸시를 보낸다 (기다리지 않음)
         if (!error) pushNudge(r.user_id);
         track('nudge_sent', { all: false });
+        if (session) askPushAfterPoke(session.user.id).catch(() => undefined);
         return true;
       },
     );
@@ -256,6 +257,7 @@ export default function Home() {
         }
         setPokedAll(true);
         track('nudge_sent', { all: true });
+        if (session) askPushAfterPoke(session.user.id).catch(() => undefined);
         return true;
       },
     );
