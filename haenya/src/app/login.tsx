@@ -11,6 +11,8 @@ import { isTossAccount, needsPin, nextRoute, profileComplete, useSession } from 
 import { track } from '../lib/track';
 import { supabase } from '../lib/supabase';
 import { IS_TOSS } from '../lib/target';
+import { askPush, PUSH_ASK } from '../lib/push';
+import { getPref, setPref } from '../lib/prefs';
 import { useHydrated } from '../lib/useHydrated';
 import { useScreenFocused } from '../lib/useScreenFocused';
 import { color, space, type } from '../theme';
@@ -83,6 +85,11 @@ export default function Start() {
       // 실패하면 그냥 넘어가고 /create-group이 다시 시도한다.
       if (!s.membership && !next?.startsWith('/join/')) {
         await supabase.rpc('create_group', { p_name: CREATE.autoName(g).slice(0, 20) });
+      }
+      // 토스판 처음 가입: 약관과 따로, 시작하기를 누른 뒤 찌르기 알림 동의를 한 번 묻는다 (거절해도 그대로 시작, 2026-12-10)
+      if (!agreedBefore && PUSH_ASK && !getPref(`push-asked:${uid}`)) {
+        setPref(`push-asked:${uid}`, '1');
+        await askPush().catch(() => false);
       }
       const state = await s.refresh();
       router.replace(nextRoute(state, next) as never);
