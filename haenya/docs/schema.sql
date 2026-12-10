@@ -1890,6 +1890,7 @@ begin
            (not p.is_placeholder and (p.terms_agreed_at is null or p.given_name is null)) as unfinished,
            (a.email like '%@toss.haenya.app' or exists (select 1 from public.toss_links l where l.user_id = p.id)) as toss,
            (select l.linked_at from public.toss_links l where l.user_id = p.id) as moved_at,   -- 웹 → 토스로 옮긴 날
+           (select t.updated_at from public.toss_push t where t.user_id = p.id) as push_at,    -- 찌르기 알림 켠 때(없으면 안 켬)
            a.last_sign_in_at,
            m.group_id, g.name as group_name, coalesce(g.weekly_goal, 0) as weekly_goal,
            (select max(c.check_date) from public.checkins c where c.user_id = p.id) as last_check,
@@ -1911,6 +1912,7 @@ begin
       'web', (select count(*) from u where not is_placeholder and not unfinished and not toss),
       'moved', (select count(*) from u where moved_at is not null),
       'moved_week', (select count(*) from u where public.to_check_date(moved_at) >= wk),
+      'push_on', (select count(*) from u where push_at is not null),
       'placeholders', (select count(*) from u where is_placeholder),
       'groups', (select count(*) from public.groups),
       'new_today', (select count(*) from u where not is_placeholder and not unfinished and public.to_check_date(created_at) = today),
@@ -1935,7 +1937,7 @@ begin
       ) order by d) from days),
     'members', (select coalesce(jsonb_agg(jsonb_build_object(
         'name', name, 'group', group_name, 'toss', toss, 'placeholder', is_placeholder, 'unfinished', unfinished,
-        'moved', public.to_check_date(moved_at),
+        'moved', public.to_check_date(moved_at), 'push', public.to_check_date(push_at),
         'joined', public.to_check_date(created_at), 'last_check', last_check,
         'last_seen', public.to_check_date(last_sign_in_at),
         'idle_days', today - coalesce(last_check, public.to_check_date(created_at)),
