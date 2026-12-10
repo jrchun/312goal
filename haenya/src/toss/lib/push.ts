@@ -7,7 +7,7 @@ import { supabase } from '../../lib/supabase';
 import { API_ORIGIN, TOSS_NUDGE_TEMPLATE } from '../config';
 import { tossAuthCode, tossNotificationAgreement } from '../sdk';
 
-export const PUSH_ASK = !!TOSS_NUDGE_TEMPLATE;
+export const PUSH_ASK: boolean = !!TOSS_NUDGE_TEMPLATE;
 
 export async function askPush(): Promise<boolean> {
   if (!TOSS_NUDGE_TEMPLATE) return false;

@@ -5,7 +5,7 @@
 import { supabase } from './supabase';
 
 /** 이 화면에서 알림 동의를 물어볼 수 있나 (웹은 늘 false) */
-export const PUSH_ASK = false;
+export const PUSH_ASK: boolean = false;
 
 /** 알림 동의 창 → 동의하면 서버에 등록. 켜졌으면 true */
 export async function askPush(): Promise<boolean> {

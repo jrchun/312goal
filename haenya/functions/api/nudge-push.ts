@@ -25,7 +25,7 @@ export type PushEnv = {
  * 앱인토스 콘솔 "찌르기 알림" 템플릿 코드. 검수 통과 뒤 여기와 src/toss/config.ts 의 TOSS_NUDGE_TEMPLATE 에 같은 값을 넣는다.
  * 비어 있으면 알림 기능 전체가 꺼져 있다(동의 창도 안 뜬다).
  */
-export const TOSS_NUDGE_TEMPLATE = '';
+export const TOSS_NUDGE_TEMPLATE = 'haenya-nudge';
 const SEND_URL = 'https://apps-in-toss-api.toss.im/api-partner/v1/apps-in-toss/messenger/send-message';
 
 /** 토스판(다른 주소)에서 부를 수 있게. 웹은 같은 주소라 필요 없다 */
