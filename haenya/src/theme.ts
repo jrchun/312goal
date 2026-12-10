@@ -142,6 +142,10 @@ export const radius = {
 } as const;
 
 export const home = {
+  /** 홈 진행 카드의 최근 잔디 (사용자 확정 2026-12-10 A안): 12주 × 7일, 칸 11 · 사이 3 */
+  grassWeeks: 12,
+  grassCell: 11,
+  grassGap: 3,
   headline: 58, // 홈은 소식 2줄까지 한 화면에 (사용자 확정 2026-12-04, 72 → 58)
   progress: 44,
   headlineTop: 4, // 토스판은 줄 높이가 넉넉해(0.95) 덜 필요 — 소식 2줄 자리

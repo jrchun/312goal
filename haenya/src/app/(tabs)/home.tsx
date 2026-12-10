@@ -330,6 +330,8 @@ export default function Home() {
 
       <HomeProgress
         loaded={!!rows}
+        days={myData?.days}
+        joinedAt={membership?.joined_at}
         annual={annual}
         count={annual ? me?.season_count ?? 0 : count}
         goal={annual ? me?.season_goal ?? '' : goal}

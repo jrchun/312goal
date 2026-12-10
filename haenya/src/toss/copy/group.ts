@@ -19,8 +19,12 @@ export const T = {
   tabPhotos: (n: number) => `사진 ${n}`,
   tabFeed: '소식',
   scopeGroup: '우리 그룹',
-  scopeLeague: '리그',
-  scopeAll: '전체',
+  scopeLeague: '이번 주 리그',
+  // 칸 아래 한 줄: 무엇인지 (사용자 결정 2026-12-10, 그룹 / 이번 주 리그 두 칸)
+  scopeGroupNote: '내가 초대한 친구들이에요. 사진을 같이 보고, 이름으로 찌를 수 있어요.',
+  scopeLeagueNote: '매주 월요일, 모르는 사람 20명과 짝지어 이번 주 횟수로 겨뤄요. 그룹이 혼자여도 돼요.',
+  leaguePlace: (rank: number) => `리그 ${rank}위`,
+  allLine: (total: number, pct: number) => `전체 ${total}명 중 상위 ${pct}%`,
   // 리그가 아직 덜 찼으면(출시 초반) 비어 보이지 않게 "들어오는 대로 20명까지"를 알려 준다
   leagueNote: (n: number) =>
     n < 20
@@ -28,7 +32,6 @@ export const T = {
       : `리그 ${n}명 · 이번 주 횟수 순서예요. 월요일에 새로 짝지어요.`,
   nextPlace: (place: number) => `한 번만 더 하면 ${place}위예요.`,
   topPlace: '지금 1위예요.',
-  allNote: (total: number, pct: number) => `전체 ${total}명 중 상위 ${pct}% · 이번 주 횟수 순서예요`,
   publicOff: '리그·전체 순위에서 빠져 있어요. 설정에서 다시 켤 수 있어요.',
   brag: '내 기록으로 찌르기',
   bragNote: '모르는 사이라 이름으로 찌를 수는 없어요. 내 기록을 친구에게 보내 보세요.',
