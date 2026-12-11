@@ -94,7 +94,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       // 로그인 안 돼 있으면 자동 로그인(웹판: 없음, 토스판: 토스 식별키 — src/toss/lib/autoLogin.ts).
       // 성공하면 아래 SIGNED_IN에서 읽는다. 실패하면 로그인 없는 상태로 두고 첫 화면에서 다시 시도한다.
       if (!data.session && (await autoLogin())) return;
-      apply(data.session);
+      const st = await apply(data.session);
+      // 서버에서 계정이 지워졌는데 이 기기에 옛 로그인이 남은 경우(예: 토스 계정을 웹 계정에 이어 붙인 뒤, 2026-12-11):
+      // 프로필이 없어 이름 입력에서 막힌다 → 옛 로그인을 비우고 다시 자동 로그인
+      if (st.session && !st.profile) {
+        const { error } = await supabase.auth.getUser();
+        if (error?.status && error.status < 500) {
+          await supabase.auth.signOut({ scope: 'local' });
+          if (await autoLogin()) return;
+          apply(null);
+        }
+      }
     });
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       // 토큰 갱신은 사용자 정보가 바뀌지 않으므로 세션만 교체
