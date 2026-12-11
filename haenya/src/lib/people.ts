@@ -31,7 +31,9 @@ type PeopleData = {
 };
 /** 포즈: 몸 + 머리보다 앞에 그릴 부분(든 팔·바벨 등) + 머리 위치 이동량 [아래로, 오른쪽으로].
  *  flip이면 거꾸로 선 자세: 부위를 위아래로 뒤집어 y' = head[0] - y 에 놓는다. */
-type Pose = { label: string; base: number[]; front: Rle; head: [number, number]; flip?: boolean; source?: string };
+type Frame = { base: number[]; front: Rle; head: [number, number]; ms: number };
+/** frames: 움직임(차례로 보여 주고 반복). 없으면 멈춘 그림만 있는 포즈 */
+type Pose = { label: string; base: number[]; front: Rle; head: [number, number]; flip?: boolean; source?: string; frames?: Frame[] };
 
 const D = data as unknown as PeopleData;
 
@@ -72,8 +74,10 @@ function hex(h: string): [number, number, number] {
 }
 
 /** 조합 결과 RGBA 픽셀 (길이 size*size*4). 투명 칸은 알파 0. */
-export function personPixels(spec: PersonSpec): Uint8ClampedArray<ArrayBuffer> {
-  const pose = (spec.pose && D.poses[spec.pose]) || D.poses.stand;
+export function personPixels(spec: PersonSpec, frame?: number): Uint8ClampedArray<ArrayBuffer> {
+  const still = (spec.pose && D.poses[spec.pose]) || D.poses.stand;
+  // 움직임 프레임은 머리가 바로 선 자세만 있다(flip 없음)
+  const pose: Pick<Pose, 'base' | 'front' | 'head' | 'flip'> = (frame !== undefined && still.frames?.[frame]) || still;
   const codes = decode(pose.base)!.slice();
   const n = D.size;
   const [dy, dx] = pose.head;
@@ -199,6 +203,47 @@ export function personImage(spec: PersonSpec, scale = 1, crop: PersonCrop = 'squ
   }
   if (imageCache.size > 300) imageCache.clear();
   imageCache.set(key, res);
+  return res;
+}
+
+export type PersonMotion = { uri: string; w: number; h: number; count: number; ms: number };
+const motionCache = new Map<string, PersonMotion | null>();
+
+/**
+ * 웹 전용: 움직임 프레임을 가로로 이어 붙인 한 장(스프라이트시트). 움직임이 없는 포즈면 null.
+ * 프레임마다 시간이 다르면 짧은 시간 단위로 같은 그림을 되풀이해 칸을 채운다 → CSS steps()로 일정하게 넘기면 된다.
+ */
+export function personMotion(spec: PersonSpec, scale = 1, crop: PersonCrop = 'square'): PersonMotion | null {
+  if (typeof document === 'undefined') return null;
+  const frames = spec.pose ? D.poses[spec.pose]?.frames : undefined;
+  if (!frames?.length) return null;
+  const s = Math.max(1, Math.min(4, Math.floor(scale)));
+  const key = `${specKey(spec)}|${s}|${crop}`;
+  if (motionCache.has(key)) return motionCache.get(key)!;
+  const unit = Math.min(...frames.map((f) => f.ms));
+  const box = cropBox(crop);
+  const w = box.w * s;
+  const h = box.h * s;
+  const count = frames.reduce((n, f) => n + Math.max(1, Math.round(f.ms / unit)), 0);
+  const src = document.createElement('canvas');
+  src.width = src.height = D.size;
+  const out = document.createElement('canvas');
+  out.width = w * count;
+  out.height = h;
+  const sctx = src.getContext('2d');
+  const ctx = out.getContext('2d');
+  let res: PersonMotion | null = null;
+  if (sctx && ctx) {
+    ctx.imageSmoothingEnabled = false;
+    let col = 0;
+    frames.forEach((f, i) => {
+      sctx.putImageData(new ImageData(personPixels(spec, i), D.size, D.size), 0, 0);
+      for (let k = Math.max(1, Math.round(f.ms / unit)); k > 0; k--) ctx.drawImage(src, box.x, box.y, box.w, box.h, w * col++, 0, w, h);
+    });
+    res = { uri: out.toDataURL('image/png'), w: box.w, h: box.h, count, ms: unit * count };
+  }
+  if (motionCache.size > 60) motionCache.clear();
+  motionCache.set(key, res);
   return res;
 }
 
