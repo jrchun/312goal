@@ -168,7 +168,6 @@ export const home = {
   grassGap: 3,
   headline: 58, // 홈은 소식 2줄까지 한 화면에 (사용자 확정 2026-12-04, 72 → 58)
   progress: 44,
-  progressSmall: 34, // 요정이 같이 있을 때 (2026-12-11)
   headlineTop: 4, // 토스판은 줄 높이가 넉넉해(0.95) 덜 필요 — 소식 2줄 자리
 } as const;
 
