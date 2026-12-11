@@ -2,6 +2,8 @@
  * 토스판 첫 화면 (/). 원래: src/components/Landing.tsx
  * - 토스 링크(intoss://haenya?join=코드, ?go=event, ?move=코드, ?poked=찌른 사람 id)는 첫 화면(/?…)으로 열린다 → 그 화면으로.
  * - 보통은 토스 자동 로그인이 끝나는 동안만 잠깐 보이고, 로그인되면 갈 곳으로 간다.
+ * - 이름·약관을 아직 안 정한 사람(처음 온 사람)은 예시 그룹 둘러보기(/tour)로. 이름·약관은 거기서 버튼을 누를 때 묻는다
+ *   (2026-12-11 토스 피드백 "로그인·동의 없이도 앱을 둘러볼 수 있게". 예전 소개 한 장 TossIntro를 대신함)
  * - 자동 로그인이 안 됐을 때만 [시작하기]로 다시 (들어오자마자 창을 띄우지 않는다: 앱인토스 규칙).
  */
 import { Redirect, useLocalSearchParams } from 'expo-router';
@@ -13,8 +15,6 @@ import { Rule } from '../../components/Rule';
 import { Screen } from '../../components/Screen';
 import { SampleCard } from '../../components/SampleCard';
 import { nextRoute, profileComplete, useSession } from '../../lib/session';
-import { getPref, setPref } from '../../lib/prefs';
-import { TossIntro } from './TossIntro';
 import { useScreenFocused } from '../../lib/useScreenFocused';
 import { color, space, type } from '../../theme';
 import { signInWithToss } from '../auth';
@@ -34,22 +34,12 @@ export function Landing() {
   const joinCode = typeof join === 'string' && /^[A-Za-z0-9]{4,16}$/.test(join) ? join.toUpperCase() : '';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  // 처음 온 사람(이름 아직 안 정함)은 소개 한 장부터. 이 기기에서 한 번 보면 다시 안 띄운다
-  const [introSeen, setIntroSeen] = useState(() => getPref('toss-intro') === '1');
 
   if (focused && joinCode) return <Redirect href={`/join/${joinCode}` as never} />;
   if (focused && go === 'event') return <Redirect href="/event" />;
   if (focused && moveCode.length === 8) return <Redirect href={`/move?code=${moveCode}` as never} />;
-  if (focused && !s.loading && s.session && !profileComplete(s) && !introSeen) {
-    return (
-      <TossIntro
-        onDone={() => {
-          setPref('toss-intro', '1');
-          setIntroSeen(true);
-        }}
-      />
-    );
-  }
+  // 처음 온 사람(이름 아직 안 정함, 또는 자동 로그인이 안 됨)은 예시 그룹부터 둘러본다
+  if (focused && !s.loading && (!s.session || !profileComplete(s)) && pokedFrom === null) return <Redirect href="/tour" />;
   if (focused && !s.loading && s.session && pokedFrom !== null && profileComplete(s) && s.membership) {
     return <Redirect href={(pokedFrom ? `/poked?from=${pokedFrom}` : '/poked') as never} />;
   }

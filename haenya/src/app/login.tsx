@@ -86,7 +86,8 @@ export default function Start() {
       if (!s.membership && !next?.startsWith('/join/')) {
         await supabase.rpc('create_group', { p_name: CREATE.autoName(g).slice(0, 20) });
       }
-      // 토스판 처음 가입: 약관과 따로, 시작하기를 누른 뒤 찌르기 알림 동의를 한 번 묻는다 (거절해도 그대로 시작, 2026-12-10)
+      // 토스판 처음 가입: 약관과 따로, 시작하기를 누른 뒤 찌르기 알림 동의를 한 번 묻는다 (거절해도 그대로 시작, 2026-12-10).
+      // 가입 전에 예시 그룹(/tour)을 먼저 둘러보므로 "써 보기 전 동의"가 아니다(사용자 결정 2026-12-11: 가입 직후 묻기 유지)
       if (!agreedBefore && PUSH_ASK && !getPref(`push-asked:${uid}`)) {
         setPref(`push-asked:${uid}`, '1');
         await askPush().catch(() => false);
