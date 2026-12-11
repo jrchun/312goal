@@ -4,7 +4,7 @@
 
 ## 파일
 
-- `assets/people/people.json`: 그림 묶음 하나(약 50KB). 직접 고치지 않는다.
+- `assets/people/people.json`: 그림 묶음 하나(약 230KB, 압축 전송 약 30KB). 직접 고치지 않는다.
 - `src/lib/people.ts`: 조합 코드. 화면에서는 이것만 쓴다.
 
 ## 쓰는 법
@@ -31,6 +31,12 @@ const uri = personDataUrl({ pose: 'yoga', hair: 'f_bob', hairColor: 'pink', skin
 
 - 포즈마다 몸 그림 + "머리보다 앞에 그릴 부분"(든 팔·바벨 등) + 머리 위치 이동량이 들어 있다. 머리 스타일은 서 있는 몸 기준 한 벌을 옮겨서 쓴다.
 - 표정은 모든 포즈가 같은 차분한 얼굴(포즈별 표정은 없음). 러닝은 머리 스타일이 맞도록 정면으로 달리는 모습.
+
+## 움직임
+
+- 운동 포즈 4개에는 `frames`(몸 + 앞 부분 + 머리 위치 + 보여 줄 시간 ms)가 들어 있다. 근력 8·러닝 6·요가 8·홈트 6장.
+- 웹·토스: `personMotion`이 프레임을 가로로 이어 붙인 한 장을 만들고, `Mochi.web.tsx`가 CSS `haenya-motion`(`+html.tsx`)으로 한 칸씩 민다. 높이 100px 미만의 작은 그림과 기기 "동작 줄이기"에선 멈춘 그림. 앱(native)은 아직 멈춘 그림.
+- 프레임 원본: 제미나이 영상 → imagegen `people/build_motion_video.py`(러닝은 `build_motion.py`) → `export.py`.
 
 ## 그림이 만들어지는 곳
 
