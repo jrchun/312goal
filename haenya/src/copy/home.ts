@@ -36,6 +36,15 @@ export const T = {
   headlineAsk: '했냐?',
   paceLine: (name: string, pace: string) => `${name}. 연도 대비 ${pace}`,
   weekLine: (name: string, left: number, word: string) => `${name}.\n이번 주\n${left > 0 ? `아직 ${word} 번.` : '끝. 더 해도 된다.'}`,
+  /** 홈 카드 요정 말풍선 (사용자 결정 2026-12-11 1-A안): 120px 칸에 두 줄까지. \n = 줄바꿈 */
+  bubble: {
+    first: '첫 기록\n기다리는 중.',
+    notYet: '오늘은\n아직.',
+    rest: (days: number) => `${days}일째\n쉬는 중.`,
+    streak: (days: number) => `${days}일\n연속.`,
+    weekDone: '이번 주\n다 채웠다.',
+    done: '오늘\n했다.',
+  },
   captionAnnual: (pct: number, week: number) => `올해 목표의 ${pct}% · 이번 주 ${week}회`,
   captionFirst: (season: number, goal: number) => `올해 ${season} / ${goal} · 이번 주 순위로 겨루는 중`,
   captionWeekly: (season: number, goal: number, weeks: number) => `올해 ${season} / ${goal} · 지난 4주 중 ${weeks}주 달성`,

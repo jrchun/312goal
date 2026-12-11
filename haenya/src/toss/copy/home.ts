@@ -34,6 +34,15 @@ export const T = {
   headlineAsk: '했나요?',
   paceLine: (name: string, pace: string) => `${name} 님, 올해 속도보다 ${pace}`,
   weekLine: (name: string, left: number, word: string) => `${name} 님,\n이번 주\n${left > 0 ? `${word} 번 남았어요.` : '목표를 채웠어요.'}`,
+  /** 홈 카드 요정 말풍선 (사용자 결정 2026-12-11 1-A안): 120px 칸에 두 줄까지. \n = 줄바꿈 */
+  bubble: {
+    first: '첫 기록을\n기다려요.',
+    notYet: '오늘은\n아직이에요.',
+    rest: (days: number) => `${days}일째\n쉬는 중이에요.`,
+    streak: (days: number) => `${days}일 연속\n했어요.`,
+    weekDone: '이번 주\n다 채웠어요.',
+    done: '오늘\n했어요.',
+  },
   captionAnnual: (pct: number, week: number) => `올해 목표의 ${pct}% · 이번 주 ${week}회`,
   captionFirst: (season: number, goal: number) => `올해 ${season} / ${goal}회 · 첫 4주는 이번 주 순위예요`,
   captionWeekly: (season: number, goal: number, weeks: number) => `올해 ${season} / ${goal}회 · 지난 4주 중 ${weeks}주 달성`,

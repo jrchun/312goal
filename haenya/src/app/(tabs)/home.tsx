@@ -19,7 +19,7 @@ import { Screen } from '../../components/Screen';
 import { TopBar } from '../../components/TopBar';
 import { BonusStar } from '../../components/BonusStar';
 import { eventOn } from '../../lib/event';
-import { checkDate, countWord, weekdayLabel, weekName, weekShort } from '../../lib/dates';
+import { addDays, checkDate, countWord, weekdayLabel, weekName, weekShort } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
 import { makeNudgeCard, makeWeeklyCard } from '../../lib/cards';
 import { shareImage } from '../../lib/share';
@@ -117,6 +117,18 @@ export default function Home() {
       ? (a, b) => a.rank - b.rank || a.nickname.localeCompare(b.nickname, 'ko')
       : (a, b) => b.week_count - a.week_count || a.nickname.localeCompare(b.nickname, 'ko'),
   );
+  // 홈 카드 요정 말풍선 (사용자 결정 2026-12-11 1-A안): 그날 상태에 맞는 한 문장
+  const bubble = useMemo(() => {
+    if (!me) return '';
+    if (!me.last_check_date) return T.bubble.first;
+    if (!doneToday) return me.days_silent >= 2 ? T.bubble.rest(me.days_silent) : T.bubble.notYet;
+    const done = new Set(myData?.days ?? []);
+    let streak = 0;
+    while (done.has(addDays(today, -streak))) streak++;
+    if (streak >= 2) return T.bubble.streak(streak);
+    if (!annual && count >= goal) return T.bubble.weekDone;
+    return T.bubble.done;
+  }, [me, doneToday, myData?.days, today, annual, count, goal]);
   // 찌를 수 있는 사람: 오늘 아직 인증 안 한 멤버 (내가 직접 고른다)
   const notToday = weekly.filter((r) => !r.is_me && r.last_check_date !== today);
   const notYetNames = [...notToday].sort((x, y) => (y.days_silent ?? 0) - (x.days_silent ?? 0)).slice(0, 3).map((r) => r.nickname);
@@ -327,6 +339,7 @@ export default function Home() {
       <HomeProgress
         avatar={avatar}
         exercise={recentExercise}
+        bubble={bubble}
         loaded={!!rows}
         days={myData?.days}
         joinedAt={membership?.joined_at}
