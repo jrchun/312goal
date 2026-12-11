@@ -58,7 +58,7 @@ export default function Home() {
   const league = useCache<League>(IS_TOSS && session ? leagueKey(session.user.id) : null);
   const leagueMe = league?.rows.find((r) => r.is_me) ?? null;
   // 홈에는 최신 소식 2줄만 (사용자 결정 2026-11-10). 누르면 그룹 탭 소식으로
-  const news = (feed ?? []).flatMap((e) => { const t = feedText(e); return t ? [{ e, ...t }] : []; }).slice(0, 2);
+  const news = (feed ?? []).flatMap((e) => { const t = feedText(e); return t ? [{ e, ...t }] : []; }).slice(0, 4); // 홈 순위를 뺀 자리만큼 소식 4줄까지 (2026-12-11)
 
   const load = useCallback(async () => {
     if (!group) return;
@@ -103,9 +103,9 @@ export default function Home() {
   const today = checkDate();
   const me = rows?.find((r) => r.is_me);
   const doneToday = me?.last_check_date === today;
-  // 홈 카드 요정: 오늘 가장 최근 인증의 운동 모습(사진은 최근 것부터 온다). 안 했으면 서 있기
+  // 홈 카드 요정: 가장 최근 인증의 운동 모습(사진은 최근 것부터 온다, 사용자 요청 2026-12-11). 운동 기록이 없으면 서 있기
   const avatar = useMemo(() => toAvatar(profile?.mochi), [profile?.mochi]);
-  const todayExercise = myData?.photos.find((p) => p.check_date === today)?.exercise ?? null;
+  const recentExercise = myData?.photos.find((p) => p.exercise)?.exercise ?? null;
   // 연간 목표만인 그룹(주간 목표 없음): 큰 숫자는 올해 누적/목표, 순위는 목표 대비 % (DB rank)
   const annual = isAnnual(me ? me.weekly_goal : group?.weekly_goal);
   const goal = me?.weekly_goal ?? group?.weekly_goal ?? 3;
@@ -326,7 +326,7 @@ export default function Home() {
 
       <HomeProgress
         avatar={avatar}
-        exercise={todayExercise}
+        exercise={recentExercise}
         loaded={!!rows}
         days={myData?.days}
         joinedAt={membership?.joined_at}
