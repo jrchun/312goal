@@ -145,7 +145,7 @@ export const radius = {
 export const mochi = {
   corner: 30, // 공개 사진 오른쪽 아래
   rank: 32, // 그룹 순위 이름 앞
-  home: 48, // 홈 진행 카드 숫자 옆 (숫자 줄 높이 = 카드 높이 그대로)
+  home: 120, // 홈 진행 카드 왼쪽 아래 (2026-12-11 2안, 정수 배율 1배)
   my: 120, // 내 정보 맨 위 (정수 배율 1배)
 } as const;
 
@@ -164,7 +164,7 @@ export const walls: { id: string; label: string; color: string }[] = [
 export const home = {
   /** 홈 진행 카드의 최근 잔디 (사용자 확정 2026-12-10 A안): 12주 × 7일, 칸 10 · 사이 3 (홈 높이가 막대 때와 거의 같게) */
   grassWeeks: 12,
-  grassCell: 10,
+  grassCell: 12, // 2026-12-11 2안: 요정 120px 옆에 들어가게 (10 → 12)
   grassGap: 3,
   headline: 58, // 홈은 소식 2줄까지 한 화면에 (사용자 확정 2026-12-04, 72 → 58)
   progress: 44,

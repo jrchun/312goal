@@ -2,13 +2,14 @@ import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { addDays, checkDate, weekStart } from '../lib/dates';
 import { Mochi } from './Mochi';
-import type { Avatar, Exercise } from '../lib/mochi';
+import { wallColor, type Avatar, type Exercise } from '../lib/mochi';
 import { color, home, line, mochi as mochiSize, radius, space, type } from '../theme';
 
 /**
- * 홈 진행 카드: 연회색 둥근 카드 + 왼쪽 큰 숫자 n/목표·작은 줄 + 오른쪽 최근 12주 잔디.
+ * 홈 진행 카드 (사용자 결정 2026-12-11 2안, 홈 순위를 빼고 키움): 연회색 둥근 카드.
+ *  위 = 큰 숫자 n/목표 + 오른쪽 작은 줄, 아래 = 내 벽 색 위 요정 120px(움직임) + 최근 12주 잔디.
  * (사용자 확정 2026-12-10 A안: 빨강 진행 막대 → 깃허브 잔디처럼. 한 줄 = 요일, 한 칸 = 하루, 오른쪽 끝이 이번 주)
- * 숫자 옆 = 내 요정(사용자 결정 2026-12-11 C안): 오늘 인증했으면 그 운동으로 움직이고, 아니면 서 있다. 올해 목표 모드(136/150)는 숫자가 길어 요정을 뺀다(잘림, 2026-12-11).
+ * 요정은 오늘 인증했으면 그 운동으로 움직이고, 아니면 서 있다.
  * 잔디 = 올해 횟수가 인정된 날(`my_tab`의 days, 마이 탭 잔디와 같은 목록). 들어오기 전·앞으로 올 날은 빈 흰 칸, 오늘은 테두리.
  */
 export function HomeProgress({
@@ -43,21 +44,24 @@ export function HomeProgress({
       {/* 웹판 문장은 큰 숫자 옆 좁은 칸용 줄바꿈이 들어 있다 → 한 줄로 */}
       {sentence ? <Text style={[type.sentence, styles.sentence]}>{sentence.replace(/\s*\n\s*/g, ' ')}</Text> : null}
       <View style={styles.card}>
-        <View style={styles.left}>
-          {/* 숫자 오른쪽에 내 요정 (숫자 줄 높이 안에 들어가게 → 카드 높이는 그대로) */}
-          <View style={styles.numRow}>
-            <Text style={[type.progress, styles.num]} numberOfLines={1}>
-              {loaded ? count : ' '}
-              <Text style={{ color: color.gray, ...(annual ? { fontSize: home.progress * 0.55 } : null) }}>/{goal}</Text>
-            </Text>
-            {avatar && !annual ? <Mochi avatar={avatar} exercise={exercise} size={mochiSize.home} motion /> : null}
-          </View>
-          <Text style={type.caption}>{caption || ' '}</Text>
+        <View style={styles.top}>
+          <Text style={[type.progress, styles.num]} numberOfLines={1}>
+            {loaded ? count : ' '}
+            <Text style={{ color: color.gray, ...(annual ? { fontSize: home.progress * 0.55 } : null) }}>/{goal}</Text>
+          </Text>
+          <Text style={[type.caption, styles.caption]}>{caption || ' '}</Text>
         </View>
-        <View style={styles.grass} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          {cells.map((c) => (
-            <View key={c.d} style={[styles.cell, c.state === 'done' ? styles.done : c.state === 'blank' ? styles.blank : c.state === 'today' ? styles.today : styles.empty]} />
-          ))}
+        <View style={styles.bottom}>
+          {avatar ? (
+            <View style={[styles.wall, { backgroundColor: wallColor(avatar) }]}>
+              <Mochi avatar={avatar} exercise={exercise} size={mochiSize.home} />
+            </View>
+          ) : null}
+          <View style={styles.grass} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            {cells.map((c) => (
+              <View key={c.d} style={[styles.cell, c.state === 'done' ? styles.done : c.state === 'blank' ? styles.blank : c.state === 'today' ? styles.today : styles.empty]} />
+            ))}
+          </View>
         </View>
       </View>
     </View>
@@ -68,9 +72,11 @@ const G = home.grassCell + home.grassGap;
 const styles = StyleSheet.create({
   wrap: { gap: space(2) },
   sentence: { color: color.black, fontSize: 17 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: space(3), backgroundColor: color.surface, borderRadius: radius.card, paddingHorizontal: space(4), paddingVertical: space(2) },
-  left: { flex: 1, gap: space(1) },
-  numRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space(1) },
+  card: { gap: space(2), backgroundColor: color.surface, borderRadius: radius.card, paddingHorizontal: space(4), paddingTop: space(2), paddingBottom: space(4) },
+  top: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space(3) },
+  caption: { flexShrink: 1, textAlign: 'right', paddingBottom: space(1) },
+  bottom: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space(3) },
+  wall: { borderRadius: radius.card - 4, overflow: 'hidden' },
   num: { color: color.black, fontSize: home.progress, lineHeight: home.progress * 1.1 },
   // 위에서 아래로 월~일, 왼쪽에서 오른쪽으로 주 → 세로로 채우는 줄 묶음
   grass: { flexDirection: 'column', flexWrap: 'wrap', height: 7 * G - home.grassGap, width: home.grassWeeks * G - home.grassGap, columnGap: home.grassGap, rowGap: home.grassGap },

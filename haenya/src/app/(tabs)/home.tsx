@@ -13,7 +13,6 @@ import { Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native
 import { Button } from '../../components/Button';
 import { CheckItem, Label, Notice } from '../../components/Form';
 import { PokePicker } from '../../components/PokePicker';
-import { RankRow } from '../../components/RankRow';
 import { HomeProgress } from '../../components/HomeProgress';
 import { Rule } from '../../components/Rule';
 import { Screen } from '../../components/Screen';
@@ -45,7 +44,6 @@ export default function Home() {
   const [poked, setPoked] = useState<Record<string, boolean>>({});
   const [pokedAll, setPokedAll] = useState(false);
   const [picker, setPicker] = useState(false);
-  const [expanded, setExpanded] = useState(false);
   const [notice, setNotice] = useState<{ text: string; tone: 'info' | 'error' } | null>(null);
   const group = membership?.group;
   const [summary, setSummary] = useState<WeekSummary | null>(null);
@@ -119,15 +117,9 @@ export default function Home() {
       ? (a, b) => a.rank - b.rank || a.nickname.localeCompare(b.nickname, 'ko')
       : (a, b) => b.week_count - a.week_count || a.nickname.localeCompare(b.nickname, 'ko'),
   );
-  // 순위는 최대 4줄. 내가 4등 밖이면 상위 3명 + 나 (내 자리는 항상 보이게)
-  const meIdx = weekly.findIndex((r) => r.is_me);
-  // "더 보기"는 그룹 탭(4주 기준)으로 가지 않고 여기서 펼친다 → 같은 이번 주 기준 순위 (사용자 확정 2026-11-10)
-  // 홈 순위는 최대 3줄(상위 3명, 내가 밖이면 상위 2명 + 나) — 소식 2줄까지 한 화면에 (사용자 확정 2026-12-04)
-  const top = meIdx >= 3 ? [...weekly.slice(0, 2), weekly[meIdx]] : weekly.slice(0, 3);
-  const shown = expanded ? weekly : top;
-  const hiddenCount = weekly.length - top.length;
   // 찌를 수 있는 사람: 오늘 아직 인증 안 한 멤버 (내가 직접 고른다)
   const notToday = weekly.filter((r) => !r.is_me && r.last_check_date !== today);
+  const notYetNames = [...notToday].sort((x, y) => (y.days_silent ?? 0) - (x.days_silent ?? 0)).slice(0, 3).map((r) => r.nickname);
   // 첫 주 할 일 (사용자 결정 2026-12-04): 들어온 지 7일 안, 첫 인증·친구 1명 중 남은 게 있으면
   const joinedDays = membership ? (Date.now() - new Date(membership.joined_at).getTime()) / 86400000 : 99;
   const didCheckin = !!me?.last_check_date;
@@ -349,6 +341,17 @@ export default function Home() {
           : me ? (me.rank_by === 'week' ? T.captionFirst(me.season_count, me.season_goal) : T.captionWeekly(me.season_count, me.season_goal, me.rank_weeks)) : ''}
       />
 
+      {/* 토스판 리그 줄: 홈 순위를 뺀 뒤(2026-12-11) 진행 카드 바로 아래 한 줄 */}
+      {leagueMe && !profile?.league_off ? (
+        <Pressable accessibilityRole="link" hitSlop={8} onPress={() => router.navigate('/group?scope=league' as never)} style={styles.league}>
+          <Text style={[type.caption, { color: color.black }]}>
+            {T.leagueLine(leagueMe.rank, nextPlace(league?.rows ?? [], leagueMe))
+              .split(T.leagueRank(leagueMe.rank))
+              .flatMap((part, i) => (i ? [<Text key={i} style={{ color: color.textRed }}>{T.leagueRank(leagueMe.rank)}</Text>, part] : [part]))}
+          </Text>
+        </Pressable>
+      ) : null}
+
       <View style={styles.cta}>
         {canPoke ? (
           // 인증한 날: 한 장 더 / 찌르기를 한 줄에 (빨강은 찌르기 하나)
@@ -364,48 +367,19 @@ export default function Home() {
           />
         )}
         {/* 찌르기 안내는 인증 버튼에 딸린 말 → 버튼 바로 아래 (순위·소식 사이에 두면 구분이 흐려진다) */}
-        {pokeLine ? <Text style={[type.caption, styles.pokeLine]}>{pokeLine}</Text> : null}
+        {notToday.length && weekly.length > 1 && rows ? (
+          // 홈 순위 대신 오늘 안 한 사람 이름 (사용자 결정 2026-12-11): 오래 무소식인 사람부터 3명
+          <Text style={[type.caption, styles.pokeLine]}>
+            {T.notYetHead}
+            <Text style={styles.names}>{notYetNames.join('·')}</Text>
+            {T.notYetTail(notToday.length - notYetNames.length, !doneToday)}
+          </Text>
+        ) : pokeLine ? <Text style={[type.caption, styles.pokeLine]}>{pokeLine}</Text> : null}
       </View>
 
-      {/* 구획마다 6px 검정 선 + 제목 줄: 순위 / 소식 (사용자 확정 2026-11-11) */}
-      <Rule />
-      <View style={styles.sectionHead}>
-        <Label>{annual ? T.rankAnnual : T.rankWeekly}</Label>
-        {leagueMe && !profile?.league_off ? (
-          <Pressable accessibilityRole="link" hitSlop={12} onPress={() => router.navigate('/group?scope=league' as never)}>
-            <Text style={[type.caption, { color: color.black }]}>
-              {T.leagueLine(leagueMe.rank, nextPlace(league?.rows ?? [], leagueMe))
-                .split(T.leagueRank(leagueMe.rank))
-                .flatMap((part, i) => (i ? [<Text key={i} style={{ color: color.textRed }}>{T.leagueRank(leagueMe.rank)}</Text>, part] : [part]))}
-            </Text>
-          </Pressable>
-        ) : hiddenCount > 0 ? (
-          <Pressable accessibilityRole="button" hitSlop={12} onPress={() => setExpanded((v) => !v)}>
-            <Text style={[type.caption, styles.under]}>{expanded ? T.fold : T.more(hiddenCount)}</Text>
-          </Pressable>
-        ) : null}
-      </View>
-      <View>
-        {shown.map((r) => (
-          <RankRow
-            key={r.user_id}
-            name={r.nickname}
-            value={annual ? `${seasonPace(r.season_count, r.season_goal, today, r.start_date).pct}%` : String(r.week_count)}
-            isMe={r.is_me}
-            daysSilent={r.days_silent}
-            compact
-          />
-        ))}
-        {news.length ? null : <Rule weight="row" />}
-        {/* 리그 줄이 제목 줄 오른쪽을 쓰면 "외 N명 더 보기"는 순위 아래로 */}
-        {leagueMe && !profile?.league_off && hiddenCount > 0 ? (
-          <Pressable accessibilityRole="button" hitSlop={12} onPress={() => setExpanded((v) => !v)} style={styles.moreBelow}>
-            <Text style={[type.caption, styles.under]}>{expanded ? T.fold : T.more(hiddenCount)}</Text>
-          </Pressable>
-        ) : null}
-      </View>
       {showFirstWeek && group ? (
         <View style={styles.alone}>
+          <Rule />
           <View style={styles.sectionHead}>
             <Label>{T.firstWeek}</Label>
             <Text style={type.caption}>{T.firstCount(Number(didCheckin) + Number(invited))}</Text>
@@ -496,8 +470,8 @@ const styles = StyleSheet.create({
   ctaHalf: { flex: 1 },
   pokeLine: { color: color.black },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: space(6) },
-  under: { textDecorationLine: 'underline' },
-  moreBelow: { alignSelf: 'flex-end', paddingTop: space(1) },
+  league: { alignSelf: 'flex-end', paddingTop: space(1) },
+  names: { ...font.bodyBold, color: color.black },
   alone: { paddingTop: space(3), gap: space(2) },
   notice: { paddingTop: space(2) },
   news: { paddingTop: space(2), paddingBottom: space(1), gap: 2 },

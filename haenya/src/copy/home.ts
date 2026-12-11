@@ -2,6 +2,8 @@
 import { callName } from '../lib/korean';
 
 export const T = {
+  notYetHead: '오늘 아직: ',
+  notYetTail: (more: number, needCheckin: boolean) => `${more ? ` 외 ${more}명.` : '.'}${needCheckin ? ' 너부터 인증하면 찌를 수 있다.' : ''}`,
   allDone: '오늘은 다 했다.',
   onlyYou: '다들 했다. 너만 남았다.',
   checkinFirst: (n: number) => `오늘 안 한 사람 ${n}명. 너부터 인증하면 찌를 수 있다.`,
