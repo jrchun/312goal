@@ -7,8 +7,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BonusStar } from './BonusStar';
 import { LazyImage } from './LazyImage';
 import { Mochi } from './Mochi';
-import type { Avatar, Exercise } from '../lib/mochi';
-import { color, font, layout, space, type } from '../theme';
+import { wallColor, type Avatar, type Exercise } from '../lib/mochi';
+import { color, font, layout, radius, space, type } from '../theme';
 import { T } from '../copy/components';
 
 export type ViewerPhoto = {
@@ -197,7 +197,9 @@ export function PhotoViewer({
               ) : Math.abs(i - index) <= NEAR && p.mochi ? (
                 // 사진을 숨긴 인증: 모찌가 대신
                 <View style={styles.mochiPage}>
-                  <Mochi avatar={p.mochi} exercise={p.exercise} size={Math.min(w - layout.gutter * 2, 320)} />
+                  <View style={[styles.mochiWall, { backgroundColor: wallColor(p.mochi) }]}>
+                    <Mochi avatar={p.mochi} exercise={p.exercise} size={Math.min(w - layout.gutter * 2, 320)} />
+                  </View>
                   <Text style={[type.caption, { color: fg }]}>{T.othersSeeMochi}</Text>
                 </View>
               ) : null}
@@ -267,7 +269,7 @@ export function PhotoViewer({
                   {p.url || p.thumb || !p.mochi ? (
                     <LazyImage key={p.thumb ?? p.url} src={p.thumb} fallback={p.url} />
                   ) : (
-                    <View style={styles.thumbMochi}><Mochi avatar={p.mochi} exercise={p.exercise} size={THUMB_W} /></View>
+                    <View style={[styles.thumbMochi, { backgroundColor: wallColor(p.mochi) }]}><Mochi avatar={p.mochi} exercise={p.exercise} size={THUMB_W} /></View>
                   )}
                 </Pressable>
               ))}
@@ -294,6 +296,7 @@ const styles = StyleSheet.create({
   mochiPage: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space(3) },
   publicRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: space(1), paddingHorizontal: layout.gutter },
   publicTouch: { minHeight: layout.minTouch, justifyContent: 'center', paddingHorizontal: space(2) },
+  mochiWall: { borderRadius: radius.card, overflow: 'hidden' },
   thumbMochi: { flex: 1, backgroundColor: color.mochiBg, justifyContent: 'center' },
   bottom: { width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center', paddingBottom: space(2) },
   deleteBox: { alignItems: 'center', gap: space(1) },

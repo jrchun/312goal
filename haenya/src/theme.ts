@@ -141,6 +141,26 @@ export const radius = {
   check: 6,
 } as const;
 
+/** 했나요정 크기 (사용자 결정 2026-12-11: 사진 구석·순위·홈 카드·내 정보) */
+export const mochi = {
+  corner: 30, // 공개 사진 오른쪽 아래
+  rank: 32, // 그룹 순위 이름 앞
+  home: 48, // 홈 진행 카드 숫자 옆 (숫자 줄 높이 = 카드 높이 그대로)
+  my: 120, // 내 정보 맨 위 (정수 배율 1배)
+} as const;
+
+/** 내 벽: 요정 뒤 바탕색 (꾸미기에서 고름, 사용자 결정 2026-12-11). gray = 기본 연회색(어둡게 모드에선 어둡게).
+ *  나머지는 밝은 파스텔 고정색이라 어둡게 모드에서도 같은 색 (도트 외곽선이 진해서 잘 보인다). 빨강 계열은 주 버튼과 겹쳐 뺀다 */
+export const walls: { id: string; label: string; color: string }[] = [
+  { id: 'gray', label: '기본', color: color.mochiBg },
+  { id: 'cream', label: '크림', color: '#F6EEDC' },
+  { id: 'yellow', label: '노랑', color: '#FFF1BF' },
+  { id: 'mint', label: '민트', color: '#D6F1E2' },
+  { id: 'sky', label: '하늘', color: '#D9EAFB' },
+  { id: 'lilac', label: '보라', color: '#E7E0F7' },
+  { id: 'pink', label: '분홍', color: '#FBE0E6' },
+];
+
 export const home = {
   /** 홈 진행 카드의 최근 잔디 (사용자 확정 2026-12-10 A안): 12주 × 7일, 칸 10 · 사이 3 (홈 높이가 막대 때와 거의 같게) */
   grassWeeks: 12,
@@ -148,6 +168,7 @@ export const home = {
   grassGap: 3,
   headline: 58, // 홈은 소식 2줄까지 한 화면에 (사용자 확정 2026-12-04, 72 → 58)
   progress: 44,
+  progressSmall: 34, // 요정이 같이 있을 때 (2026-12-11)
   headlineTop: 4, // 토스판은 줄 높이가 넉넉해(0.95) 덜 필요 — 소식 2줄 자리
 } as const;
 

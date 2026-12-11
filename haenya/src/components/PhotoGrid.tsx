@@ -2,13 +2,13 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BonusStar } from './BonusStar';
 import { LazyImage } from './LazyImage';
 import { Mochi } from './Mochi';
-import type { Avatar, Exercise } from '../lib/mochi';
-import { color, font, radius, space } from '../theme';
+import { wallColor, type Avatar, type Exercise } from '../lib/mochi';
+import { color, font, mochi, radius, space } from '../theme';
 import { T } from '../copy/components';
 
 export type GridItem = {
   id: string; url?: string; thumb?: string; label?: string; isMe?: boolean; unverified?: boolean; bonus?: boolean;
-  /** 모찌 캐릭터. 사진이 없으면(남이 숨긴 사진) 칸 전체에, 사진이 있으면 오른쪽 아래 작게 */
+  /** 했나요정. 사진이 없으면(숨긴 사진) 칸 전체에, 공개 사진이면 오른쪽 아래 작게 움직이는 요정 */
   mochi?: Avatar; exercise?: Exercise | null;
   /** 내 인증인데 사진을 숨겼다 → 남이 보는 대로 모찌를 보여 주고 "사진 나만" 표시 */
   photoHidden?: boolean;
@@ -26,10 +26,13 @@ export function PhotoGrid({ items, cols, onPress }: { items: GridItem[]; cols: n
           style={{ overflow: 'hidden', borderRadius: radius.photo, width: `${(100 - ((cols - 1) * gap * 100) / 350) / cols}%`, aspectRatio: 1, backgroundColor: color.gray }}
         >
           {it.mochi && (it.photoHidden || (!it.url && !it.thumb)) ? (
-            <View style={styles.mochiCell}><Mochi avatar={it.mochi} exercise={it.exercise} /></View>
+            <View style={[styles.mochiCell, { backgroundColor: wallColor(it.mochi) }]}><Mochi avatar={it.mochi} exercise={it.exercise} /></View>
           ) : (
-            // 공개 사진은 사진만 (요정 표시 없음 — 사용자 요청 2026-12-03)
-            <LazyImage key={it.thumb ?? it.url} src={it.thumb} fallback={it.url} />
+            <>
+              <LazyImage key={it.thumb ?? it.url} src={it.thumb} fallback={it.url} />
+              {/* 공개 사진 + 오른쪽 아래 작은 요정 (사용자 결정 2026-12-11, 12-03 "사진만"을 바꿈) */}
+              {it.mochi ? <View style={styles.cornerMochi} pointerEvents="none"><Mochi avatar={it.mochi} exercise={it.exercise} size={mochi.corner} motion /></View> : null}
+            </>
           )}
           {it.label ? (
             <View style={[styles.tag, { backgroundColor: color.meTag }]}>
@@ -56,5 +59,6 @@ const styles = StyleSheet.create({
   unverified: { position: 'absolute', right: space(1), top: space(1), backgroundColor: color.paper, paddingHorizontal: 4 },
   unverifiedText: { ...font.bodyBold, fontSize: 10, color: color.textRed },
   hiddenText: { ...font.bodyBold, fontSize: 10, color: color.ink },
+  cornerMochi: { position: 'absolute', right: 2, bottom: 2 },
   mochiCell: { flex: 1, backgroundColor: color.mochiBg, alignItems: 'center', justifyContent: 'center', padding: '6%' },
 });
