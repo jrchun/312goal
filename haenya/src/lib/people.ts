@@ -206,45 +206,46 @@ export function personImage(spec: PersonSpec, scale = 1, crop: PersonCrop = 'squ
   return res;
 }
 
-export type PersonMotion = { uri: string; w: number; h: number; count: number; ms: number };
+/** 움직임: 잘라 낸 칸의 1배 픽셀(RGBA 4바이트를 한 칸으로 묶음)과 보여 줄 시간 */
+export type PersonMotion = { w: number; h: number; frames: { px: Uint32Array; ms: number }[] };
 const motionCache = new Map<string, PersonMotion | null>();
 
 /**
- * 웹 전용: 움직임 프레임을 가로로 이어 붙인 한 장(스프라이트시트). 움직임이 없는 포즈면 null.
- * 프레임마다 시간이 다르면 짧은 시간 단위로 같은 그림을 되풀이해 칸을 채운다 → CSS steps()로 일정하게 넘기면 된다.
+ * 움직임 프레임들의 픽셀. 움직임이 없는 포즈면 null. 화면(Mochi.web)이 drawMotionFrame으로 canvas에 한 장씩 칠한다.
+ * PNG로 구워 <img>로 움직이지 않는다: 긴 PNG 한 장을 CSS로 밀었더니 아이폰에서 빨강·파랑이 뒤바뀌어
+ * 피부가 파랗게 보였다(2026-12-11 사용자 제보, docs/people.md "움직임").
  */
-export function personMotion(spec: PersonSpec, scale = 1, crop: PersonCrop = 'square'): PersonMotion | null {
-  if (typeof document === 'undefined') return null;
+export function personMotion(spec: PersonSpec, crop: PersonCrop = 'square'): PersonMotion | null {
   const frames = spec.pose ? D.poses[spec.pose]?.frames : undefined;
   if (!frames?.length) return null;
-  const s = Math.max(1, Math.min(4, Math.floor(scale)));
-  const key = `${specKey(spec)}|${s}|${crop}`;
+  const key = `${specKey(spec)}|${crop}`;
   if (motionCache.has(key)) return motionCache.get(key)!;
-  const unit = Math.min(...frames.map((f) => f.ms));
   const box = cropBox(crop);
-  const w = box.w * s;
-  const h = box.h * s;
-  const count = frames.reduce((n, f) => n + Math.max(1, Math.round(f.ms / unit)), 0);
-  const src = document.createElement('canvas');
-  src.width = src.height = D.size;
-  const out = document.createElement('canvas');
-  out.width = w * count;
-  out.height = h;
-  const sctx = src.getContext('2d');
-  const ctx = out.getContext('2d');
-  let res: PersonMotion | null = null;
-  if (sctx && ctx) {
-    ctx.imageSmoothingEnabled = false;
-    let col = 0;
-    frames.forEach((f, i) => {
-      sctx.putImageData(new ImageData(personPixels(spec, i), D.size, D.size), 0, 0);
-      for (let k = Math.max(1, Math.round(f.ms / unit)); k > 0; k--) ctx.drawImage(src, box.x, box.y, box.w, box.h, w * col++, 0, w, h);
-    });
-    res = { uri: out.toDataURL('image/png'), w: box.w, h: box.h, count, ms: unit * count };
-  }
+  const res: PersonMotion = {
+    w: box.w,
+    h: box.h,
+    frames: frames.map((f, i) => {
+      const all = new Uint32Array(personPixels(spec, i).buffer);
+      const px = new Uint32Array(box.w * box.h);
+      for (let y = 0; y < box.h; y++) px.set(all.subarray((box.y + y) * D.size + box.x, (box.y + y) * D.size + box.x + box.w), y * box.w);
+      return { px, ms: f.ms };
+    }),
+  };
   if (motionCache.size > 60) motionCache.clear();
   motionCache.set(key, res);
   return res;
+}
+
+/** 웹 전용: 프레임 한 장을 정수 배율로 키워 img(크기 w*scale × h*scale)에 채운다. 픽셀을 통째로 옮기므로 색 순서가 바뀌지 않는다. */
+export function drawMotionFrame(img: ImageData, m: PersonMotion, i: number, scale: number) {
+  const to = new Uint32Array(img.data.buffer);
+  const px = m.frames[i].px;
+  const row = m.w * scale;
+  for (let y = 0; y < m.h; y++) {
+    const at = y * scale * row;
+    for (let x = 0; x < m.w; x++) to.fill(px[y * m.w + x], at + x * scale, at + (x + 1) * scale);
+    for (let k = 1; k < scale; k++) to.copyWithin(at + k * row, at, at + row);
+  }
 }
 
 /** 앱(native)용: 잘라 낸 그림을 SVG 문자열로(가로로 이어진 같은 색 칸을 사각형 하나로). canvas가 없어도 된다. */
