@@ -8,7 +8,9 @@ import { PhotoViewer, ViewerPhoto } from '../../components/PhotoViewer';
 import { Rule } from '../../components/Rule';
 import { Screen } from '../../components/Screen';
 import { deleteCheckin, setCheckinPhotoPublic } from '../../lib/account';
-import { toAvatar } from '../../lib/mochi';
+import { Mochi } from '../../components/Mochi';
+import { toAvatar, wallColor } from '../../lib/mochi';
+import { T as MT } from '../../copy/mochi';
 import { photosInWeek } from '../../lib/clip';
 import { checkDate, weekStart } from '../../lib/dates';
 import { useCache } from '../../lib/cache';
@@ -17,7 +19,7 @@ import { boardKey, loadBoard, loadGroupTab, loadMyTab, MyTab, myKey } from '../.
 import type { BoardRow } from '../../lib/types';
 import { loadFeed } from '../../lib/feed';
 import { displayName, useSession } from '../../lib/session';
-import { color, font, space, type } from '../../theme';
+import { color, font, mochi as mochiSize, radius, space, type } from '../../theme';
 import { T } from '../../copy/my';
 
 /** 마이 — 시즌 누적을 가장 크게, 연말 예측으로 압박. 내 잔디(사진 벽 + 도장), 연속 달성·찌른·찔린 횟수 */
@@ -34,6 +36,8 @@ export default function My() {
   const urls = data?.urls ?? {};
   const [open, setOpen] = useState<string | null>(null);
   const avatar = useMemo(() => toAvatar(profile?.mochi), [profile?.mochi]);
+  // 가장 최근 인증의 운동 (사진은 최근 것부터 온다)
+  const recentExercise = photos.find((p) => p.exercise)?.exercise ?? null;
 
   // 저장된 게 있으면 바로 보여주고, 탭에 올 때마다 뒤에서 새로 받는다 (요청 1번)
   const load = useCallback(async () => {
@@ -86,11 +90,19 @@ export default function My() {
         <Text style={[type.caption, { color: color.black }]} numberOfLines={1}>
           {displayName(profile)} · {group?.name}
         </Text>
-        <View style={styles.links}>
-          <Button variant="text" label={T.mochi} onPress={() => router.push('/mochi')} />
-          <Button variant="text" label={T.settings} onPress={() => router.push('/settings')} />
-        </View>
+        <Button variant="text" label={T.settings} onPress={() => router.push('/settings')} />
       </View>
+      {/* 내 요정 카드 (사용자 결정 2026-12-11 A안): 내 벽 색 위에 최근 운동 모습. 누르면 꾸미기(요정·벽) */}
+      <Pressable accessibilityRole="button" accessibilityLabel={`${T.mochi} ${T.mochiEdit}`} onPress={() => router.push('/mochi')} style={({ pressed }) => [styles.mochiCard, pressed && { opacity: 0.7 }]}>
+        <View style={[styles.mochiWall, { backgroundColor: wallColor(avatar) }]}>
+          <Mochi avatar={avatar} exercise={recentExercise} size={mochiSize.my} />
+        </View>
+        <View style={styles.mochiText}>
+          <Text style={[type.rankName, { color: color.black }]}>{T.mochi}</Text>
+          <Text style={type.caption}>{recentExercise ? T.mochiRecent(MT.exercise[recentExercise]) : T.mochiNone}</Text>
+          <Text style={[font.bodyBold, styles.mochiEdit]}>{T.mochiEdit} ›</Text>
+        </View>
+      </Pressable>
       {!data ? <Text style={[type.caption, styles.loading]}>{T.loading}</Text> : null}
       {data ? (
       <>
@@ -178,7 +190,10 @@ function Stat({ value, label }: { value: string; label: string }) {
 
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: space(2) },
-  links: { flexDirection: 'row', gap: space(4) },
+  mochiCard: { flexDirection: 'row', alignItems: 'center', gap: space(4), marginTop: space(2), marginBottom: space(2) },
+  mochiWall: { borderRadius: radius.card, overflow: 'hidden' },
+  mochiText: { flex: 1, gap: space(1) },
+  mochiEdit: { fontSize: 15, color: color.black, paddingTop: space(1) },
   big: { color: color.black, paddingTop: space(1) },
   gapRule: { paddingVertical: space(4) },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingBottom: space(2) },

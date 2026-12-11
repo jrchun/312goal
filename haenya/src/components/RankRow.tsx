@@ -1,6 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { color, font, radius, space, type } from '../theme';
+import { color, font, mochi as mochiSize, radius, space, type } from '../theme';
 import { Button } from './Button';
+import { Mochi } from './Mochi';
+import type { Avatar, Exercise } from '../lib/mochi';
 import { T } from '../copy/components';
 
 /** 무소식으로 보는 기준 (일) */
@@ -8,10 +10,11 @@ export const SILENT_DAYS = 3;
 
 /**
  * 토스판 순위 줄 (TDS ListRow 모양): 이름 동그라미 + 이름 + 오른쪽 숫자.
+ * mochi가 있으면 이름 동그라미 대신 그 사람 요정(이번 주 마지막 운동 모습, 사용자 결정 2026-12-11).
  * 나 = 연한 빨강 바탕, 무소식 3일 이상 = 빨간 취소선 + "N일째" + 찌르기. 원래: src/components/RankRow.tsx
  */
 export function RankRow({
-  name, value, isMe, daysSilent, onPoke, poked, compact, rank, sub,
+  name, value, isMe, daysSilent, onPoke, poked, compact, rank, sub, mochi,
 }: {
   name: string;
   value: string;
@@ -22,6 +25,7 @@ export function RankRow({
   onPoke?: () => void;
   poked?: boolean;
   compact?: boolean;
+  mochi?: { avatar: Avatar; exercise?: Exercise | null };
 }) {
   const silent = !isMe && (daysSilent ?? 0) >= SILENT_DAYS;
   const av = compact ? 26 : 40;
@@ -30,11 +34,15 @@ export function RankRow({
       {rank !== undefined ? (
         <Text numberOfLines={1} style={[styles.rank, rank === 1 && { color: color.red }]}>{rank}</Text>
       ) : null}
-      <View style={[styles.avatar, { width: av, height: av, borderRadius: av / 2 }, isMe && styles.avatarMe]}>
-        <Text style={[styles.avatarText, isMe && { color: color.textRed }, compact && { fontSize: 12 }]} numberOfLines={1}>
-          {[...name].slice(0, 2).join('')}
-        </Text>
-      </View>
+      {mochi ? (
+        <Mochi avatar={mochi.avatar} exercise={mochi.exercise} size={mochiSize.rank} />
+      ) : (
+        <View style={[styles.avatar, { width: av, height: av, borderRadius: av / 2 }, isMe && styles.avatarMe]}>
+          <Text style={[styles.avatarText, isMe && { color: color.textRed }, compact && { fontSize: 12 }]} numberOfLines={1}>
+            {[...name].slice(0, 2).join('')}
+          </Text>
+        </View>
+      )}
       <View style={styles.mid}>
         <Text numberOfLines={1} style={[styles.name, silent && styles.strike]}>{name}</Text>
         {silent ? <Text style={styles.silent}>{T.silent(daysSilent ?? 0)}</Text> : null}

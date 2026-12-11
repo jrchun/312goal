@@ -5,6 +5,7 @@ export const T = {
   skin: '피부색',
   hair: '머리 모양',
   hairColor: '머리 색',
+  wall: '내 벽',
   prev: (what: string) => `${what} 이전`,
   next: (what: string) => `${what} 다음`,
   preview: '인증하면 그룹엔 이렇게 보인다.',

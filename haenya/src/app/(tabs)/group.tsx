@@ -16,7 +16,7 @@ import { checkDate } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
 import { copyOrShareInvite } from '../../lib/invite';
 import { deleteCheckin, setCheckinPhotoPublic } from '../../lib/account';
-import { toAvatar } from '../../lib/mochi';
+import { toAvatar, type Exercise } from '../../lib/mochi';
 import { useCache } from '../../lib/cache';
 import { FeedEvent, feedClock, feedDay, feedKey, feedText, loadFeed, takeFeedView } from '../../lib/feed';
 import { thumbOf } from '../../lib/photos';
@@ -86,6 +86,12 @@ export default function Group() {
     const m = data?.mochi ?? {};
     return (uid: string) => toAvatar(m[uid]);
   }, [data?.mochi]);
+  // 순위 줄 요정: 이번 주 가장 최근 인증의 운동 모습 (없으면 서 있기)
+  const lastExercise = useMemo(() => {
+    const m: Record<string, { at: string; ex: Exercise | null }> = {};
+    for (const p of photos) if (!m[p.user_id] || p.created_at > m[p.user_id].at) m[p.user_id] = { at: p.created_at, ex: p.exercise ?? null };
+    return m;
+  }, [photos]);
   const urlOf = (path: string | null) => (path ? urls[path] : undefined);
   const thumbUrlOf = (path: string | null) => (path ? urls[thumbOf(path)] : undefined);
   const ranked = [...board].sort((a, b) => a.rank - b.rank || a.nickname.localeCompare(b.nickname, 'ko'));
@@ -135,6 +141,7 @@ export default function Group() {
             : r.rank_by === 'week' ? T.thisWeek(r.week_count) : T.weeks(r.rank_weeks)}
           sub={`${r.season_count} / ${r.season_goal}`}
           isMe={r.is_me}
+          mochi={{ avatar: mochiOf(r.user_id), exercise: lastExercise[r.user_id]?.ex }}
           compact
         />
       ))}

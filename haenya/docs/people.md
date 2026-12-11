@@ -23,7 +23,7 @@ const uri = personDataUrl({ pose: 'yoga', hair: 'f_bob', hairColor: 'pink', skin
 
 ## 했나요정 저장 모양
 
-- `profiles.mochi` = `{ "v": 2, "skin": "light", "hair": "f_bob", "hairColor": "brown" }`(200자 제한 안). `v`가 2가 아니면(예전 모찌 설정) 기본 캐릭터로 보이고, 홈에서 한 번 새로 만들기 화면을 띄운다(기억 이름 `mochi-intro-2`).
+- `profiles.mochi` = `{ "v": 2, "skin": "light", "hair": "f_bob", "hairColor": "brown", "wall": "mint" }`(200자 제한 안). `wall` = 내 벽(요정 뒤 바탕색, `theme.ts` `walls`, 없으면 기본 회색). `v`가 2가 아니면(예전 모찌 설정) 기본 캐릭터로 보이고, 홈에서 한 번 새로 만들기 화면을 띄운다(기억 이름 `mochi-intro-2`).
 - 인증 운동 → 포즈: 근력 strength, 러닝 running, 요가 yoga, 홈트 hometraining. 운동이 없으면 서 있기.
 - 부위가 늘면(옷 등) `Avatar`에 칸 추가 → `toAvatar`·`avatarToDb`·`AVATAR_OPTIONS`·꾸미기 화면 줄 하나·문구 두 파일.
 

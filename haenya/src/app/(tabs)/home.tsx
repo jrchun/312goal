@@ -1,5 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { needsMochiIntro } from '../../lib/mochiIntro';
+import { toAvatar } from '../../lib/mochi';
 import { useCache } from '../../lib/cache';
 import { boardKey, loadBoard, loadGroupTab, loadMyTab, MyTab, myKey } from '../../lib/tabData';
 import { TossMoveToast } from '../../components/TossMoveToast';
@@ -7,7 +8,7 @@ import { PushAskToast } from '../../components/PushAskToast';
 import { photosInWeek } from '../../lib/clip';
 import { League, leagueKey, loadLeague, nextPlace } from '../../lib/league';
 import { IS_TOSS } from '../../lib/target';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../../components/Button';
 import { CheckItem, Label, Notice } from '../../components/Form';
@@ -104,6 +105,9 @@ export default function Home() {
   const today = checkDate();
   const me = rows?.find((r) => r.is_me);
   const doneToday = me?.last_check_date === today;
+  // 홈 카드 요정: 오늘 가장 최근 인증의 운동 모습(사진은 최근 것부터 온다). 안 했으면 서 있기
+  const avatar = useMemo(() => toAvatar(profile?.mochi), [profile?.mochi]);
+  const todayExercise = myData?.photos.find((p) => p.check_date === today)?.exercise ?? null;
   // 연간 목표만인 그룹(주간 목표 없음): 큰 숫자는 올해 누적/목표, 순위는 목표 대비 % (DB rank)
   const annual = isAnnual(me ? me.weekly_goal : group?.weekly_goal);
   const goal = me?.weekly_goal ?? group?.weekly_goal ?? 3;
@@ -329,6 +333,8 @@ export default function Home() {
       <Rule />
 
       <HomeProgress
+        avatar={avatar}
+        exercise={todayExercise}
         loaded={!!rows}
         days={myData?.days}
         joinedAt={membership?.joined_at}

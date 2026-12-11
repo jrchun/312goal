@@ -8,7 +8,7 @@ import { Rule } from '../components/Rule';
 import { Screen } from '../components/Screen';
 import { saveMochi } from '../lib/account';
 import { errorMessage } from '../lib/errors';
-import { type Avatar, AVATAR_OPTIONS, EXERCISES, randomAvatar, toAvatar } from '../lib/mochi';
+import { type Avatar, AVATAR_OPTIONS, EXERCISES, randomAvatar, toAvatar, wallColor } from '../lib/mochi';
 import { MOCHI_INTRO_PREF } from '../lib/mochiIntro';
 import { setPref } from '../lib/prefs';
 import { nextRoute, useSession } from '../lib/session';
@@ -22,6 +22,8 @@ import { T } from '../copy/mochi';
 /**
  * 내 요정 꾸미기 (C안, 사용자 확정 2026-12-08): 도트 캐릭터.
  *  - 위: 서 있는 캐릭터(120px 그림을 정확히 2배) + 왼쪽 위 셔플 버튼(아무거나)
+ *  - 서 있는 캐릭터 뒤 둥근 칸 = 내 벽(바탕색, 2026-12-11). 내 정보 맨 위 카드와 숨긴 사진 칸에 이 색이 깔린다
+ *  - 그림 칸 오른쪽 위 = 내 벽 버튼(지금 색 동그라미, 누를 때마다 다음 색)
  *  - 가운데: 피부색 / 머리 모양 / 머리 색 — 둥근 알약 칸 양쪽 화살표로 바꾼다
  *  - 아래: 운동 4가지 모습이 한 바닥 위에 나란히(원래 크기 1배, 모두 같은 폭 104로 잘라 같은 폭 칸 4개 가운데에)
  *  - 닫기: 웹은 제목 오른쪽 ✕(홈 화면에 추가한 앱엔 브라우저 뒤로가 없고, 안 바꾸면 저장이 꺼져 있어서 필요).
@@ -31,6 +33,8 @@ import { T } from '../copy/mochi';
  */
 type Key = keyof Avatar;
 const ROWS: Key[] = ['skin', 'hair', 'hairColor'];
+/** 내 벽은 알약 줄 대신 그림 칸 오른쪽 위 버튼(누를 때마다 다음 색) — 줄을 하나 더 넣으면 390×692에서 넘친다 */
+const KEYS: Key[] = [...ROWS, 'wall'];
 const STAGE = 212; // 서 있는 그림 106칸(머리 위 빈칸 뺌) × 2
 
 export default function MochiScreen() {
@@ -54,7 +58,7 @@ export default function MochiScreen() {
 
   if (focused && !s.loading && !s.session) return <Redirect href={nextRoute(s) as never} />;
 
-  const changed = ROWS.some((k) => a[k] !== saved[k]);
+  const changed = KEYS.some((k) => a[k] !== saved[k]);
   const step = (k: Key, d: number) => {
     const list = AVATAR_OPTIONS[k];
     const i = list.findIndex((o) => o.id === a[k]);
@@ -110,10 +114,14 @@ export default function MochiScreen() {
 
       {/* 사이 간격은 화면 높이에 따라 늘었다 줄었다(Gap): 692px에선 빽빽하게 다 들어가고, 더 긴 휴대폰(토스 앱 등)에선 고르게 넉넉해진다 */}
       <Gap min={space(1)} max={space(10)} />
-      <View style={styles.stage}>
+      <View style={[styles.stage, { backgroundColor: wallColor(a) }]}>
         <Mochi avatar={a} size={STAGE} crop="stand" />
-        <Pressable accessibilityRole="button" accessibilityLabel={T.random} onPress={() => setA(randomAvatar())} style={({ pressed }) => [styles.shuffle, pressed && styles.pressed]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={T.random} onPress={() => setA((v) => randomAvatar(v.wall))} style={({ pressed }) => [styles.shuffle, pressed && styles.pressed]}>
           <ShuffleIcon />
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={T.next(T.wall)} onPress={() => step('wall', 1)} style={({ pressed }) => [styles.wallBtn, pressed && styles.pressed]}>
+          <View style={[styles.wallDot, { backgroundColor: wallColor(a) }]} />
+          <Text style={styles.wallText}>{T.wall}</Text>
         </Pressable>
       </View>
 
@@ -199,12 +207,18 @@ const styles = StyleSheet.create({
   xText: { ...font.bodyBold, fontSize: 20, color: color.black },
   later: { minHeight: layout.minTouch, justifyContent: 'center' },
   laterText: { ...font.bodySemi, fontSize: 15, color: color.bodyGray },
-  stage: { alignItems: 'center', justifyContent: 'flex-end' },
+  stage: { alignItems: 'center', justifyContent: 'flex-end', borderRadius: radius.card, overflow: 'hidden' },
   shuffle: {
-    position: 'absolute', left: 0, top: 0,
+    position: 'absolute', left: space(2), top: space(2),
     width: layout.minTouch, height: layout.minTouch, borderRadius: layout.minTouch / 2,
-    backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: color.cream, alignItems: 'center', justifyContent: 'center',
   },
+  wallBtn: {
+    position: 'absolute', right: space(2), top: space(2), flexDirection: 'row', alignItems: 'center', gap: space(1.5),
+    height: layout.minTouch, paddingHorizontal: space(3), borderRadius: layout.minTouch / 2, backgroundColor: color.cream,
+  },
+  wallDot: { width: 16, height: 16, borderRadius: 8, borderWidth: 1, borderColor: color.checkLine },
+  wallText: { ...font.bodyBold, fontSize: 14, color: color.black },
   pressed: { opacity: 0.6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space(1.5) },
   rowLabel: { width: 64, color: color.bodyGray },
