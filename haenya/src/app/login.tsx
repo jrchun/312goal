@@ -11,6 +11,8 @@ import { isTossAccount, needsPin, nextRoute, profileComplete, useSession } from 
 import { track } from '../lib/track';
 import { supabase } from '../lib/supabase';
 import { IS_TOSS } from '../lib/target';
+import { askPush, PUSH_ASK } from '../lib/push';
+import { getPref, setPref } from '../lib/prefs';
 import { useHydrated } from '../lib/useHydrated';
 import { useScreenFocused } from '../lib/useScreenFocused';
 import { color, space, type } from '../theme';
@@ -84,8 +86,12 @@ export default function Start() {
       if (!s.membership && !next?.startsWith('/join/')) {
         await supabase.rpc('create_group', { p_name: CREATE.autoName(g).slice(0, 20) });
       }
-      // 가입 직후엔 알림 동의를 묻지 않는다(2026-12-11 토스 피드백: 앱을 써 보기 전에 동의 요청 금지).
-      // 동의는 첫 찌르기 뒤·첫 인증 뒤 홈 안내 줄·설정에서만.
+      // 토스판 처음 가입: 약관과 따로, 시작하기를 누른 뒤 찌르기 알림 동의를 한 번 묻는다 (거절해도 그대로 시작, 2026-12-10).
+      // 가입 전에 예시 그룹(/tour)을 먼저 둘러보므로 "써 보기 전 동의"가 아니다(사용자 결정 2026-12-11: 가입 직후 묻기 유지)
+      if (!agreedBefore && PUSH_ASK && !getPref(`push-asked:${uid}`)) {
+        setPref(`push-asked:${uid}`, '1');
+        await askPush().catch(() => false);
+      }
       const state = await s.refresh();
       router.replace(nextRoute(state, next) as never);
     } catch (e) {

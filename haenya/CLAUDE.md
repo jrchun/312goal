@@ -31,10 +31,11 @@
 - 토스 빌드(`npm run build:ait`, `EXPO_PUBLIC_TARGET=toss`)는 `src/toss/`의 **같은 경로 파일**을 원래 파일 대신 끼운다(`metro.config.js`). 새로 만들면 `src/toss/_check.ts`에 한 줄. 토스 SDK는 `src/toss/sdk.ts`에서만.
 - `src/app/`·`+html`은 못 갈아 끼우니 작은 차이는 `IS_TOSS`, 큰 차이는 부품으로 빼서 갈아 끼운다.
 - **문구**: 화면 문구는 `src/copy/<화면>.ts`(웹, 반말) + `src/toss/copy/<화면>.ts`(토스, 해요체). 새 문구는 **두 파일 다**(빠지면 typecheck 오류). 약관 본문 `src/components/docs/`(토스 `src/toss/components/docs/`).
+- 토스판 첫 진입: 이름·약관 전엔 예시 그룹 둘러보기 `/tour`(DB 안 읽음) → 버튼을 누르면 `/login`. 가입 전에 동의·이름을 먼저 받지 않는다(토스 피드백 2026-12-11).
 - 토스판 규칙: 로그인 화면 없음(토스 자동 로그인 `/api/toss-login`), 숫자 4자리·웹 되찾기·"코드/로그인" 문구 없음(검수 반려 사유), 라이트 모드만, 확대 금지, 자체 뒤로 버튼 없음, 공유 링크는 `intoss://haenya?...`만(웹 주소 금지).
 - 웹 전용 기능(카카오 공유·되찾기·홈 화면 추가)은 `IS_TOSS`로 가린다. 웹 화면을 고치면 토스판도 같이 바뀌는지 확인.
 - 토스판 전용 기능: 그룹 탭 순위 "우리 그룹 / 이번 주 리그" 두 칸(전체는 리그 위 한 줄, `league_board`, `everyone_board`, `PublicRank`), 행동 기록 `track()`(`src/lib/track.ts`, 새 이름은 `TrackName`에).
-- 찌르기 알림(토스 푸시): 동의 → `/api/push-key`(식별키 암호화 저장, DB `toss_push`), 찌르기 성공 → `pushNudge()` → `/api/nudge-push`(하루 1번, DB `nudge_push_claim`). 템플릿 코드 `TOSS_NUDGE_TEMPLATE`(`src/toss/config.ts`·`functions/api/nudge-push.ts` 두 곳)가 비면 전부 꺼짐. 알림 문구는 있었던 일만("~하러 가기" 같은 권유 금지 — 기능성 메시지 규칙). 동의는 처음 가입 직후·홈 안내 줄(`PushAskToast`)에서 한 번(`push-asked:<id>`), 첫 찌르기 뒤 한 번(`push-asked-poke:<id>`), 설정에서는 언제든. 알림을 켠 사람에겐 안 묻는다. 찌르기를 동의 조건으로 걸지 않는다(선택 동의 강제 금지).
+- 찌르기 알림(토스 푸시): 동의 → `/api/push-key`(식별키 암호화 저장, DB `toss_push`), 찌르기 성공 → `pushNudge()` → `/api/nudge-push`(하루 1번, DB `nudge_push_claim`). 템플릿 코드 `TOSS_NUDGE_TEMPLATE`(`src/toss/config.ts`·`functions/api/nudge-push.ts` 두 곳)가 비면 전부 꺼짐. 알림 문구는 있었던 일만("~하러 가기" 같은 권유 금지 — 기능성 메시지 규칙). 동의는 처음 가입 직후·홈 안내 줄(`PushAskToast`, 첫 인증 뒤에만)에서 한 번(`push-asked:<id>`), 첫 찌르기 뒤 한 번(`push-asked-poke:<id>`), 설정에서는 언제든. 알림을 켠 사람에겐 안 묻는다. 찌르기를 동의 조건으로 걸지 않는다(선택 동의 강제 금지).
 
 ## 디자인 (지금 규칙)
 
