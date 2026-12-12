@@ -13,11 +13,6 @@ export function inviteUrl(code: string): string {
   return `${siteUrl()}/join/${code}`;
 }
 
-/** 화면에 보여 줄 초대 정보 한 줄 (웹: 초대 주소) */
-export function inviteLabel(code: string): string {
-  return inviteUrl(code);
-}
-
 /**
  * 초대장 링크 복사(웹) 또는 공유 시트(앱). 누를 때마다 3일짜리 초대장을 받아 온다(createInvite).
  * 웹 복사는 "누른 순간" 안에 해야 해서(사파리), 초대장을 기다리는 동안도 복사가 이어지게 ClipboardItem에 약속(Promise)을 넘긴다.

@@ -9,10 +9,6 @@ const listeners = new Set<() => void>();
 const inflight = new Map<string, Promise<unknown>>();
 const emit = () => listeners.forEach((l) => l());
 
-export function getCache<T>(key: string): T | undefined {
-  return store.get(key) as T | undefined;
-}
-
 export function setCache<T>(key: string, value: T) {
   store.set(key, value);
   emit();

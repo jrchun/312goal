@@ -13,6 +13,7 @@ import { EVENT_END, eventDaysLeft, eventOn } from '../lib/event';
 import { siteUrl } from '../lib/invite';
 import { shareCardToKakao } from '../lib/kakao';
 import { useSession } from '../lib/session';
+import { useHydrated } from '../lib/useHydrated';
 import { shareImage } from '../lib/share';
 import { MyTab, myKey } from '../lib/tabData';
 import { color, font, layout, line, space, type } from '../theme';
@@ -30,6 +31,8 @@ export default function EventPage() {
   const group = s.membership?.group;
   const uid = s.session?.user.id;
   const my = useCache<MyTab>(group && uid ? myKey(group.id, uid) : null);
+  // 날짜로 바뀌는 D-day 글자는 화면이 뜬 뒤에만(미리 만든 HTML은 빌드한 날 기준이라 #418이 났다, 2026-12-12)
+  const hydrated = useHydrated();
   const today = checkDate();
   const on = eventOn(today);
   const over = today > EVENT_END;
@@ -69,7 +72,7 @@ export default function EventPage() {
         <View style={styles.heroTop}>
           <Text style={styles.heroLabel}>{T.heroLabel}</Text>
           <View style={styles.dday}>
-            <Text style={styles.ddayText}>{over ? T.over : on ? `D-${left - 1 === 0 ? 'DAY' : left - 1}` : T.soon}</Text>
+            <Text style={styles.ddayText}>{!hydrated ? ' ' : over ? T.over : on ? `D-${left - 1 === 0 ? 'DAY' : left - 1}` : T.soon}</Text>
           </View>
         </View>
         <View style={styles.heroRule} />
@@ -114,7 +117,7 @@ export default function EventPage() {
 
       <View style={styles.actions}>
         <Notice tone="error">{notice}</Notice>
-        {over ? (
+        {hydrated && over ? (
           <Text style={[type.sentence, { color: color.black }]}>{T.ended}</Text>
         ) : (
           <Button label={T.share} onPress={share} busy={busy} />

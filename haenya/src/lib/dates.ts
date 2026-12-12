@@ -45,14 +45,6 @@ export function weekShort(d: string): string {
   return `${x.getUTCMonth() + 1}월 ${Math.ceil(x.getUTCDate() / 7)}주`;
 }
 
-/** ISO 주차 번호 (W01~W53) */
-export function isoWeek(d: string): number {
-  const x = parse(d);
-  x.setUTCDate(x.getUTCDate() + 3 - ((x.getUTCDay() + 6) % 7)); // 그 주의 목요일
-  const firstThursday = new Date(Date.UTC(x.getUTCFullYear(), 0, 4));
-  return 1 + Math.round(((x.getTime() - firstThursday.getTime()) / 86400000 - 3 + ((firstThursday.getUTCDay() + 6) % 7)) / 7);
-}
-
 /** "1월 14일 목 · 7:42" (한국 시간) */
 export function stickerTime(at: Date): string {
   const k = new Date(at.getTime() + KST_OFFSET_MS);
