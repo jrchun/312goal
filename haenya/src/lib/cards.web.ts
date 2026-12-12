@@ -3,7 +3,7 @@
  *  인증 스토리 1080×1920 / 나 했다 카드 1200×1200 / 재촉 카드 1200×1200
  * 스티커는 단색 블록, 기울기 -6°~+3°, 7개 이하. 사진 위 반투명 글자 금지.
  */
-import { T } from '../copy/cards';
+import { T, YEAR } from '../copy/cards';
 import { paint as color } from '../theme';
 
 const DISPLAY = "'Black Han Sans'";
@@ -472,5 +472,166 @@ export async function makeInviteCard(i: { groupName: string }): Promise<Blob> {
   ctx.textAlign = 'right';
   ctx.fillText(T.inviteBand, W - m, H - bandH / 2 + 14);
   ctx.textAlign = 'left';
+  return toBlob(c);
+}
+
+export type YearCardInput = {
+  name: string;
+  year: number;
+  /** 지난해 카드(1월에 보는 작년): 숫자 앞 글자가 "올해" 대신 "2026년", 문장은 "N번 모자랐다." */
+  past: boolean;
+  goal: number;
+  /** 그해 횟수가 인정된 날(YYYY-MM-DD) */
+  days: string[];
+  /** 그날 칸에 깔 작은 사진 주소 {날짜: 주소}. 없으면(숨긴·지운 사진) 빨간 칸 */
+  photos: Record<string, string>;
+  /** 날짜 없는 옛 기록(150 Challenge) */
+  legacy: number;
+  /** 연말 2+1 보너스 */
+  bonus: number;
+  /** 오늘(YYYY-MM-DD). 이후 날은 테두리만 */
+  today: string;
+};
+
+/** 작은 사진들을 받아 그림으로 (canvas가 더럽혀지지 않게 파일로 받아서 푼다). 실패한 건 빼고 */
+async function loadBitmaps(urls: Record<string, string>): Promise<Map<string, ImageBitmap | HTMLImageElement>> {
+  const out = new Map<string, ImageBitmap | HTMLImageElement>();
+  const keys = Object.keys(urls);
+  let next = 0;
+  const worker = async () => {
+    while (next < keys.length) {
+      const k = keys[next++];
+      try {
+        const r = await fetch(urls[k]);
+        if (!r.ok) continue;
+        const b = await r.blob();
+        if (typeof createImageBitmap === 'function') out.set(k, await createImageBitmap(b));
+        else {
+          const u = URL.createObjectURL(b);
+          out.set(k, await loadImage(u));
+          URL.revokeObjectURL(u);
+        }
+      } catch {
+        // 한 장 못 받아도 카드는 만든다(빨간 칸)
+      }
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]);
+  return out;
+}
+
+/**
+ * 나의 1년 카드 스토리 1080×1920 (사용자 결정 2026-12-12, 시안 2026-12-02):
+ * 큰 숫자(그해 누적/목표) + 1~12월 달력(월요일 시작, 3열×4줄). 인증한 날 칸은 그날 작은 사진, 숨긴·지운 사진은 빨간 칸.
+ * 날짜 없는 옛 기록·2+1 보너스는 아래 한 줄.
+ */
+export async function makeYearCard(i: YearCardInput): Promise<Blob> {
+  const W = 1080;
+  const H = 1920;
+  const m = 60;
+  const count = i.days.length + i.legacy + i.bonus;
+  const left = i.goal - count;
+  const sentence = left <= 0 ? YEAR.done : i.past ? YEAR.short(left) : YEAR.left(left);
+  const label = i.past ? YEAR.pastLabel(i.year) : T.countYear;
+  const foot = [i.legacy > 0 ? YEAR.legacy(i.legacy) : '', i.bonus > 0 ? YEAR.bonus(i.bonus) : ''].filter(Boolean).join(' · ');
+  await ensureFonts(`${T.logo}${T.didInvite}${YEAR.top(i.name, i.year)}${label}${sentence}${foot}0123456789/월번`);
+  const imgs = await loadBitmaps(i.photos);
+  const { c, ctx } = canvasOf(W, H);
+  ctx.fillStyle = color.cream;
+  ctx.fillRect(0, 0, W, H);
+
+  // 1. 로고 — 왼쪽 위, 빨강 −3° / 2. 이름 · 2026 나의 1년 — 오른쪽 위, 검정
+  sticker(ctx, { x: m, y: m, font: `64px ${DISPLAY}`, size: 64, bg: color.red,
+    runs: [{ text: T.logo, color: color.black }], rotate: -3, padX: 28, padY: 16 });
+  sticker(ctx, { x: W - m, y: m + 8, font: `800 34px ${GOTHIC}`, size: 34, bg: color.black,
+    runs: [{ text: YEAR.top(i.name, i.year), color: color.cream }], padX: 22, padY: 14, anchor: 'right' });
+
+  // 3. 큰 숫자: 올해 142/150 + 한 문장
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = color.black;
+  ctx.font = `800 44px ${GOTHIC}`;
+  ctx.fillText(label, m, 250);
+  ctx.font = `250px ${DISPLAY}`;
+  const big = String(count);
+  ctx.fillText(big, m - 6, 480);
+  const bw = ctx.measureText(big).width;
+  ctx.fillStyle = color.gray;
+  ctx.font = `130px ${DISPLAY}`;
+  ctx.fillText(`/${i.goal}`, m + bw + 6, 480);
+  ctx.fillStyle = left <= 0 ? color.textRed : color.black;
+  ctx.font = `800 44px ${GOTHIC}`;
+  ctx.fillText(sentence, m, 548);
+
+  // 4. 달력 3열×4줄, 한 달 = 월 이름 + 7칸×최대 6줄 (월요일 시작)
+  const cell = 36;
+  const gap = 4;
+  const monthW = cell * 7 + gap * 6;
+  const gapX = (W - m * 2 - monthW * 3) / 2;
+  const headH = 48;
+  const blockH = headH + cell * 6 + gap * 5;
+  const gapY = 18;
+  const top = 590;
+  const done = new Set(i.days);
+  for (let mo = 1; mo <= 12; mo++) {
+    const col = (mo - 1) % 3;
+    const row = Math.floor((mo - 1) / 3);
+    const x0 = m + col * (monthW + gapX);
+    const y0 = top + row * (blockH + gapY);
+    const ym = `${i.year}-${String(mo).padStart(2, '0')}`;
+    const monthDone = i.days.filter((d) => d.startsWith(ym)).length;
+    ctx.fillStyle = color.black;
+    ctx.font = `36px ${DISPLAY}`;
+    ctx.fillText(YEAR.month(mo), x0, y0 + 36);
+    if (monthDone > 0) {
+      ctx.fillStyle = color.bodyGray;
+      ctx.font = `800 26px ${GOTHIC}`;
+      ctx.textAlign = 'right';
+      ctx.fillText(YEAR.monthCount(monthDone), x0 + monthW, y0 + 34);
+      ctx.textAlign = 'left';
+    }
+    const first = new Date(Date.UTC(i.year, mo - 1, 1));
+    const lead = (first.getUTCDay() + 6) % 7; // 월요일 = 0
+    const len = new Date(Date.UTC(i.year, mo, 0)).getUTCDate();
+    for (let d = 1; d <= len; d++) {
+      const k = lead + d - 1;
+      const x = x0 + (k % 7) * (cell + gap);
+      const y = y0 + headH + Math.floor(k / 7) * (cell + gap);
+      const date = `${ym}-${String(d).padStart(2, '0')}`;
+      if (done.has(date)) {
+        const img = imgs.get(date);
+        if (img) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(x, y, cell, cell);
+          ctx.clip();
+          ctx.translate(x, y);
+          drawCover(ctx, img, cell, cell);
+          ctx.restore();
+        } else {
+          ctx.fillStyle = color.red;
+          ctx.fillRect(x, y, cell, cell);
+        }
+      } else if (date > i.today) {
+        ctx.strokeStyle = color.line;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 1, y + 1, cell - 2, cell - 2);
+      } else {
+        ctx.fillStyle = color.surface;
+        ctx.fillRect(x, y, cell, cell);
+      }
+    }
+  }
+
+  // 5. 아래: 날짜 없는 기록·보너스 한 줄(있으면) + 너도 했냐 →
+  const bottomY = H - m - 62;
+  if (foot) {
+    ctx.fillStyle = color.bodyGray;
+    ctx.font = `800 30px ${GOTHIC}`;
+    ctx.fillText(foot, m, bottomY + 42);
+  }
+  sticker(ctx, { x: W - m, y: bottomY, font: `800 34px ${GOTHIC}`, size: 34, bg: color.red,
+    runs: [{ text: T.didInvite, color: color.black }], padX: 22, padY: 14, anchor: 'right' });
+
+  imgs.forEach((b) => ('close' in b ? b.close() : undefined));
   return toBlob(c);
 }

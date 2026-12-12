@@ -106,5 +106,5 @@ bash scripts/cleanup-test-accounts.sh   # 테스트 계정 찾기 (--delete 로 
 
 ## 라우트
 
-`/` 첫 화면 · `/join/[code]` 초대 · `/login` 시작하기 · `/restore` 되찾기 · `/joined` 합류 확인 · `/create-group`(화면 없음) · `/onboarding` 0번째 인증 · `/home` `/group` `/my` 탭 · `/checkin` 인증샷(사이트 안 카메라 `CameraBox`) · `/checkin-done` 완료+카드 · `/settings` · `/mochi` 요정 꾸미기 · `/clip` 내 영상(`?week=`) · `/event` 연말 2+1(12월만) · `/move` 토스로 옮기기 · `/moving` 토스 오픈 포스터 · `/poked` 찌르기 알림 착지(찌른 사람 인증샷 + 둘 비교) · `/admin` 운영자 · `/terms` `/privacy` · `/debug/photo` `/debug/video` 진단용.
+`/` 첫 화면 · `/join/[code]` 초대 · `/login` 시작하기 · `/restore` 되찾기 · `/joined` 합류 확인 · `/create-group`(화면 없음) · `/onboarding` 0번째 인증 · `/home` `/group` `/my` 탭 · `/checkin` 인증샷(사이트 안 카메라 `CameraBox`) · `/checkin-done` 완료+카드 · `/settings` · `/mochi` 요정 꾸미기 · `/clip` 내 영상(`?week=`) · `/event` 연말 2+1(12월만) · `/move` 토스로 옮기기 · `/moving` 토스 오픈 포스터 · `/poked` 찌르기 알림 착지(찌른 사람 인증샷 + 둘 비교) · `/year` 나의 1년 카드(12월 올해·1월 작년, 홈 확인 창 `YearCardAsk`·마이 탭 링크) · `/admin` 운영자(그룹 사진 영상 시제품 `/clip?group=1`) · `/terms` `/privacy` · `/debug/photo` `/debug/video` 진단용.
 `/move`·`/moving`·웹 홈 토스 알림은 `TOSS_MOVE_OPEN`(`src/lib/tossMove.ts`)이 켜야 보인다(시험은 `?preview=1`).

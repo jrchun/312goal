@@ -17,4 +17,7 @@ export const T = {
   headWeek: (label: string) => `내 영상 · ${label}`,
   noWeekPhotos: '이 주에는 사진이 없다.',
   baking: (a: number, b: number) => `영상 만드는 중. ${a}/${b}`,
+  /** 그룹 사진 영상 (시제품, 운영자 화면에서) */
+  headGroup: (year: number | string) => `그룹 영상 · ${year}`,
+  noGroupPhotos: '올해 그룹 사진이 없다.',
 };

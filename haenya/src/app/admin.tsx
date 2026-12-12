@@ -1,4 +1,4 @@
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Rule } from '../components/Rule';
@@ -69,6 +69,11 @@ export default function Admin() {
       </View>
       <Text style={[type.headline, styles.headline]}>{sm.users}명</Text>
       <Text style={type.caption}>웹만 {sm.web} · 토스 {sm.toss}(웹에서 옮김 {sm.moved}) · 그룹 {sm.groups}{sm.placeholders ? ` · 아직 안 온 자리 ${sm.placeholders}` : ''}{sm.unfinished ? ` · 가입 중간에 멈춤 ${sm.unfinished}` : ''}</Text>
+      {/* 시제품(사용자 요청 2026-12-12): 올해 우리 그룹 사진을 한 영상으로. 공개 사진 + 내 사진만(숨긴 남의 사진은 빠짐) */}
+      <View style={styles.links}>
+        <Pressable onPress={() => router.push('/clip?group=1')} hitSlop={12}><Text style={[type.label, styles.link]}>그룹 사진 영상 (시제품) →</Text></Pressable>
+        <Pressable onPress={() => router.push('/year')} hitSlop={12}><Text style={[type.label, styles.link]}>나의 1년 카드 →</Text></Pressable>
+      </View>
 
       <Rule />
       <Section title="오늘 · 이번 주" />
@@ -187,6 +192,7 @@ function MemberRow({ m }: { m: Member }) {
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: space(4) },
   link: { color: color.bodyGray },
+  links: { flexDirection: 'row', gap: space(5), paddingTop: space(3) },
   headline: { color: color.black, marginTop: space(3) },
   section: { color: color.bodyGray, marginTop: space(2), marginBottom: space(2) },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2) },

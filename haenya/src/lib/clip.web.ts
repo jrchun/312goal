@@ -82,7 +82,7 @@ function drawIntro(ctx: CanvasRenderingContext2D, c: ClipInput) {
   ctx.font = `800 36px ${GOTHIC}`;
   ctx.fillText(c.groupName, 56, 84);
   ctx.textAlign = 'right';
-  ctx.fillText(c.kind === 'week' ? c.weekLabel ?? '' : CLIP.myRecord(c.year), W - 56, 84);
+  ctx.fillText(c.kind === 'week' ? c.weekLabel ?? '' : c.kind === 'group' ? CLIP.groupRecord(c.year) : CLIP.myRecord(c.year), W - 56, 84);
   ctx.textAlign = 'left';
   ctx.fillRect(0, 150, W, 16);
   ctx.font = `${fitSize(ctx, `${c.name}.`, 400, W - 80)}px ${DISPLAY}`;
@@ -95,7 +95,8 @@ function drawIntro(ctx: CanvasRenderingContext2D, c: ClipInput) {
   ctx.font = `800 44px ${GOTHIC}`;
   const counted = c.total - c.before;
   ctx.fillText(
-    c.kind === 'week' ? CLIP.weekIntro(c.weekCount ?? 0) : c.before > 0 ? CLIP.introSince(counted, c.before) : CLIP.introTotal(c.total),
+    c.kind === 'week' ? CLIP.weekIntro(c.weekCount ?? 0) : c.kind === 'group' ? CLIP.groupLine(c.people ?? 0, c.photos.length)
+      : c.before > 0 ? CLIP.introSince(counted, c.before) : CLIP.introTotal(c.total),
     56, 1400);
 }
 
@@ -113,17 +114,23 @@ function drawPhoto(ctx: CanvasRenderingContext2D, c: ClipInput, i: number, img: 
   const did = sticker(ctx, { x: m, y: didY, font: `210px ${DISPLAY}`, size: 210, bg: color.red,
     runs: [{ text: T.did, color: color.black }], rotate: -5, padX: 44, padY: 14, minWidth: W * 0.62, lineGap: 1.05 });
   const cntY = didY + did.h + 34;
-  const goal = c.kind === 'week' ? c.weeklyGoal : c.goal;
-  const cnt = sticker(ctx, { x: m, y: cntY, font: `118px ${DISPLAY}`, size: 118, bg: color.black,
-    runs: [
-      { text: `${c.kind === 'week' ? T.countWeek : T.countYear} `, color: color.cream, font: `800 44px ${GOTHIC}` },
-      { text: String(p.n), color: color.cream },
-      ...(goal ? [{ text: `/${goal}`, color: color.gray }] : []),
-    ],
-    padX: 30, padY: 10, lineGap: 1.05 });
-  sticker(ctx, { x: m + cnt.w + 22, y: cntY + 16, font: `800 38px ${GOTHIC}`, size: 38, bg: color.cream,
-    runs: [[{ text: `${c.name},`, color: color.black }], [{ text: !p.counted ? CLIP.extra : c.kind === 'week' ? CLIP.weekNth(p.n) : CLIP.nth(p.n), color: color.black }]],
-    rotate: 2, padX: 22, padY: 14, lineGap: 1.3 });
+  if (c.kind === 'group') {
+    // 그룹 영상: 숫자 대신 올린 사람 이름 (숨긴 사진이 빠져 횟수가 틀리므로)
+    sticker(ctx, { x: m, y: cntY, font: `118px ${DISPLAY}`, size: 118, bg: color.black,
+      runs: [{ text: p.who ?? '', color: color.cream }], padX: 30, padY: 10, lineGap: 1.05 });
+  } else {
+    const goal = c.kind === 'week' ? c.weeklyGoal : c.goal;
+    const cnt = sticker(ctx, { x: m, y: cntY, font: `118px ${DISPLAY}`, size: 118, bg: color.black,
+      runs: [
+        { text: `${c.kind === 'week' ? T.countWeek : T.countYear} `, color: color.cream, font: `800 44px ${GOTHIC}` },
+        { text: String(p.n), color: color.cream },
+        ...(goal ? [{ text: `/${goal}`, color: color.gray }] : []),
+      ],
+      padX: 30, padY: 10, lineGap: 1.05 });
+    sticker(ctx, { x: m + cnt.w + 22, y: cntY + 16, font: `800 38px ${GOTHIC}`, size: 38, bg: color.cream,
+      runs: [[{ text: `${c.name},`, color: color.black }], [{ text: !p.counted ? CLIP.extra : c.kind === 'week' ? CLIP.weekNth(p.n) : CLIP.nth(p.n), color: color.black }]],
+      rotate: 2, padX: 22, padY: 14, lineGap: 1.3 });
+  }
   sticker(ctx, { x: m, y: H - m - 70, font: `800 34px ${GOTHIC}`, size: 34, bg: color.cream,
     runs: [{ text: p.verified ? dateLabel(p.date) : `${dateLabel(p.date)} · ${CLIP.unverified}`, color: color.black }], padX: 22, padY: 14 });
 }
@@ -139,6 +146,7 @@ function drawOutro(ctx: CanvasRenderingContext2D, c: ClipInput) {
   ctx.font = `${fitSize(ctx, `${c.name}.`, 220, W - 80)}px ${DISPLAY}`;
   ctx.fillText(`${c.name}.`, 40, 260);
   const week = c.kind === 'week';
+  const group = c.kind === 'group';
   const big = week ? c.weekCount ?? 0 : c.total;
   const goal = week ? c.weeklyGoal : c.goal;
   ctx.font = `${fitSize(ctx, String(big), 420, W - 80)}px ${DISPLAY}`;
@@ -154,6 +162,7 @@ function drawOutro(ctx: CanvasRenderingContext2D, c: ClipInput) {
   ctx.fillText(
     week
       ? `${CLIP.weekEnd(c.weekLabel ?? '', big)} ${goal ? (left > 0 ? CLIP.weekShort(left) : CLIP.weekMet) : ''}`
+      : group ? CLIP.groupLine(c.people ?? 0, c.photos.length)
       : `${CLIP.endTotal(c.total)} ${goal ? (left > 0 ? CLIP.endLeft(left) : CLIP.endOver) : ''}`,
     56, 1290);
   ctx.fillStyle = color.bodyGray;

@@ -20,6 +20,8 @@ import type { BoardRow } from '../../lib/types';
 import { loadFeed } from '../../lib/feed';
 import { displayName, useSession } from '../../lib/session';
 import { color, font, mochi as mochiSize, radius, space, type } from '../../theme';
+import { useHydrated } from '../../lib/useHydrated';
+import { cardYear } from '../../lib/yearCard';
 import { T } from '../../copy/my';
 
 /** 마이 — 시즌 누적을 가장 크게, 연말 예측으로 압박. 내 잔디(사진 벽 + 도장), 연속 달성·찌른·찔린 횟수 */
@@ -65,6 +67,9 @@ export default function My() {
   const short = goal - projected;
   // 올해 남은 날(오늘 포함). 2주가 차기 전에 해가 끝나면 "연말 예상은 2주 뒤부터" 대신 남은 날과 남은 횟수 (2026-12-12)
   const today = checkDate();
+  // 나의 1년 카드 링크: 12월엔 올해, 1월엔 작년 (날짜에 따라 바뀌어서 useHydrated 뒤에만, #418)
+  const hydrated = useHydrated();
+  const yearCardOf = hydrated ? cardYear(today) : null;
   const daysLeft = Math.round((Date.parse(`${today.slice(0, 4)}-12-31T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000) + 1;
 
   const viewerPhotos: ViewerPhoto[] = useMemo(
@@ -130,6 +135,11 @@ export default function My() {
           </>
         )}
       </Text>
+      {yearCardOf ? (
+        <Pressable accessibilityRole="link" hitSlop={8} onPress={() => router.push('/year')} style={styles.yearLink}>
+          <Text style={[font.bodyBold, styles.yearLinkText]}>{T.yearCard(yearCardOf)}</Text>
+        </Pressable>
+      ) : null}
       <View style={styles.gapRule}><Rule /></View>
 
       <View style={styles.sectionHead}>
@@ -201,6 +211,8 @@ const styles = StyleSheet.create({
   mochiText: { flex: 1, gap: space(1) },
   mochiEdit: { fontSize: 15, color: color.black, paddingTop: space(1) },
   big: { color: color.black, paddingTop: space(1) },
+  yearLink: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', marginTop: space(1) },
+  yearLinkText: { fontSize: 15, color: color.black },
   gapRule: { paddingVertical: space(4) },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingBottom: space(2) },
   legend: { paddingTop: space(2) },

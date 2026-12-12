@@ -1005,6 +1005,48 @@ returns jsonb language sql stable as $$
   )
 $$;
 
+-- 나의 1년 카드 (사용자 결정 2026-12-12): 그해 인정된 날 + 그날 사진(숨긴 사진·지운 사진은 경로 대신 null),
+-- 옛 기록(날짜 없음, season_results), 연말 2+1 보너스, 그해 목표. 그룹 멤버가 아니면 null. security invoker → RLS 그대로
+create or replace function public.my_year(p_group_id uuid, p_year int default null)
+returns jsonb language sql stable as $$
+  with y as (select coalesce(p_year, extract(year from public.haenya_today())::int) as y),
+  m as (select * from public.group_members where group_id = p_group_id and user_id = auth.uid()),
+  mine as (
+    select c.check_date, case when c.photo_public and not c.photo_removed then c.photo_path end as photo
+    from public.checkins c, y
+    where c.group_id = p_group_id and c.user_id = auth.uid() and c.counted
+      and c.check_date between make_date(y.y, 1, 1) and make_date(y.y, 12, 31)
+  )
+  select jsonb_build_object(
+    'year', y.y,
+    'days', coalesce((select jsonb_agg(jsonb_build_object('d', mine.check_date, 'photo', mine.photo) order by mine.check_date) from mine), '[]'::jsonb),
+    'legacy', coalesce((select sum(sr.count)::int from public.season_results sr
+                         where sr.group_id = p_group_id and sr.user_id = auth.uid() and sr.year = y.y), 0),
+    'bonus', (select count(*)::int from public.event_bonus(p_group_id) e
+               where e.user_id = auth.uid() and extract(year from e.check_date) = y.y),
+    'goal', public.season_goal_for(m.season_goal, m.joined_at, make_date(y.y, 12, 31)),
+    'joined', public.to_check_date(m.joined_at)
+  )
+  from y, m
+$$;
+
+-- 그룹 사진 영상 (시제품, 사용자 요청 2026-12-12): 그해 내가 볼 수 있는 그룹 사진 = 공개 사진 + 내 사진.
+-- 숨긴 남의 사진은 안 나온다(사진은 나만 본다고 고른 사람). security invoker → RLS 그대로(같은 그룹 멤버만)
+create or replace function public.group_year_photos(p_group_id uuid, p_year int default null)
+returns table (user_id uuid, nickname text, check_date date, photo_path text, created_at timestamptz,
+               counted boolean, date_verified boolean)
+language sql stable as $$
+  with y as (select coalesce(p_year, extract(year from public.haenya_today())::int) as y)
+  select c.user_id, coalesce(p.given_name, p.nickname), c.check_date, c.photo_path, c.created_at, c.counted, c.date_verified
+  from public.checkins c
+  join public.profiles p on p.id = c.user_id
+  cross join y
+  where c.group_id = p_group_id and not c.photo_removed
+    and (c.photo_public or c.user_id = auth.uid())
+    and c.check_date between make_date(y.y, 1, 1) and make_date(y.y, 12, 31)
+  order by c.created_at
+$$;
+
 -- ---------------------------------------------------------------------
 -- 9-1. 인증 삭제 · 그룹 나가기 · 회원 탈퇴 (STAGE 6)
 -- ---------------------------------------------------------------------

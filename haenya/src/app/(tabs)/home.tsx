@@ -5,6 +5,7 @@ import { useCache } from '../../lib/cache';
 import { boardKey, loadBoard, loadGroupTab, loadMyTab, MyTab, myKey } from '../../lib/tabData';
 import { TossMoveToast } from '../../components/TossMoveToast';
 import { PushAskToast } from '../../components/PushAskToast';
+import { YearCardAsk } from '../../components/YearCardAsk';
 import { photosInWeek } from '../../lib/clip';
 import { League, leagueKey, loadLeague, nextPlace } from '../../lib/league';
 import { IS_TOSS } from '../../lib/target';
@@ -467,6 +468,8 @@ export default function Home() {
     <TossMoveToast ready={!!rows && !showFirstWeek} />
     {/* 토스판: 찌르기 알림을 아직 안 켠 사람에게 한 번 (2026-12-10). 첫 인증 뒤에만 (2026-12-11) */}
     <PushAskToast ready={(myData?.days?.length ?? 0) > 0} />
+    {/* 나의 1년 카드 확인 창 (12월·1월 한 번씩, 2026-12-12). 첫 주 할 일·요정 처음 만들기가 먼저 */}
+    <YearCardAsk ready={!!rows && !showFirstWeek && !needsMochiIntro(profile)} />
     </View>
   );
 }

@@ -5,6 +5,8 @@ export type ClipPhoto = {
   verified: boolean;
   counted: boolean;
   n: number; // 이 사진까지 올해 누적
+  /** 그룹 영상: 사진 올린 사람 이름 */
+  who?: string;
 };
 
 export type ClipInput = {
@@ -15,8 +17,10 @@ export type ClipInput = {
   before: number; // 사진 없는 앞선 기록 (옛 사이트 등)
   goal: number | null;
   photos: ClipPhoto[]; // 오래된 것부터
-  /** 'year' 올해 전체(빨리감기) / 'week' 한 주(사진 1초씩) */
-  kind: 'year' | 'week';
+  /** 'year' 올해 전체(빨리감기) / 'week' 한 주(사진 1초씩) / 'group' 그룹 사진 모음(시제품, 2026-12-12) */
+  kind: 'year' | 'week' | 'group';
+  /** 그룹 영상: 사진을 올린 사람 수 */
+  people?: number;
   /** 주간 영상: "12월 첫째 주" · 그 주 횟수 · 주간 목표 */
   weekLabel?: string;
   weekCount?: number;
@@ -66,6 +70,21 @@ export function buildClipInput(o: {
     return { url: o.urls[p.photo_path], date: p.check_date, verified: p.date_verified, counted: p.counted, n: Math.max(n, 1) };
   });
   return { name: o.name, groupName: o.groupName, year: o.year, total: o.total, before, goal: o.goal, photos, kind: 'year' };
+}
+
+/**
+ * 그룹 사진 영상(시제품, 사용자 요청 2026-12-12): DB group_year_photos(공개 사진 + 내 사진) → 영상 재료. 오래된 것부터.
+ * 숨긴 사진이 빠져 있어 횟수를 세면 틀리므로 숫자 대신 사진마다 올린 사람 이름을 보여 준다.
+ */
+export function buildGroupClipInput(o: {
+  groupName: string; year: number;
+  rows: { user_id: string; nickname: string; check_date: string; photo_path: string; created_at: string; counted: boolean; date_verified: boolean }[];
+  urls: Record<string, string>;
+}): ClipInput {
+  const ps = o.rows.filter((r) => o.urls[r.photo_path]).sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const photos = ps.map((p, i) => ({ url: o.urls[p.photo_path], date: p.check_date, verified: p.date_verified, counted: p.counted, n: i + 1, who: p.nickname }));
+  return { name: o.groupName, groupName: o.groupName, year: o.year, total: photos.length, before: 0, goal: null, photos, kind: 'group',
+    people: new Set(ps.map((p) => p.user_id)).size };
 }
 
 /** YYYY-MM-DD + n일 */
