@@ -1873,6 +1873,7 @@ begin
     join auth.users a on a.id = p.id
     left join public.group_members m on m.user_id = p.id
     left join public.groups g on g.id = m.group_id
+    where a.email is distinct from 'backup@system.haenya.app'   -- 자동 백업 계정(15번)은 회원이 아니다
   ),
   days as (select generate_series(today - 29, today, interval '1 day')::date as d)
   select jsonb_build_object(
@@ -2030,3 +2031,77 @@ revoke execute on function public.set_toss_push_key(text), public.toss_push_on()
   public.poke_view(uuid) from public, anon;
 grant execute on function public.set_toss_push_key(text), public.toss_push_on(), public.nudge_push_claim(uuid),
   public.poke_view(uuid) to authenticated;
+
+-- ---------------------------------------------------------------------
+-- 15. 자동 백업 (사용자 결정 2026-12-12: 무료로 직접 백업)
+-- ---------------------------------------------------------------------
+-- 사이트 서버(Worker, worker/backup.ts)가 30분마다 백업 전용 계정(backup@system.haenya.app, 비밀번호는 서버 비밀값으로 만든 값)으로
+-- 로그인해서, 하루 한 번 DB 전체를 JSON으로, 사진은 새로 생긴 것만 Cloudflare KV에 복사한다. 지운 사진은 복사본에서도 지운다.
+-- 백업 계정은 backup_users에 있어야만 쓸 수 있다(운영자가 SQL로 넣는다. 처음 한 번: 서버가 계정을 만든 뒤).
+create table if not exists public.backup_users (
+  user_id  uuid primary key references auth.users (id) on delete cascade,
+  added_at timestamptz not null default now()
+);
+alter table public.backup_users enable row level security;   -- 정책 없음 = 앱에서 못 읽고 못 쓴다
+
+create table if not exists public.backup_log (
+  id      bigserial primary key,
+  ran_at  timestamptz not null default now(),
+  kind    text not null,            -- 'db' | 'photos'
+  ok      boolean not null,
+  detail  jsonb
+);
+alter table public.backup_log enable row level security;
+
+create or replace function public.is_backup_user()
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.backup_users where user_id = auth.uid())
+$$;
+
+-- DB 전체(public 표 전부 + 로그인 계정 목록)를 JSON 하나로. 백업 계정만
+create or replace function public.backup_dump()
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare
+  t text;
+  v jsonb;
+  out jsonb := '{}'::jsonb;
+begin
+  if not public.is_backup_user() then raise exception 'NOT_ALLOWED'; end if;
+  for t in select tablename from pg_tables where schemaname = 'public' and tablename <> 'backup_log' order by 1 loop
+    execute format('select coalesce(jsonb_agg(to_jsonb(x)), ''[]''::jsonb) from public.%I x', t) into v;
+    out := out || jsonb_build_object(t, v);
+  end loop;
+  -- 로그인 계정은 비밀번호·토큰 없이 id·이메일·만든 때·가입 정보만
+  out := out || jsonb_build_object('auth.users', (
+    select coalesce(jsonb_agg(jsonb_build_object('id', j -> 'id', 'email', j -> 'email', 'created_at', j -> 'created_at',
+                                                 'raw_user_meta_data', j -> 'raw_user_meta_data')), '[]'::jsonb)
+    from (select to_jsonb(u) as j from auth.users u) s));
+  return jsonb_build_object('at', now(), 'tables', out);
+end $$;
+
+-- 지금 있어야 할 사진 파일 경로(지운 사진 제외). 백업 계정만
+create or replace function public.backup_photo_paths()
+returns setof text language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_backup_user() then raise exception 'NOT_ALLOWED'; end if;
+  return query select c.photo_path from public.checkins c where not c.photo_removed order by c.created_at;
+end $$;
+
+-- 백업 결과 남기기(최근 300줄만). 백업 계정만
+create or replace function public.backup_report(p_kind text, p_ok boolean, p_detail jsonb default null)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_backup_user() then raise exception 'NOT_ALLOWED'; end if;
+  insert into public.backup_log (kind, ok, detail) values (left(p_kind, 20), p_ok, p_detail);
+  delete from public.backup_log where id <= (select max(id) - 300 from public.backup_log);
+end $$;
+
+-- 백업 계정은 모든 인증 사진을 읽을 수 있다(복사용). 다른 사람에겐 영향 없음(정책은 "또는"으로 더해진다)
+drop policy if exists checkins_photos_backup on storage.objects;
+create policy checkins_photos_backup on storage.objects for select to authenticated
+  using (bucket_id = 'checkins' and public.is_backup_user());
+
+revoke execute on function public.is_backup_user(), public.backup_dump(), public.backup_photo_paths(),
+  public.backup_report(text, boolean, jsonb) from public, anon;
+grant execute on function public.is_backup_user(), public.backup_dump(), public.backup_photo_paths(),
+  public.backup_report(text, boolean, jsonb) to authenticated;

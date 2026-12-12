@@ -587,3 +587,30 @@ select count(*) as "남의 그룹 사진(0)" from group_year_photos(:'ynot');
 set role anon; select set_config('request.jwt.claim.sub', '', false);
 select pg_temp.try(format('select * from group_year_photos(%L)', :'ygid')) as "비로그인(ERR)";
 reset role;
+
+\echo '== 44. 자동 백업 계정 (2026-12-12)'
+reset role;
+insert into auth.users (id, email) values (md5('bk')::uuid, 'backup@system.haenya.app');
+set role authenticated; select set_config('request.jwt.claim.sub', md5('bk'), false);
+select is_backup_user() as "등록 전(f)", pg_temp.try('select backup_dump()') as "등록 전 백업(ERR NOT_ALLOWED)";
+reset role;
+insert into backup_users (user_id) values (md5('bk')::uuid);
+select count(*) as all_checkins, count(*) filter (where not photo_removed) as kept_photos from checkins \gset
+set role authenticated; select set_config('request.jwt.claim.sub', md5('bk'), false);
+select is_backup_user() as "등록 후(t)",
+       (d -> 'tables') ? 'checkins' and (d -> 'tables') ? 'profiles' and (d -> 'tables') ? 'auth.users' as "표들 들어감(t)",
+       (d -> 'tables') ? 'backup_log' as "백업 기록표는 뺌(f)",
+       jsonb_array_length(d -> 'tables' -> 'checkins') = :all_checkins as "인증 전부(t)"
+  from (select backup_dump() d) x;
+select (select count(*) from backup_photo_paths()) = :kept_photos as "사진 경로 전부(t)";
+select pg_temp.try($$select backup_report('db', true, '{"bytes": 1}')$$) as "기록 남기기(ok)";
+select count(*) as "백업 계정 표 직접 읽기(0)" from backup_users;
+select set_config('request.jwt.claim.sub', md5('a'), false);
+select is_backup_user() as "일반 회원(f)", pg_temp.try('select backup_dump()') as "일반 회원 백업(ERR NOT_ALLOWED)",
+       pg_temp.try('select count(*) from backup_photo_paths()') as "일반 회원 사진 목록(ERR)",
+       pg_temp.try($$select backup_report('db', true)$$) as "일반 회원 기록(ERR)";
+select count(*) as "백업 기록 직접 읽기(0)" from backup_log;
+set role anon; select set_config('request.jwt.claim.sub', '', false);
+select pg_temp.try('select backup_dump()') as "비로그인(ERR)";
+reset role;
+select count(*) as "백업 기록 1줄(1)" from backup_log;
