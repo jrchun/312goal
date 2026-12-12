@@ -1005,14 +1005,14 @@ returns jsonb language sql stable as $$
   )
 $$;
 
--- 나의 1년 카드 (사용자 결정 2026-12-12): 그해 인정된 날 + 그날 사진(숨긴 사진·지운 사진은 경로 대신 null),
+-- 나의 1년 카드 (사용자 결정 2026-12-12): 그해 인정된 날 + 그날 사진(내 카드라 나만 보기 사진도 넣는다 — 내 영상과 같게. 지운 사진은 null),
 -- 옛 기록(날짜 없음, season_results), 연말 2+1 보너스, 그해 목표. 그룹 멤버가 아니면 null. security invoker → RLS 그대로
 create or replace function public.my_year(p_group_id uuid, p_year int default null)
 returns jsonb language sql stable as $$
   with y as (select coalesce(p_year, extract(year from public.haenya_today())::int) as y),
   m as (select * from public.group_members where group_id = p_group_id and user_id = auth.uid()),
   mine as (
-    select c.check_date, case when c.photo_public and not c.photo_removed then c.photo_path end as photo
+    select c.check_date, case when not c.photo_removed then c.photo_path end as photo
     from public.checkins c, y
     where c.group_id = p_group_id and c.user_id = auth.uid() and c.counted
       and c.check_date between make_date(y.y, 1, 1) and make_date(y.y, 12, 31)

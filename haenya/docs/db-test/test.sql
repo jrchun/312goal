@@ -576,7 +576,7 @@ select id as ynot from groups where id not in (select group_id from group_member
 update checkins set photo_public = false where photo_path like '%/m.jpg';
 set role authenticated; select set_config('request.jwt.claim.sub', :'yme', false);
 select (d ->> 'year')::int = extract(year from haenya_today())::int as "올해(t)", jsonb_array_length(d -> 'days') >= 1 as "인정된 날 있음(t)",
-       (select count(*) from jsonb_array_elements(d -> 'days') x where x ->> 'photo' like '%/m.jpg') as "숨긴 사진 경로는 카드에 안 감(0)",
+       (select count(*) from jsonb_array_elements(d -> 'days') x where x ->> 'photo' like '%/m.jpg') as "나만 보기 사진도 내 카드엔(1)",
        (d ->> 'goal')::int > 0 as "그해 목표(t)", d ? 'legacy' and d ? 'bonus' as "옛 기록·보너스 칸(t)"
   from (select my_year(:'ygid') d) x;
 select my_year(:'ynot') is null as "내 그룹 아님(t)", my_year(:'ygid', 2001) -> 'days' = '[]'::jsonb as "기록 없는 해(t)";

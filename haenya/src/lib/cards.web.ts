@@ -483,7 +483,7 @@ export type YearCardInput = {
   goal: number;
   /** 그해 횟수가 인정된 날(YYYY-MM-DD) */
   days: string[];
-  /** 그날 칸에 깔 작은 사진 주소 {날짜: 주소}. 없으면(숨긴·지운 사진) 빨간 칸 */
+  /** 그날 칸에 깔 작은 사진 주소 {날짜: 주소}. 없으면(지운 사진) 빨간 칸 */
   photos: Record<string, string>;
   /** 날짜 없는 옛 기록(150 Challenge) */
   legacy: number;
@@ -522,7 +522,7 @@ async function loadBitmaps(urls: Record<string, string>): Promise<Map<string, Im
 
 /**
  * 나의 1년 카드 스토리 1080×1920 (사용자 결정 2026-12-12, 시안 2026-12-02):
- * 큰 숫자(그해 누적/목표) + 1~12월 달력(월요일 시작, 3열×4줄). 인증한 날 칸은 그날 작은 사진, 숨긴·지운 사진은 빨간 칸.
+ * 큰 숫자(그해 누적/목표) + 1~12월 달력(월요일 시작, 3열×4줄). 인증한 날 칸은 그날 작은 사진(나만 보기 사진 포함), 지운 사진은 빨간 칸.
  * 날짜 없는 옛 기록·2+1 보너스는 아래 한 줄.
  */
 export async function makeYearCard(i: YearCardInput): Promise<Blob> {
