@@ -14,7 +14,7 @@ import { isTossAccount, nextRoute, profileComplete, useSession } from '../lib/se
 import { useScreenFocused } from '../lib/useScreenFocused';
 import { supabase } from '../lib/supabase';
 import type { RestoreCandidate } from '../lib/types';
-import { color, line, space, type } from '../theme';
+import { color, space, type } from '../theme';
 import { T } from '../copy/settings';
 import { isMovedToToss, TOSS_MOVE_OPEN } from '../lib/tossMove';
 import { askPush, PUSH_ASK, stopPush } from '../lib/push';

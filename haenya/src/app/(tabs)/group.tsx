@@ -2,7 +2,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../../components/Button';
-import { Label, Notice } from '../../components/Form';
+import { Notice } from '../../components/Form';
 import { PhotoGrid } from '../../components/PhotoGrid';
 import { PublicRank } from '../../components/PublicRank';
 import { IS_TOSS } from '../../lib/target';
@@ -11,7 +11,6 @@ import { PhotoViewer, ViewerPhoto } from '../../components/PhotoViewer';
 import { RankRow } from '../../components/RankRow';
 import { Rule } from '../../components/Rule';
 import { Screen } from '../../components/Screen';
-import { TopBar } from '../../components/TopBar';
 import { checkDate } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
 import { copyOrShareInvite } from '../../lib/invite';
@@ -23,8 +22,7 @@ import { thumbOf } from '../../lib/photos';
 import { GroupTab, groupKey, loadBoard, loadGroupTab, loadMyTab } from '../../lib/tabData';
 import { useSession } from '../../lib/session';
 import { isAnnual, seasonPace } from '../../lib/season';
-import { supabase } from '../../lib/supabase';
-import { color, font, layout, line, radius, space, type } from '../../theme';
+import { color, layout, line, radius, space, type } from '../../theme';
 import { T } from '../../copy/group';
 
 /** 그룹 — 최근 4주 달성 순위 + 이번 주 인증샷 모음 + 초대 링크 */

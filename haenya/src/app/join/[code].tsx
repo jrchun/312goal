@@ -13,7 +13,7 @@ import { track } from '../../lib/track';
 import { supabase } from '../../lib/supabase';
 import { IS_TOSS } from '../../lib/target';
 import type { InvitePreview, RestoreCandidate } from '../../lib/types';
-import { color, line, radius, space, type } from '../../theme';
+import { color, radius, space, type } from '../../theme';
 import { T } from '../../copy/join';
 import { fitHeadline, useHeadlineWidth } from '../../lib/fit';
 import { useHydrated } from '../../lib/useHydrated';

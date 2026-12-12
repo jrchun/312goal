@@ -12,6 +12,7 @@ import { addDays, checkDate, weekName, weekStart } from '../lib/dates';
 import { feedText, type FeedEvent } from '../lib/feed';
 import type { Avatar, Exercise } from '../lib/mochi';
 import { track } from '../lib/track';
+import { useHydrated } from '../lib/useHydrated';
 import { color, font, home, radius, space, type } from '../theme';
 import { T } from '../copy/tour';
 
@@ -45,6 +46,8 @@ function ev(id: number, kind: string, minutesAgo: number, data: FeedEvent['data'
 }
 
 export default function Tour() {
+  // 주차 글자는 화면이 뜬 뒤에만(미리 만든 HTML은 빌드한 주 기준이라 주가 바뀌면 #418, 2026-12-12)
+  const hydrated = useHydrated();
   const today = checkDate();
   const days = useMemo(() => sampleDays(today), [today]);
   const news = useMemo(
@@ -73,7 +76,7 @@ export default function Tour() {
       <View style={styles.tag}>
         <Text style={[type.caption, { color: color.black }]}>{T.tag}</Text>
       </View>
-      <TopBar left={T.group} right={weekName(today)} />
+      <TopBar left={T.group} right={hydrated ? weekName(today) : ''} />
       <Text style={[type.headline, styles.headline]} numberOfLines={1}>{T.headline}</Text>
       <Rule />
       <HomeProgress
