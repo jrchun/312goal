@@ -5,18 +5,21 @@
  * - 이름·약관을 아직 안 정한 사람(처음 온 사람)은 예시 그룹 둘러보기(/tour)로. 이름·약관은 거기서 버튼을 누를 때 묻는다
  *   (2026-12-11 토스 피드백 "로그인·동의 없이도 앱을 둘러볼 수 있게". 예전 소개 한 장 TossIntro를 대신함)
  * - 자동 로그인이 안 됐을 때만 [시작하기]로 다시 (들어오자마자 창을 띄우지 않는다: 앱인토스 규칙).
+ * - 가운데는 예시 인증샷 대신 회색 칸 안에서 기본 했나요정이 달린다(2026-12-12 사용자 결정: 처음 여는 화면이라 캐릭터가 맞다).
+ *   요정 크기는 칸에 맞춰 120의 배수(240 또는 120)로만(도트 정수 배율 규칙).
  */
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { Button } from '../../components/Button';
 import { Notice } from '../../components/Form';
 import { Rule } from '../../components/Rule';
 import { Screen } from '../../components/Screen';
-import { SampleCard } from '../../components/SampleCard';
+import { Mochi } from '../../components/Mochi';
+import { DEFAULT_AVATAR, wallColor } from '../../lib/mochi';
 import { nextRoute, profileComplete, useSession } from '../../lib/session';
 import { useScreenFocused } from '../../lib/useScreenFocused';
-import { color, space, type } from '../../theme';
+import { color, radius, space, type } from '../../theme';
 import { signInWithToss } from '../auth';
 import { BRAND } from '../copy/components';
 import { fitHeadline } from '../../lib/fit';
@@ -66,7 +69,7 @@ export function Landing() {
       <Text style={[type.sentence, styles.sentence]}>
         친구들과 운동 인증을 해요.{'\n'}사진 한 장이면 끝나요.{'\n'}안 하면 친구가 찔러요.
       </Text>
-      <SampleCard />
+      <RunningFairy />
       <View style={styles.actions}>
         <Notice tone="error">{error}</Notice>
         <Button label="시작하기" onPress={start} busy={busy || s.loading} />
@@ -75,7 +78,32 @@ export function Landing() {
   );
 }
 
+/** 회색 칸 안에서 달리는 기본 요정. 칸 크기를 잰 뒤 들어가는 가장 큰 120의 배수(최대 240)로 그린다. */
+function RunningFairy() {
+  const [size, setSize] = useState(0);
+  const onLayout = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    setSize(Math.min(height, width) >= 240 ? 240 : 120);
+  };
+  return (
+    <View style={styles.fairyBox} onLayout={onLayout} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {size ? <Mochi avatar={DEFAULT_AVATAR} exercise="run" size={size} crop="square" motion /> : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  fairyBox: {
+    flex: 1,
+    minHeight: 180,
+    maxHeight: 360,
+    marginTop: space(5),
+    borderRadius: radius.card,
+    backgroundColor: wallColor(DEFAULT_AVATAR),
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    overflow: 'hidden',
+  },
   headline: { color: color.red, paddingTop: space(8), paddingBottom: space(2) },
   sentence: { color: color.black, paddingTop: space(4) },
   actions: { marginTop: 'auto', gap: space(2), paddingTop: space(5), paddingBottom: space(4) },
