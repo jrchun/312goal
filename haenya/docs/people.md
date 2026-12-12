@@ -25,6 +25,7 @@ const uri = personDataUrl({ pose: 'yoga', hair: 'f_bob', hairColor: 'pink', skin
 
 - `profiles.mochi` = `{ "v": 2, "skin": "light", "hair": "f_bob", "hairColor": "brown", "wall": "mint" }`(200자 제한 안). `wall` = 내 벽(요정 뒤 바탕색, `theme.ts` `walls`, 없으면 기본 회색). `v`가 2가 아니면(예전 모찌 설정) 기본 캐릭터로 보이고, 홈에서 한 번 새로 만들기 화면을 띄운다(기억 이름 `mochi-intro-2`).
 - 인증 운동 → 포즈: 근력 strength, 러닝 running, 요가 yoga, 홈트 hometraining. 운동이 없으면 서 있기.
+- 오래 쉰 사람: `days_silent`(마지막 인증 후 지난 날, 인증이 없으면 가입일부터)가 7 이상(`AWAY_DAYS`)이면 운동과 상관없이 `lying`(엎드려 턱 괴고 발 까딱). 홈 진행 카드·내 정보 카드·그룹 순위에 쓴다. 사진 칸의 요정은 그 인증 때 운동 그대로.
 - 부위가 늘면(옷 등) `Avatar`에 칸 추가 → `toAvatar`·`avatarToDb`·`AVATAR_OPTIONS`·꾸미기 화면 줄 하나·문구 두 파일.
 
 ## 포즈
@@ -34,7 +35,7 @@ const uri = personDataUrl({ pose: 'yoga', hair: 'f_bob', hairColor: 'pink', skin
 
 ## 움직임
 
-- 운동 포즈 4개에는 `frames`(몸 + 앞 부분 + 머리 위치 + 보여 줄 시간 ms)가 들어 있다. 근력 8·러닝 6·요가 8·홈트 6장.
+- 운동 포즈 4개에는 `frames`(몸 + 앞 부분 + 머리 위치 + 보여 줄 시간 ms)가 들어 있다. 근력 8·러닝 6·요가 8·홈트 6장. 쉬는 중(`lying`)은 12장(영상 없이 다리만 코드로 기울임, imagegen `people/lying_motion.py`). 다리는 몸 뒤라 front에서 빼서 머리카락이 다리를 덮는다.
 - 웹·토스: `personMotion`이 프레임별 픽셀을 만들고, `Mochi.web.tsx`의 `MotionCanvas`가 canvas 한 칸에 차례로 칠한다. **움직임에 긴 스프라이트 PNG + CSS transform을 쓰지 않는다**: 아이폰 사파리에서 빨강·파랑이 뒤바뀌어 피부가 파랗게 나왔다(2026-12-11). 색 데이터는 정상이었고 PC에선 재현되지 않으니, 그리는 방식을 바꾸면 아이폰 실기기로 확인한다. 높이 100px 미만의 작은 그림과 기기 "동작 줄이기"에선 멈춘 그림. 앱(native)은 아직 멈춘 그림.
 - 프레임 원본: 제미나이 영상 → imagegen `people/build_motion_video.py`(러닝은 `build_motion.py`) → `export.py`.
 

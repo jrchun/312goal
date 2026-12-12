@@ -47,9 +47,13 @@ export function randomAvatar(wall: string = DEFAULT_AVATAR.wall): Avatar {
   return { skin: r(SKIN_IDS), hair: r(HAIR_IDS.filter((h) => h !== 'bald')), hairColor: r(COLOR_IDS), wall };
 }
 
-/** 그릴 때 쓰는 설정. exercise가 없으면 서 있는 모습 */
-export function personSpec(a: Avatar, exercise?: Exercise | null): PersonSpec {
-  return { pose: isExercise(exercise) ? POSE_OF[exercise] : 'stand', skin: a.skin, hair: a.hair, hairColor: a.hairColor };
+/** 오래 쉰 사람: 마지막 인증(없으면 가입일)부터 이만큼 지나면 엎드려 턱 괸 모습 (사용자 요청 2026-12-13). DB days_silent 기준 */
+export const AWAY_DAYS = 7;
+export const isAway = (daysSilent?: number | null) => (daysSilent ?? 0) >= AWAY_DAYS;
+
+/** away면 운동과 상관없이 엎드려 쉬는 모습('lying'). 그릴 때 쓰는 설정. exercise가 없으면 서 있는 모습 */
+export function personSpec(a: Avatar, exercise?: Exercise | null, away = false): PersonSpec {
+  return { pose: away ? 'lying' : isExercise(exercise) ? POSE_OF[exercise] : 'stand', skin: a.skin, hair: a.hair, hairColor: a.hairColor };
 }
 
 /** 꾸미기 화면의 세 줄: 고를 수 있는 값 목록 */

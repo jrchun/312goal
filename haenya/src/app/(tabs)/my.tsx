@@ -9,7 +9,7 @@ import { Rule } from '../../components/Rule';
 import { Screen } from '../../components/Screen';
 import { deleteCheckin, setCheckinPhotoPublic } from '../../lib/account';
 import { Mochi } from '../../components/Mochi';
-import { toAvatar, wallColor } from '../../lib/mochi';
+import { isAway, toAvatar, wallColor } from '../../lib/mochi';
 import { T as MT } from '../../copy/mochi';
 import { photosInWeek } from '../../lib/clip';
 import { checkDate, weekStart } from '../../lib/dates';
@@ -106,7 +106,7 @@ export default function My() {
       {/* 내 요정 카드 (사용자 결정 2026-12-11 A안): 내 벽 색 위에 최근 운동 모습. 누르면 꾸미기(요정·벽) */}
       <Pressable accessibilityRole="button" accessibilityLabel={`${T.mochi} ${T.mochiEdit}`} onPress={() => router.push('/mochi')} style={({ pressed }) => [styles.mochiCard, pressed && { opacity: 0.7 }]}>
         <View style={[styles.mochiWall, { backgroundColor: wallColor(avatar) }]}>
-          <Mochi avatar={avatar} exercise={recentExercise} size={mochiSize.my} />
+          <Mochi avatar={avatar} exercise={recentExercise} away={isAway(board?.find((r) => r.is_me)?.days_silent)} size={mochiSize.my} />
         </View>
         <View style={styles.mochiText}>
           <Text style={[type.rankName, { color: color.black }]}>{T.mochi}</Text>

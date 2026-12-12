@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { needsMochiIntro } from '../../lib/mochiIntro';
-import { toAvatar } from '../../lib/mochi';
+import { isAway, toAvatar } from '../../lib/mochi';
 import { useCache } from '../../lib/cache';
 import { boardKey, loadBoard, loadGroupTab, loadMyTab, MyTab, myKey } from '../../lib/tabData';
 import { TossMoveToast } from '../../components/TossMoveToast';
@@ -340,6 +340,7 @@ export default function Home() {
       <HomeProgress
         avatar={avatar}
         exercise={recentExercise}
+        away={isAway(me?.days_silent)}
         bubble={bubble}
         loaded={!!rows}
         days={myData?.days}

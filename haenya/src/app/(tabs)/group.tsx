@@ -15,7 +15,7 @@ import { checkDate } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
 import { copyOrShareInvite } from '../../lib/invite';
 import { deleteCheckin, setCheckinPhotoPublic } from '../../lib/account';
-import { toAvatar, type Exercise } from '../../lib/mochi';
+import { isAway, toAvatar, type Exercise } from '../../lib/mochi';
 import { useCache } from '../../lib/cache';
 import { FeedEvent, feedClock, feedDay, feedKey, feedText, loadFeed, takeFeedView } from '../../lib/feed';
 import { thumbOf } from '../../lib/photos';
@@ -139,7 +139,7 @@ export default function Group() {
             : r.rank_by === 'week' ? T.thisWeek(r.week_count) : T.weeks(r.rank_weeks)}
           sub={`${r.season_count} / ${r.season_goal}`}
           isMe={r.is_me}
-          mochi={{ avatar: mochiOf(r.user_id), exercise: lastExercise[r.user_id]?.ex }}
+          mochi={{ avatar: mochiOf(r.user_id), exercise: lastExercise[r.user_id]?.ex, away: isAway(r.days_silent) }}
           compact
         />
       ))}
