@@ -35,7 +35,7 @@ const uri = personDataUrl({ pose: 'yoga', hair: 'f_bob', hairColor: 'pink', skin
 
 ## 움직임
 
-- 운동 포즈 4개에는 `frames`(몸 + 앞 부분 + 머리 위치 + 보여 줄 시간 ms)가 들어 있다. 근력 8·러닝 6·요가 8·홈트 6장. 쉬는 중(`lying`)은 12장(영상 없이 다리만 코드로 기울임, imagegen `people/lying_motion.py`). 다리는 몸 뒤라 front에서 빼서 머리카락이 다리를 덮는다.
+- 운동 포즈 4개에는 `frames`(몸 + 앞 부분 + 머리 위치 + 보여 줄 시간 ms)가 들어 있다. 근력 8·러닝 8·요가 8·홈트 6장. 러닝은 2026-12-13 새 영상(imagegen `motion/running_v2`, 90ms)으로 바꿈. 쉬는 중(`lying`)은 12장(영상 없이 다리만 코드로 기울임, imagegen `people/lying_motion.py`). 다리는 몸 뒤라 front에서 빼서 머리카락이 다리를 덮는다.
 - 웹·토스: `personMotion`이 프레임별 픽셀을 만들고, `Mochi.web.tsx`의 `MotionCanvas`가 canvas 한 칸에 차례로 칠한다. **움직임에 긴 스프라이트 PNG + CSS transform을 쓰지 않는다**: 아이폰 사파리에서 빨강·파랑이 뒤바뀌어 피부가 파랗게 나왔다(2026-12-11). 색 데이터는 정상이었고 PC에선 재현되지 않으니, 그리는 방식을 바꾸면 아이폰 실기기로 확인한다. 높이 100px 미만의 작은 그림과 기기 "동작 줄이기"에선 멈춘 그림. 앱(native)은 아직 멈춘 그림.
 - 프레임 원본: 제미나이 영상 → imagegen `people/build_motion_video.py`(러닝은 `build_motion.py`) → `export.py`.
 
