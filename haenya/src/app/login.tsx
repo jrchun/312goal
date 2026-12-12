@@ -13,6 +13,7 @@ import { supabase } from '../lib/supabase';
 import { IS_TOSS } from '../lib/target';
 import { useHydrated } from '../lib/useHydrated';
 import { useScreenFocused } from '../lib/useScreenFocused';
+import { firstRunRoute } from '../lib/mochiIntro';
 import { color, space, type } from '../theme';
 import { CREATE, LOGIN as T } from '../copy/start';
 
@@ -81,13 +82,16 @@ export default function Start() {
       if (!agreedBefore) track('signup_complete', { toss });
       // 그룹이 없고 초대 링크로 온 게 아니면 내 그룹을 여기서 바로 만든다(/create-group을 거치면 읽기가 한 번 더 든다).
       // 실패하면 그냥 넘어가고 /create-group이 다시 시도한다.
+      let made = false;
       if (!s.membership && !next?.startsWith('/join/')) {
-        await supabase.rpc('create_group', { p_name: CREATE.autoName(g).slice(0, 20) });
+        const { error: e3 } = await supabase.rpc('create_group', { p_name: CREATE.autoName(g).slice(0, 20) });
+        made = !e3;
       }
       // 가입 직후엔 알림 동의를 묻지 않는다(2026-12-11 토스 추천 기준: "로그인 직후 연달아" 알림 동의 금지).
       // 동의는 첫 찌르기 뒤·첫 인증 뒤 홈 안내 줄·설정에서만.
       const state = await s.refresh();
-      router.replace(nextRoute(state, next) as never);
+      // 그룹을 막 만든 사람도 초대받은 사람과 같은 첫 흐름(요정 → 0번째 인증) (2026-12-12)
+      router.replace((made && state.membership ? firstRunRoute(state.profile) : nextRoute(state, next)) as never);
     } catch (e) {
       setError(e instanceof Error && e.message === 'SAVE_FAILED' ? T.saveFailed : errorMessage(e));
       setBusy(false);

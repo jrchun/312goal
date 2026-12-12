@@ -109,7 +109,6 @@ select pg_temp.try($$update groups set name = '해킹'$$) as "b가 그룹명 변
 select pg_temp.try(format('update group_members set season_goal = 100 where user_id = %L', pg_temp.uid('b'))) as "b 연간목표 수정",
        (select season_goal from group_members where user_id = pg_temp.uid('b'));
 select pg_temp.try(format('insert into storage.objects (bucket_id,name) values (''checkins'', %L)', :'gid' || '/' || pg_temp.uid('a') || '/fake.jpg')) as "b가 a 폴더에 업로드";
-select pg_temp.try(format('insert into reactions (checkin_id,user_id,emoji) select id, %L, ''fire'' from checkins limit 1', pg_temp.uid('b'))) as "b 반응";
 
 \echo '== 7. 집계 (c: 최근 5주 매주 3회 / d: 지난주만 3회 / 이번 주 미달성)'
 reset role;
@@ -166,8 +165,7 @@ select photo_path, counted as "p2 인정(t 기대)" from checkins where user_id 
 \echo '== 11. 내부 함수는 일반 사용자가 못 부른다'
 set role authenticated; select pg_temp.as_user('m');
 select pg_temp.try(format('select delete_user_account(%L)', pg_temp.uid('a'))) as "남의 계정 삭제 시도",
-       pg_temp.try(format('select release_membership(%L, %L)', pg_temp.uid('a'), :'gid')) as "남을 그룹에서 빼기 시도",
-       pg_temp.try($$select kakao_unlink_target('x')$$) as "웹훅 함수 직접 호출";
+       pg_temp.try(format('select release_membership(%L, %L)', pg_temp.uid('a'), :'gid')) as "남을 그룹에서 빼기 시도";
 
 \echo '== 12. 그룹장 나가기 → 다음 멤버가 그룹장'
 select pg_temp.as_user('a');
@@ -193,10 +191,6 @@ select pg_temp.try(format('select leave_group(%L)', :'solo_gid')) as "솔로 나
 reset role;
 select count(*) as "혼자방 남음(0)" from groups where name = '혼자방';
 
-\echo '== 15. 웹훅용 함수 (service_role)'
-set role service_role;
-select user_id is not null as "찾음", cardinality(photo_paths) >= 0 as ok from kakao_unlink_target('nobody');
-select count(*) as "없는 카카오 id → 0행" from kakao_unlink_target('nobody');
 
 \echo '== 16. 기기 등록: 성/이름 + 4자리 되찾기'
 reset role;
@@ -241,25 +235,9 @@ select is_temp as "임시 표시(t)" from my_pin_status();
 select pg_temp.try($$select set_my_pin('2468')$$) as "새 숫자", (select is_temp from my_pin_status()) as "임시 해제(f)";
 select nickname as "보드에는 이름만" from group_week_board(:'dgid') order by 1;
 
-\echo '== 17. 1회용 이어가기 열쇠'
-reset role; set role authenticated; select set_config('request.jwt.claim.sub', md5('dev1'), false);
-select create_transfer_token() as tok \gset
-select length(:'tok') as "열쇠 길이(48)";
-select pg_temp.try('select * from transfer_tokens') as "열쇠 표 직접 읽기";
-reset role; set role anon; select set_config('request.jwt.claim.sub', '', false);
-select * from redeem_transfer_token(:'tok') as "첫 사용";
-select status as "두 번째 사용(INVALID)" from redeem_transfer_token(:'tok');
-select status as "없는 열쇠(INVALID)" from redeem_transfer_token('nope');
-reset role; update transfer_tokens set expires_at = now() - interval '1 minute';
-set role authenticated; select set_config('request.jwt.claim.sub', md5('dev1'), false);
-select create_transfer_token() as tok2 \gset
-reset role; update transfer_tokens set expires_at = now() - interval '1 second' where token_hash = encode(digest(:'tok2','sha256'),'hex');
-set role anon;
-select status as "만료된 열쇠(INVALID)" from redeem_transfer_token(:'tok2');
-
 \echo '== 18. 탭 묶음 함수'
 reset role; set role authenticated; select set_config('request.jwt.claim.sub', md5('dev1'), false);
-select jsonb_array_length(t->'board') as board_rows, jsonb_typeof(t->'checkins') as checkins, jsonb_typeof(t->'reactions') as reactions from group_tab(:'dgid') t;
+select jsonb_array_length(t->'board') as board_rows, jsonb_typeof(t->'checkins') as checkins from group_tab(:'dgid') t;
 select (t->'stats'->>'season_goal') is not null as has_stats, jsonb_array_length(t->'weeks') > 0 as has_weeks, jsonb_typeof(t->'photos') as photos from my_tab(:'dgid') t;
 select set_config('request.jwt.claim.sub', md5('m'), false);
 select jsonb_array_length(t->'board') as "다른 그룹 사람: 보드 0행" , jsonb_array_length(t->'checkins') as "인증 0" from group_tab(:'dgid') t;
@@ -584,3 +562,8 @@ set role anon;
 select status as "하루 지나면 처음부터(WRONG)" from verify_pin(md5('pinday')::uuid, '0000');
 reset role;
 select day_fails as "다시 1부터(1)", locked_until is null as "안 잠김(t)" from user_pins where user_id = md5('pinday')::uuid;
+
+\echo '== 42. 안 쓰는 표·함수 정리 (2026-12-12)'
+reset role;
+select count(*) as "남은 표(0)" from pg_tables where schemaname = 'public' and tablename in ('reactions', 'push_tokens', 'transfer_tokens');
+select count(*) as "남은 함수(0)" from pg_proc where proname in ('create_transfer_token', 'redeem_transfer_token', 'kakao_unlink_target');

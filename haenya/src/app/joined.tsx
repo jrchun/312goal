@@ -9,7 +9,7 @@ import { displayName, useSession } from '../lib/session';
 import { useScreenFocused } from '../lib/useScreenFocused';
 import { color, space, type } from '../theme';
 import { JOINED as T } from '../copy/start';
-import { needsMochiIntro } from '../lib/mochiIntro';
+import { firstRunRoute } from '../lib/mochiIntro';
 
 /** 그룹 합류 확인: 그룹 정보 + 내 목표(모두 주 3회 · 올해 150을 남은 날만큼, DB가 정함 — 사용자 결정 2026-12-04) */
 export default function Joined() {
@@ -20,7 +20,7 @@ export default function Joined() {
   if (focused && !s.loading && !m) return <Redirect href="/" />;
   if (!m) return <Screen>{null}</Screen>;
 
-  const next = () => router.replace(needsMochiIntro(s.profile) ? '/mochi?first=1&next=/onboarding' : '/onboarding');
+  const next = () => router.replace(firstRunRoute(s.profile) as never);
 
   return (
     <Screen>

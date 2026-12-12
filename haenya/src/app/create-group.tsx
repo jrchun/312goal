@@ -8,12 +8,13 @@ import { errorMessage } from '../lib/errors';
 import { displayName, profileComplete, useSession } from '../lib/session';
 import { supabase } from '../lib/supabase';
 import { useScreenFocused } from '../lib/useScreenFocused';
+import { firstRunRoute } from '../lib/mochiIntro';
 import { color, space, type } from '../theme';
 import { CREATE as T } from '../copy/start';
 
 /**
  * 내 그룹 자동으로 만들기 (/create-group). 그룹 만들기 화면은 없앴다(사용자 결정 2026-12-04):
- * 그룹이 없는 사람(처음 온 사람·그룹을 나간 사람)이 오면 "민지 님의 그룹"을 바로 만들고 홈으로.
+ * 그룹이 없는 사람(처음 온 사람·그룹을 나간 사람)이 오면 "민지네 그룹"을 바로 만들고 요정 만들기·0번째 인증으로(2026-12-12, 초대받은 사람과 같은 흐름).
  * 그룹 이름은 설정에서, 친구 초대는 홈 "첫 주 할 일"에서. 목표는 DB가 정한다(주 3회 · 올해 150, 남은 날만큼).
  * 그룹은 초대 링크로만 들어갈 수 있다(사진을 같이 보니까).
  */
@@ -36,8 +37,9 @@ export default function CreateGroup() {
         making.current = false;
         return;
       }
-      await s.refresh();
-      router.replace('/home');
+      const state = await s.refresh();
+      // 그룹을 막 만든 사람도 초대받은 사람과 같은 첫 흐름(요정 → 0번째 인증) (2026-12-12)
+      router.replace(firstRunRoute(state.profile) as never);
     })();
   }, [ready, tries, s]);
 
