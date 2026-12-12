@@ -28,7 +28,7 @@ function parseCode(input: string): string {
 
 /**
  * 나 이미 있어 — 다른 폰·홈 화면 아이콘·다른 브라우저에서 내 기록 되찾기.
- * 그룹 멤버 목록에서 내 이름을 고르고 숫자 4자리. (5번 틀리면 15분 잠금)
+ * 그룹 멤버 목록에서 내 이름을 고르고 숫자 4자리. (5번 틀리면 15분, 하루 15번 틀리면 하루 잠금)
  */
 export default function Restore() {
   const params = useLocalSearchParams<{ code?: string; user?: string }>();
@@ -40,17 +40,32 @@ export default function Restore() {
   }, [params.code]);
   const [codeInput, setCodeInput] = useState('');
   // 초대 코드 없이: 그룹 목록에서 고르기 (사용자 결정 2026-11-24). 목록에서는 되찾기만 — 새 가입은 초대 링크로
-  const [groups, setGroups] = useState<GroupItem[] | null>(null);
+  const [result, setResult] = useState<{ q: string; list: GroupItem[] } | null>(null);
   const [groupId, setGroupId] = useState('');
-  // 그룹이 많으면(토스판 출시 뒤) 이름으로 거른다
+  // 그룹 이름 앞 두 글자 이상을 쳐야 그 이름으로 시작하는 그룹만 나온다(2026-12-12: 아무나 모든 그룹·멤버 이름을 훑지 못하게)
   const [query, setQuery] = useState('');
-  const q = query.trim().toLowerCase();
-  const shownGroups = groups && q ? groups.filter((g) => g.name.toLowerCase().includes(q)) : groups;
+  const q = query.trim();
   const [byCode, setByCode] = useState(false);
   useEffect(() => {
-    if (params.code || groups) return;
-    supabase.rpc('restore_groups').then(({ data, error }) => (error ? setError('그룹 목록을 못 불러왔다. 새로고침해.') : setGroups((data as GroupItem[]) ?? [])));
-  }, [params.code, groups]);
+    if (params.code || q.length < 2) return;
+    let live = true;
+    const t = setTimeout(() => {
+      supabase.rpc('restore_groups', { p_query: q }).then(({ data, error: e }) => {
+        if (!live) return;
+        if (e) setError('그룹을 못 찾았다. 다시 해봐.');
+        else {
+          setError('');
+          setResult({ q, list: (data as GroupItem[]) ?? [] });
+        }
+      });
+    }, 300);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [params.code, q]);
+  // 지금 친 이름의 결과만 (두 글자 전이거나 아직 찾는 중이면 null)
+  const groups = result && result.q === q && q.length >= 2 ? result.list : null;
   const [list, setList] = useState<RestoreCandidate[] | null>(null);
   const [picked, setPicked] = useState<RestoreCandidate | null>(null);
   const [pin, setPin] = useState('');
@@ -113,17 +128,15 @@ export default function Restore() {
       <Text style={styles.title}>{picked ? `${picked.given_name ?? picked.display_name}?` : '너 누구?'}</Text>
       <Rule />
       <Text style={[type.sentence, styles.sentence]}>
-        {picked ? (picked.claimable ? '처음 왔다. 너 맞으면 들어가서 숫자 4자리 정하자.' : picked.can_pin ? '숫자 4자리 누르면 바로 들어간다.' : picked.toss ? '토스에서 쓰는 계정이다.' : '카카오로 가입한 계정이다.') : found ? '우리 그룹에서 너를 눌러.' : byCode ? '우리 그룹 초대 링크나 코드를 넣어.' : '우리 그룹 골라.'}
+        {picked ? (picked.claimable ? '처음 왔다. 너 맞으면 들어가서 숫자 4자리 정하자.' : picked.can_pin ? '숫자 4자리 누르면 바로 들어간다.' : picked.toss ? '토스에서 쓰는 계정이다.' : '카카오로 가입한 계정이다.') : found ? '우리 그룹에서 너를 눌러.' : byCode ? '우리 그룹 초대 링크나 코드를 넣어.' : '우리 그룹 이름을 쳐.'}
       </Text>
 
       {!found && !byCode ? (
         <View style={styles.groups}>
-          {groups === null && !error ? <Notice>찾는 중.</Notice> : null}
-          {groups && groups.length > 8 ? (
-            <Field label="그룹 이름으로 찾기" value={query} onChangeText={setQuery} maxLength={20} placeholder="운동 4인방" />
-          ) : null}
-          {shownGroups && q && !shownGroups.length ? <Notice>그런 이름의 그룹이 없다.</Notice> : null}
-          {shownGroups?.map((g) => (
+          <Field label="우리 그룹 이름 앞 두 글자" value={query} onChangeText={setQuery} maxLength={20} placeholder="성우네" autoFocus />
+          {q.length >= 2 && groups === null && !error ? <Notice>찾는 중.</Notice> : null}
+          {groups && !groups.length ? <Notice>그 이름으로 시작하는 그룹이 없다.</Notice> : null}
+          {groups?.map((g) => (
             <Pressable
               key={g.group_id}
               accessibilityRole="button"

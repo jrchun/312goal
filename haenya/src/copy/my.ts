@@ -17,6 +17,9 @@ export const T = {
   notStarted: '아직 0번. 첫 인증부터.',
   /** 시작하고 2주 안: 하루치로 연말을 계산하면 엉뚱한 숫자가 나와서 */
   tooEarly: (days: number) => `시작한 지 ${days}일. 연말 예상은 2주 뒤부터.`,
+  /** 2주가 차기 전에 해가 끝날 때(12월에 온 사람) */
+  yearLeft: (days: number, n: number) => `올해 ${days}일 남았다. 목표까지 ${n}회.`,
+  yearDone: '올해 목표 채웠다.',
   weeks: (n: number) => `${n}주`,
   count: (n: number) => `${n}번`,
   streak: '연속 달성',

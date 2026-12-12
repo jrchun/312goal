@@ -464,7 +464,7 @@ export default function Home() {
       />
     </Screen>
     {/* 웹: 토스 정식 오픈 알림(하루 한 번, 2026-12-06). 내 영상 알림은 사용자 요청으로 뺐다(2026-12-06) */}
-    <TossMoveToast />
+    <TossMoveToast ready={!!rows && !showFirstWeek} />
     {/* 토스판: 찌르기 알림을 아직 안 켠 사람에게 한 번 (2026-12-10). 첫 인증 뒤에만 (2026-12-11) */}
     <PushAskToast ready={(myData?.days?.length ?? 0) > 0} />
     </View>

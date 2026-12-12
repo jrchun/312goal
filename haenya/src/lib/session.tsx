@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { clearCache } from './cache';
+import { seasonGoalNow } from './dates';
 import { clearSignedUrls } from './photos';
 import { isServer, supabase } from './supabase';
 import { isTossEmail } from './accounts';
@@ -31,6 +32,11 @@ const Ctx = createContext<SessionState | null>(null);
  * (못 읽은 걸 "없음"으로 치면, 잠깐 인터넷이 끊겼을 때 멀쩡한 계정이 "프로필 미완성"으로 보여
  *  이름·숫자를 다시 정하는 화면으로 가 버린다)
  */
+/** 저장된 목표는 들어온 해의 것 → 지금 해의 목표로 바꿔 둔다(DB season_goal_for와 같은 규칙) */
+function withSeasonGoal(m: Membership): Membership {
+  return { ...m, season_goal: seasonGoalNow(m.season_goal, m.joined_at) };
+}
+
 async function loadUserData(userId: string) {
   const [{ data: profile, error: e1 }, { data: member, error: e2 }, { data: pin, error: e3 }] = await Promise.all([
     supabase.from('profiles').select('id, nickname, family_name, given_name, avatar_url, terms_agreed_at, mochi, league_off').eq('id', userId).maybeSingle(),
@@ -44,7 +50,7 @@ async function loadUserData(userId: string) {
   if (e1 || e2 || e3) throw new Error('LOAD_FAILED');
   return {
     profile: (profile as Profile | null) ?? null,
-    membership: member && member.group ? (member as unknown as Membership) : null,
+    membership: member && member.group ? withSeasonGoal(member as unknown as Membership) : null,
     pin: (pin as PinStatus | null) ?? null,
   };
 }
