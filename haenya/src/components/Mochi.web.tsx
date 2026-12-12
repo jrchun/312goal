@@ -12,19 +12,19 @@ import { useHydrated } from '../lib/useHydrated';
  *   작은 그림(100px 미만, motion으로 바꿀 수 있음)과 기기의 "동작 줄이기"에선 멈춘 그림.
  * - 정적 HTML에는 canvas가 없어서 화면이 뜬 뒤에 그린다.
  */
-export function Mochi({ avatar, exercise, size, style, crop = 'square', motion: wantMotion }: { avatar: Avatar; exercise?: Exercise | null; size?: number; style?: StyleProp<ViewStyle>; crop?: PersonCrop; /** 작아도 움직이게(true) / 커도 멈추게(false). 없으면 100px 이상만 움직인다 */ motion?: boolean }) {
+export function Mochi({ avatar, exercise, away = false, size, style, crop = 'square', motion: wantMotion }: { avatar: Avatar; exercise?: Exercise | null; /** 7일 이상 쉰 사람: 엎드려 발 까딱 */ away?: boolean; size?: number; style?: StyleProp<ViewStyle>; crop?: PersonCrop; /** 작아도 움직이게(true) / 커도 멈추게(false). 없으면 100px 이상만 움직인다 */ motion?: boolean }) {
   const ready = useHydrated();
   const cs = cropSize(crop);
   const exact = !!size && size % cs.h === 0;
   const scale = exact ? size! / cs.h : Math.min(4, Math.max(2, Math.ceil(((size ?? 180) * 2) / cs.h)));
   const img = useMemo(
-    () => (ready ? personImage(personSpec(avatar, exercise), scale, crop) : null),
-    [ready, avatar.skin, avatar.hair, avatar.hairColor, exercise, scale, crop],
+    () => (ready ? personImage(personSpec(avatar, exercise, away), scale, crop) : null),
+    [ready, avatar.skin, avatar.hair, avatar.hairColor, exercise, away, scale, crop],
   );
-  const moving = !!exercise && (wantMotion ?? (!size || size >= 100));
+  const moving = (!!exercise || away) && (wantMotion ?? (!size || size >= 100));
   const motion = useMemo(
-    () => (ready && moving && !reducedMotion() ? personMotion(personSpec(avatar, exercise), crop) : null),
-    [ready, moving, avatar.skin, avatar.hair, avatar.hairColor, exercise, crop],
+    () => (ready && moving && !reducedMotion() ? personMotion(personSpec(avatar, exercise, away), crop) : null),
+    [ready, moving, avatar.skin, avatar.hair, avatar.hairColor, exercise, away, crop],
   );
   const box: ViewStyle = size
     ? { width: Math.round((size * cs.w) / cs.h), height: size }

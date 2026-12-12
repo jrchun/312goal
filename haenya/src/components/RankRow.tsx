@@ -25,7 +25,7 @@ export function RankRow({
   onPoke?: () => void;
   poked?: boolean;
   compact?: boolean;
-  mochi?: { avatar: Avatar; exercise?: Exercise | null };
+  mochi?: { avatar: Avatar; exercise?: Exercise | null; away?: boolean };
 }) {
   const silent = !isMe && (daysSilent ?? 0) >= SILENT_DAYS;
   const av = compact ? 26 : 40;
@@ -35,7 +35,7 @@ export function RankRow({
         <Text numberOfLines={1} style={[styles.rank, rank === 1 && { color: color.red }]}>{rank}</Text>
       ) : null}
       {mochi ? (
-        <Mochi avatar={mochi.avatar} exercise={mochi.exercise} size={mochiSize.rank} />
+        <Mochi avatar={mochi.avatar} exercise={mochi.exercise} away={mochi.away} size={mochiSize.rank} />
       ) : (
         <View style={[styles.avatar, { width: av, height: av, borderRadius: av / 2 }, isMe && styles.avatarMe]}>
           <Text style={[styles.avatarText, isMe && { color: color.textRed }, compact && { fontSize: 12 }]} numberOfLines={1}>

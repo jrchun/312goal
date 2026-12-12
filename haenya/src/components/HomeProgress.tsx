@@ -13,7 +13,7 @@ import { color, font, home, line, mochi as mochiSize, radius, space, type } from
  * 잔디 = 올해 횟수가 인정된 날(`my_tab`의 days, 마이 탭 잔디와 같은 목록). 들어오기 전·앞으로 올 날은 빈 흰 칸, 오늘은 테두리.
  */
 export function HomeProgress({
-  loaded, annual, count, goal, sentence, caption, days, joinedAt, avatar, exercise, bubble,
+  loaded, annual, count, goal, sentence, caption, days, joinedAt, avatar, exercise, away, bubble,
 }: {
   loaded: boolean;
   annual: boolean;
@@ -25,6 +25,8 @@ export function HomeProgress({
   joinedAt?: string;
   avatar?: Avatar;
   exercise?: Exercise | null;
+  /** 7일 이상 인증이 없으면 엎드려 쉬는 모습 (사용자 요청 2026-12-13) */
+  away?: boolean;
   /** 요정 위 말풍선 한 문장 (사용자 결정 2026-12-11 1-A안: 위쪽 빈칸을 채움, 윗선은 큰 숫자와 맞춤) */
   bubble?: string;
 }) {
@@ -56,7 +58,7 @@ export function HomeProgress({
               </View>
             ) : null}
             <View style={[styles.wall, { backgroundColor: wallColor(avatar) }]}>
-              <Mochi avatar={avatar} exercise={exercise} size={mochiSize.home} />
+              <Mochi avatar={avatar} exercise={exercise} away={away} size={mochiSize.home} />
             </View>
           </View>
         ) : null}
