@@ -18,6 +18,9 @@ Supabase 무료 요금제는 자동 백업이 없다(Pro 월 25달러부터 매�
 배포 뒤 첫 실행이 계정을 만든다 → 그 계정 id를 넣는다:
 `bash scripts/db-apply.sh "insert into backup_users (user_id) select id from auth.users where email = 'backup@system.haenya.app' on conflict do nothing"`
 (만든 때·마지막 로그인이 cron 시각과 맞는지 먼저 본다. 남이 먼저 같은 이메일로 만들었으면 서버 로그인이 실패한다.)
+- 가입 때 프로필이 저절로 생긴다(이름 '친구', 그룹 없음 → 어느 화면에도 안 나옴). 지우지 말 것. `cleanup-test-accounts.sh`는 토스 이메일만 '친구' 후보로 보므로 이 계정은 안 잡힌다. 운영자 화면 숫자에서도 뺀다(`admin_dashboard`).
+
+첫 실제 백업(2026-12-13 0시 37분 KST): DB 102KB, 사진 40장 복사(40장에 약 1분 45초). 남은 사진은 다음 실행들이 이어서 복사.
 
 ## 되살리기
 
