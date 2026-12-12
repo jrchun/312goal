@@ -72,13 +72,13 @@ create table if not exists public.user_pins (
 alter table public.user_pins add column if not exists day_fails int not null default 0;
 alter table public.user_pins add column if not exists day_since timestamptz;
 
--- 1회용 이어가기 열쇠: 로그인된 곳에서 만들어 다른 브라우저(Safari·홈 화면 아이콘)로 넘긴다. 해시만 저장
-create table if not exists public.transfer_tokens (
-  token_hash text primary key,
-  user_id    uuid not null references public.profiles (id) on delete cascade,
-  expires_at timestamptz not null,
-  used_at    timestamptz
-);
+-- 안 쓰는 것 정리 (사용자 결정 2026-12-12): 1회용 이어가기 열쇠, 이모지 반응, 앱 단계 푸시 자리, 카카오 연결 해제 함수
+drop function if exists public.create_transfer_token(int);
+drop function if exists public.redeem_transfer_token(text);
+drop function if exists public.kakao_unlink_target(text);
+drop table if exists public.transfer_tokens;
+drop table if exists public.reactions;
+drop table if exists public.push_tokens;
 
 -- 웹 계정 → 토스로 옮기기 (사용자 결정 2026-12-06). 토스 식별키로 만든 가짜 이메일(t…@toss.haenya.app)이 이 표에 있으면
 -- 토스 자동 로그인(/api/toss-login)이 토스 계정 대신 이어 붙인 웹 계정으로 로그인시킨다. 웹 계정은 그대로라 웹에서도 계속 된다.
@@ -174,14 +174,6 @@ create unique index if not exists checkins_one_counted_per_day
   on public.checkins (group_id, user_id, check_date) where counted;
 create index if not exists checkins_group_date on public.checkins (group_id, check_date);
 
-create table if not exists public.reactions (
-  checkin_id uuid not null references public.checkins (id) on delete cascade,
-  user_id    uuid not null references public.profiles (id) on delete cascade,
-  emoji      text not null check (emoji in ('fire', 'muscle', 'clap', 'laugh')), -- 4종, 화면에서 그림으로 바꿔 보여준다
-  created_at timestamptz not null default now(),
-  primary key (checkin_id, user_id, emoji)
-);
-
 create table if not exists public.nudges (
   id         uuid primary key default gen_random_uuid(),
   group_id   uuid not null references public.groups (id) on delete cascade,
@@ -202,15 +194,6 @@ create table if not exists public.group_nudges (
   nudge_date date not null default public.haenya_today(),
   created_at timestamptz not null default now(),
   unique (group_id, from_user, nudge_date)
-);
-
--- 앱 단계(푸시 알림)용 자리
-create table if not exists public.push_tokens (
-  user_id    uuid not null references public.profiles (id) on delete cascade,
-  token      text not null,
-  platform   text not null check (platform in ('ios', 'android', 'web')),
-  created_at timestamptz not null default now(),
-  primary key (user_id, token)
 );
 
 -- 첫 로그인 때 profiles 행을 자동으로 만든다 (카카오 닉네임·프로필 사진).
@@ -319,22 +302,18 @@ alter table public.groups        enable row level security;
 alter table public.group_members enable row level security;
 alter table public.seasons       enable row level security;
 alter table public.checkins      enable row level security;
-alter table public.reactions     enable row level security;
 alter table public.nudges        enable row level security;
 alter table public.group_nudges  enable row level security;  -- 정책 없음 = 함수로만
-alter table public.push_tokens   enable row level security;
 alter table public.user_pins     enable row level security;  -- 정책 없음 = 앱에서 직접 접근 불가
-alter table public.transfer_tokens enable row level security; -- 정책 없음 = 함수로만
 alter table public.toss_links      enable row level security; -- 정책 없음 = 함수로만
 alter table public.toss_move_codes enable row level security; -- 정책 없음 = 함수로만
 alter table public.season_results  enable row level security;
 
 -- 수정 가능한 컬럼을 좁힌다 (예: 본인 role, 그룹 invite_code는 못 바꿈)
 revoke insert, update, delete on public.profiles, public.groups, public.group_members,
-  public.seasons, public.checkins, public.reactions, public.nudges, public.push_tokens
+  public.seasons, public.checkins, public.nudges
   from anon, authenticated;
 revoke all on public.user_pins from anon, authenticated;
-revoke all on public.transfer_tokens from anon, authenticated;
 revoke all on public.toss_links, public.toss_move_codes from anon, authenticated;
 revoke insert, update, delete on public.season_results from anon, authenticated;
 grant insert (id, nickname, avatar_url, terms_agreed_at, family_name, given_name) on public.profiles to authenticated;
@@ -344,8 +323,6 @@ grant update (name)                                      on public.groups to aut
 -- group_members 직접 삭제는 막는다: 나가기는 leave_group()으로만 (그룹장 넘기기·내 인증 정리가 빠지지 않게)
 revoke delete on public.group_members from authenticated;
 grant delete                                             on public.checkins to authenticated;
-grant insert, delete                                     on public.reactions to authenticated;
-grant insert, update, delete                             on public.push_tokens to authenticated;
 
 -- profiles: 본인 + 같은 그룹 멤버 조회, 본인만 생성·수정
 drop policy if exists profiles_select on public.profiles;
@@ -389,19 +366,6 @@ drop policy if exists checkins_delete on public.checkins;
 create policy checkins_delete on public.checkins for delete to authenticated
   using (user_id = auth.uid());
 
--- reactions: 같은 그룹 조회, 본인만 생성·삭제
-drop policy if exists reactions_select on public.reactions;
-create policy reactions_select on public.reactions for select to authenticated
-  using (exists (select 1 from public.checkins c
-                 where c.id = checkin_id and public.is_group_member(c.group_id)));
-drop policy if exists reactions_insert on public.reactions;
-create policy reactions_insert on public.reactions for insert to authenticated
-  with check (user_id = auth.uid() and exists (
-    select 1 from public.checkins c where c.id = checkin_id and public.is_group_member(c.group_id)));
-drop policy if exists reactions_delete on public.reactions;
-create policy reactions_delete on public.reactions for delete to authenticated
-  using (user_id = auth.uid());
-
 -- nudges: 같은 그룹 조회. 생성은 send_nudge()로만
 drop policy if exists nudges_select on public.nudges;
 create policy nudges_select on public.nudges for select to authenticated
@@ -424,11 +388,6 @@ revoke insert, update, delete on public.group_events from anon, authenticated;
 drop policy if exists season_results_select on public.season_results;
 create policy season_results_select on public.season_results for select to authenticated
   using (group_id is not null and public.is_group_member(group_id));
-
--- push_tokens: 본인 것만
-drop policy if exists push_tokens_own on public.push_tokens;
-create policy push_tokens_own on public.push_tokens for all to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
 
 -- ---------------------------------------------------------------------
 -- 6. 그룹 만들기 · 초대 미리보기 · 합류
@@ -1022,9 +981,7 @@ returns jsonb language sql stable as $$
     -- 멤버별 모찌 꾸미기 {user_id: mochi}
     'mochi', coalesce((select jsonb_object_agg(m.user_id, p.mochi) from public.group_members m
                        join public.profiles p on p.id = m.user_id
-                       where m.group_id = p_group_id and p.mochi is not null), '{}'::jsonb),
-    'reactions', coalesce((select jsonb_agg(jsonb_build_object('checkin_id', r.checkin_id, 'user_id', r.user_id, 'emoji', r.emoji))
-                           from public.reactions r join cs on cs.id = r.checkin_id), '[]'::jsonb)
+                       where m.group_id = p_group_id and p.mochi is not null), '{}'::jsonb)
   )
 $$;
 
@@ -1158,18 +1115,6 @@ begin
   if auth.uid() is null then raise exception 'NOT_LOGGED_IN'; end if;
   perform public.delete_user_account(auth.uid());
 end $$;
-
--- 카카오 연결 해제 웹훅용 (서버 전용, service_role): 카카오 회원번호 → 우리 사용자 id + 지울 사진 경로
-create or replace function public.kakao_unlink_target(p_kakao_id text)
-returns table (user_id uuid, photo_paths text[])
-language sql stable security definer set search_path = public, auth as $$
-  select u.id,
-         coalesce((select array_agg(c.photo_path) from public.checkins c where c.user_id = u.id), '{}')
-  from auth.users u
-  where u.raw_user_meta_data ->> 'sub' = p_kakao_id
-     or u.raw_user_meta_data ->> 'provider_id' = p_kakao_id
-  limit 1
-$$;
 
 -- ---------------------------------------------------------------------
 -- 9-2. 기기 등록 로그인: 이름 + 4자리로 되찾기
@@ -1351,45 +1296,6 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------
--- 9-3. 1회용 이어가기 열쇠 (STAGE 7)
--- ---------------------------------------------------------------------
--- 카톡 브라우저 → Safari, Safari → 홈 화면 아이콘으로 옮길 때 숫자 없이 이어지게.
--- 열쇠는 기본 10분, 한 번 쓰면 끝. 서버(/api/transfer)가 쓰면 그 계정 로그인 정보를 돌려준다.
-
-create or replace function public.create_transfer_token(p_minutes int default 10)
-returns text language plpgsql security definer set search_path = public, extensions as $$
-declare
-  t text := encode(gen_random_bytes(24), 'hex');
-begin
-  if auth.uid() is null then raise exception 'NOT_LOGGED_IN'; end if;
-  delete from public.transfer_tokens where user_id = auth.uid() and (expires_at < now() or used_at is not null);
-  insert into public.transfer_tokens (token_hash, user_id, expires_at)
-  values (encode(digest(t, 'sha256'), 'hex'), auth.uid(), now() + make_interval(mins => least(greatest(p_minutes, 1), 30)));
-  return t;
-end $$;
-
-create or replace function public.redeem_transfer_token(p_token text)
-returns table (status text, email text)
-language plpgsql security definer set search_path = public, extensions, auth as $$
-#variable_conflict use_column
-declare
-  r public.transfer_tokens;
-  addr text;
-begin
-  update public.transfer_tokens set used_at = now()
-   where token_hash = encode(digest(p_token, 'sha256'), 'hex') and used_at is null and expires_at > now()
-  returning * into r;
-  if not found then
-    return query select 'INVALID'::text, null::text; return;
-  end if;
-  select a.email into addr from auth.users a where a.id = r.user_id and a.email like '%@users.haenya.app';
-  if addr is null then
-    return query select 'NO_DEVICE_ACCOUNT'::text, null::text; return;
-  end if;
-  return query select 'OK'::text, addr;
-end $$;
-
--- ---------------------------------------------------------------------
 -- 9-4. 소식: 표가 바뀔 때 남기는 것(트리거) + 읽기
 -- ---------------------------------------------------------------------
 
@@ -1497,7 +1403,6 @@ revoke execute on function
   public.release_membership(uuid, uuid),
   public.delete_user_account(uuid),
   public.sync_login_password(uuid, text),
-  public.kakao_unlink_target(text),
   public.promote_next_checkin(),
   public.log_event(uuid, text, uuid, uuid, jsonb, text, timestamptz),
   public.log_goal_change(),
@@ -1507,7 +1412,6 @@ revoke execute on function
   public.handle_new_user()
 from public, anon, authenticated;
 grant execute on function
-  public.create_transfer_token(int),
   public.set_my_pin(text),
   public.my_pin_status(),
   public.reset_member_pin(uuid, uuid),
@@ -1539,8 +1443,8 @@ grant execute on function
   public.week_start(date)
 to authenticated;
 -- 서버(service_role) 전용
-grant execute on function public.kakao_unlink_target(text), public.delete_user_account(uuid) to service_role;
-grant execute on function public.restore_candidates(text), public.verify_pin(uuid, text, text), public.redeem_transfer_token(text),
+grant execute on function public.delete_user_account(uuid) to service_role;
+grant execute on function public.restore_candidates(text), public.verify_pin(uuid, text, text),
   public.claim_account(uuid, text, text), public.restore_groups(text), public.restore_candidates_by_group(uuid) to anon, authenticated;
 revoke execute on function public.resolve_invite(text) from public, anon, authenticated;
 grant execute on function public.get_invite_preview(text), public.haenya_today(),
