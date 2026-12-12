@@ -5,7 +5,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../components/Button';
 import { Notice } from '../components/Form';
 import { useCache } from '../lib/cache';
-import { buildClipInput, ClipHandle, mountClip, saveClip } from '../lib/clip';
+import { buildClipInput, buildGroupClipInput, ClipHandle, mountClip, saveClip } from '../lib/clip';
+import { signedUrls } from '../lib/photos';
+import { supabase } from '../lib/supabase';
 import { checkDate, weekName, weekStart } from '../lib/dates';
 import { displayName, nextRoute, profileComplete, useSession } from '../lib/session';
 import { loadMyTab, MyTab, myKey } from '../lib/tabData';
@@ -17,8 +19,11 @@ import { T } from '../copy/clip';
 /**
  * 내 영상 — 올해 인증샷을 한 번에 (사용자 요청 2026-11-24). 2026-12-04~ 바로 mp4로 구워서 바로 저장.
  * `/clip?week=YYYY-MM-DD`(그 주 월요일) = 그 주 영상(홈 월요일 결산 "내 지난주 영상").
+ * `/clip?group=1` = 그룹 사진 영상(시제품, 사용자 요청 2026-12-12): 올해 내가 볼 수 있는 그룹 사진(공개 + 내 것). 운영자 화면에서 연다.
  * 주소 값은 미리 만든 HTML에 없어서 useHydrated 뒤에만 읽는다(#418).
  */
+type GroupPhotos = { rows: Parameters<typeof buildGroupClipInput>[0]['rows']; urls: Record<string, string> };
+
 export default function Clip() {
   const s = useSession();
   const focused = useScreenFocused();
@@ -34,15 +39,38 @@ export default function Clip() {
   const [saving, setSaving] = useState(false);
   const [baking, setBaking] = useState<[number, number] | null>(null);
   const hydrated = useHydrated();
-  const params = useLocalSearchParams<{ week?: string }>();
+  const params = useLocalSearchParams<{ week?: string; group?: string }>();
   const week = hydrated && typeof params.week === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(params.week) ? weekStart(params.week) : null;
+  const groupMode = hydrated && params.group === '1';
+  const [groupPhotos, setGroupPhotos] = useState<GroupPhotos | null>(null);
 
   useEffect(() => {
-    if (group && uid) loadMyTab(group.id, uid).catch(() => undefined);
-  }, [group, uid]);
+    if (group && uid && !groupMode) loadMyTab(group.id, uid).catch(() => undefined);
+  }, [group, uid, groupMode]);
+
+  // 그룹 영상: 올해 그룹 사진(공개 + 내 것)과 사진 주소
+  useEffect(() => {
+    if (!group || !groupMode) return;
+    let alive = true;
+    (async () => {
+      const { data: rows, error } = await supabase.rpc('group_year_photos', { p_group_id: group.id });
+      if (error) throw new Error(error.message);
+      const list = (rows as GroupPhotos['rows']) ?? [];
+      const urls = await signedUrls(list.map((r) => r.photo_path));
+      if (alive) setGroupPhotos({ rows: list, urls });
+    })().catch(() => alive && setGroupPhotos({ rows: [], urls: {} }));
+    return () => {
+      alive = false;
+    };
+  }, [group, groupMode]);
 
   const input = useMemo(() => {
-    if (!data || !group || !hydrated) return null;
+    if (!group || !hydrated) return null;
+    if (groupMode) {
+      if (!groupPhotos) return null;
+      return buildGroupClipInput({ groupName: group.name, year: Number(checkDate().slice(0, 4)), rows: groupPhotos.rows, urls: groupPhotos.urls });
+    }
+    if (!data) return null;
     return buildClipInput({
       name: displayName(s.profile),
       groupName: group.name,
@@ -55,7 +83,7 @@ export default function Clip() {
     });
     // 사진 목록이 바뀔 때만 다시 만든다 (뒤에서 새로 받아도 재생이 끊기지 않게)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [!!data, group?.id, hydrated, week]);
+  }, [!!data, group?.id, hydrated, week, groupMode, groupPhotos]);
 
   useEffect(() => {
     if (!input || !input.photos.length || !box.current) return;
@@ -76,20 +104,20 @@ export default function Clip() {
     if (!blob || !input) return;
     setSaving(true);
     const ext = blob.type.includes('mp4') ? 'mp4' : 'webm';
-    const r = await saveClip(blob, `haenya-${week ?? input.year}.${ext}`).catch(() => 'cancelled' as const);
+    const r = await saveClip(blob, `haenya-${groupMode ? 'group-' : ''}${week ?? input.year}.${ext}`).catch(() => 'cancelled' as const);
     setSaving(false);
     if (r === 'kakao') setNotice(T.kakao);
     else if (r === 'downloaded') setNotice(T.downloaded);
     else if (r === 'shared') setNotice(T.shared);
   };
 
-  const empty = data && input && !input.photos.length;
+  const empty = input && !input.photos.length;
 
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
       <View style={styles.column}>
         <View style={styles.top}>
-          <Text style={[type.label, { color: color.black }]}>{input?.kind === 'week' ? T.headWeek(input.weekLabel ?? '') : T.head(input?.year ?? '')}</Text>
+          <Text style={[type.label, { color: color.black }]}>{input?.kind === 'week' ? T.headWeek(input.weekLabel ?? '') : input?.kind === 'group' ? T.headGroup(input.year) : T.head(input?.year ?? '')}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel={T.close} hitSlop={12} onPress={close} style={styles.x}>
             <Text style={[type.sentence, { color: color.black }]}>✕</Text>
           </Pressable>
@@ -98,8 +126,8 @@ export default function Clip() {
         {empty ? (
           <View style={styles.empty}>
             <Text style={[type.progress, { color: color.black }]}>{T.zero}</Text>
-            <Text style={[type.sentence, { color: color.black }]}>{input?.kind === 'week' ? T.noWeekPhotos : T.noPhotos}</Text>
-            <Button label={T.upload} onPress={() => router.replace('/checkin')} />
+            <Text style={[type.sentence, { color: color.black }]}>{input?.kind === 'week' ? T.noWeekPhotos : input?.kind === 'group' ? T.noGroupPhotos : T.noPhotos}</Text>
+            {input?.kind === 'group' ? null : <Button label={T.upload} onPress={() => router.replace('/checkin')} />}
           </View>
         ) : (
           <>

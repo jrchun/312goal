@@ -51,4 +51,20 @@ export const CLIP = {
   weekEnd: (label: string, count: number) => `${label} ${count}번 했어요.`,
   weekMet: '주 목표를 채웠어요.',
   weekShort: (left: number) => `${left}번 모자랐어요.`,
+  /** 그룹 사진 영상 (시제품) */
+  groupRecord: (year: number | string) => `${year} 우리 기록`,
+  groupLine: (people: number, photos: number) => `${people}명이 올린 사진 ${photos}장.`,
+};
+
+/** 나의 1년 카드(canvas) 위 글자 (해요체) */
+export const YEAR = {
+  top: (name: string, year: number) => `${name} · ${year} 나의 1년`,
+  pastLabel: (year: number) => `${year}년`,
+  done: '목표를 채웠어요.',
+  left: (n: number) => `목표까지 ${n}번 남았어요.`,
+  short: (n: number) => `${n}번 모자랐어요.`,
+  month: (m: number) => `${m}월`,
+  monthCount: (n: number) => `${n}번`,
+  legacy: (n: number) => `날짜 없는 기록 ${n}번(150 Challenge)`,
+  bonus: (n: number) => `2+1 보너스 ${n}번`,
 };

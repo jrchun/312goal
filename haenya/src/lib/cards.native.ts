@@ -22,3 +22,8 @@ export const makeEventCard = () => notYet();
 export const makeBragCard = (_i: BragCardInput) => notYet();
 export type BragCardInput = { name: string; weekLabel: string; weekCount: number; place: string };
 export const makeInviteCard = (_i: { groupName: string }) => notYet();
+export type YearCardInput = {
+  name: string; year: number; past: boolean; goal: number; days: string[]; photos: Record<string, string>;
+  legacy: number; bonus: number; today: string;
+};
+export const makeYearCard = (_i: YearCardInput) => notYet();

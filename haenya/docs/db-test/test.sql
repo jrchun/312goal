@@ -567,3 +567,23 @@ select day_fails as "다시 1부터(1)", locked_until is null as "안 잠김(t)"
 reset role;
 select count(*) as "남은 표(0)" from pg_tables where schemaname = 'public' and tablename in ('reactions', 'push_tokens', 'transfer_tokens');
 select count(*) as "남은 함수(0)" from pg_proc where proname in ('create_transfer_token', 'redeem_transfer_token', 'kakao_unlink_target');
+
+\echo '== 43. 나의 1년 카드 · 그룹 사진 영상 (2026-12-12)'
+reset role;
+select group_id as ygid, user_id as yme from checkins where photo_path like '%/m.jpg' \gset
+select user_id as yother from group_members where group_id = :'ygid' and user_id <> :'yme' limit 1 \gset
+select id as ynot from groups where id not in (select group_id from group_members where user_id = :'yme') limit 1 \gset
+update checkins set photo_public = false where photo_path like '%/m.jpg';
+set role authenticated; select set_config('request.jwt.claim.sub', :'yme', false);
+select (d ->> 'year')::int = extract(year from haenya_today())::int as "올해(t)", jsonb_array_length(d -> 'days') >= 1 as "인정된 날 있음(t)",
+       (select count(*) from jsonb_array_elements(d -> 'days') x where x ->> 'photo' like '%/m.jpg') as "숨긴 사진 경로는 카드에 안 감(0)",
+       (d ->> 'goal')::int > 0 as "그해 목표(t)", d ? 'legacy' and d ? 'bonus' as "옛 기록·보너스 칸(t)"
+  from (select my_year(:'ygid') d) x;
+select my_year(:'ynot') is null as "내 그룹 아님(t)", my_year(:'ygid', 2001) -> 'days' = '[]'::jsonb as "기록 없는 해(t)";
+select count(*) filter (where photo_path like '%/m.jpg') as "내 숨긴 사진은 나한텐 나옴(1)" from group_year_photos(:'ygid');
+select set_config('request.jwt.claim.sub', :'yother', false);
+select count(*) filter (where photo_path like '%/m.jpg') as "남의 숨긴 사진은 안 나옴(0)", count(*) > 0 as "공개 사진은 나옴(t)" from group_year_photos(:'ygid');
+select count(*) as "남의 그룹 사진(0)" from group_year_photos(:'ynot');
+set role anon; select set_config('request.jwt.claim.sub', '', false);
+select pg_temp.try(format('select * from group_year_photos(%L)', :'ygid')) as "비로그인(ERR)";
+reset role;
