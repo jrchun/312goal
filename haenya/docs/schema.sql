@@ -68,6 +68,9 @@ create table if not exists public.user_pins (
   locked_until timestamptz,
   updated_at   timestamptz not null default now()
 );
+-- 하루 틀린 횟수 (2026-12-12): 15분 잠금만으로는 며칠이면 4자리를 다 넣어 볼 수 있다 → 하루 15번 틀리면 그날은 잠금
+alter table public.user_pins add column if not exists day_fails int not null default 0;
+alter table public.user_pins add column if not exists day_since timestamptz;
 
 -- 1회용 이어가기 열쇠: 로그인된 곳에서 만들어 다른 브라우저(Safari·홈 화면 아이콘)로 넘긴다. 해시만 저장
 create table if not exists public.transfer_tokens (
@@ -439,6 +442,16 @@ returns int language sql immutable as $$
                      / 10) * 10)::int)
 $$;
 
+-- 그해 목표 (2026-12-12): 저장된 season_goal은 '들어온 해'의 목표(늦게 오면 남은 날만큼).
+-- 다음 해부터는 1년이 통째로 남으니 기본 목표(150). 12월에 들어온 사람이 이듬해에도 10회로 남던 문제.
+-- 화면 쪽 같은 규칙: src/lib/dates.ts seasonGoalNow
+create or replace function public.season_goal_for(p_goal int, p_joined timestamptz, p_today date default public.haenya_today())
+returns int language sql stable as $$
+  select case when extract(year from public.to_check_date(p_joined)) < extract(year from p_today)
+              then public.default_season_goal(date_trunc('year', p_today)::date)
+              else p_goal end
+$$;
+
 -- 그룹 만들기: 그룹 생성 + 만든 사람을 그룹장으로 합류. 초대 코드 반환
 -- 목표는 고정(주 3회 · 올해 150, 사용자 결정 2026-12-04): p_weekly_goal·p_season_goal은 예전 앱 호환용으로 받기만 한다
 create or replace function public.create_group(
@@ -687,7 +700,7 @@ begin
                         and sr.year = extract(year from d)), 0)
          + (select count(*)::int from public.event_bonus(p_group_id) e
              where e.user_id = uid and extract(year from e.check_date) = extract(year from d)),
-         gm.season_goal,
+         public.season_goal_for(gm.season_goal, gm.joined_at, d),
          v_bonus,
          case when exists (select 1 from public.season_results sr
                             where sr.group_id = p_group_id and sr.user_id = uid and sr.year = extract(year from d))
@@ -897,7 +910,7 @@ language sql stable as $$
                         where sr.group_id = m.group_id and sr.user_id = m.user_id
                           and sr.year = extract(year from today.d)), 0)
            + coalesce((select bo.n from bonus bo where bo.user_id = m.user_id), 0) as season_count,
-           m.season_goal,
+           public.season_goal_for(m.season_goal, m.joined_at, (select d from today)) as season_goal,
            (select max(c.check_date) from public.checkins c
              where c.group_id = m.group_id and c.user_id = m.user_id and c.counted) as last_check_date,
            public.to_check_date(m.joined_at) as joined_date,
@@ -1173,7 +1186,7 @@ begin
   insert into public.user_pins (user_id, pin_hash, is_temp, failed_count, locked_until, updated_at)
   values (auth.uid(), crypt(p_pin, gen_salt('bf', 8)), false, 0, null, now())
   on conflict (user_id) do update
-    set pin_hash = excluded.pin_hash, is_temp = false, failed_count = 0, locked_until = null, updated_at = now();
+    set pin_hash = excluded.pin_hash, is_temp = false, failed_count = 0, locked_until = null, day_fails = 0, day_since = null, updated_at = now();
   update public.profiles set is_placeholder = false where id = auth.uid() and is_placeholder;
   if found then   -- 미리 만든 자리에 주인이 처음 들어왔다
     perform public.log_event(m.group_id, 'seat', auth.uid(), null)
@@ -1212,15 +1225,21 @@ $$;
 
 -- 초대 코드 없이 되찾기 (사용자 결정 2026-11-24: "너 누구?"에서 그룹 목록을 보고 고른다. 그룹 이름·인원이 누구에게나 보이는 것은 사용자가 감수)
 -- 초대 코드는 돌려주지 않는다 → 목록에서는 이미 멤버인 사람의 되찾기만. 새 가입·미리 만든 자리 첫 입장은 초대 링크로만
-create or replace function public.restore_groups()
+-- 2026-12-12: 그룹 이름 앞 두 글자 이상을 쳐야 그 이름으로 시작하는 그룹만(최대 5개) 나온다.
+-- 친구 공개를 앞두고 아무나 모든 그룹·멤버 이름을 훑어볼 수 없게(되찾는 사람은 자기 그룹 이름을 안다)
+drop function if exists public.restore_groups();
+create or replace function public.restore_groups(p_query text default null)
 returns table (group_id uuid, name text, member_count int)
 language sql stable security definer set search_path = public as $$
   select g.id, g.name, count(m.user_id)::int
   from public.groups g join public.group_members m on m.group_id = g.id
+  where char_length(btrim(coalesce(p_query, ''))) >= 2
+    and left(lower(g.name), char_length(btrim(p_query))) = lower(btrim(p_query))
   group by g.id, g.name
   -- 토스 계정만 있는 그룹은 뺀다: 웹에서 되찾을 사람이 없고, 토스 그룹 이름이 웹에 공개되면 안 된다 (2026-12-03)
   having bool_or(not exists (select 1 from auth.users a where a.id = m.user_id and a.email like '%@toss.haenya.app'))
   order by max(m.joined_at) desc, g.name
+  limit 5
 $$;
 
 drop function if exists public.restore_candidates_by_group(uuid);
@@ -1292,14 +1311,21 @@ begin
     return query select 'LOCKED'::text, null::text; return;
   end if;
   if r.pin_hash = crypt(p_pin, r.pin_hash) then
-    update public.user_pins set failed_count = 0, locked_until = null where user_id = p_user;
+    update public.user_pins set failed_count = 0, locked_until = null, day_fails = 0, day_since = null where user_id = p_user;
     perform public.sync_login_password(p_user, p_password);
     return query select 'OK'::text, addr; return;
   end if;
+  -- 5번 틀리면 15분 잠금. 하루(첫 실수부터 24시간)에 15번 틀리면 그 24시간이 끝날 때까지 잠금
   update public.user_pins
      set failed_count = case when failed_count + 1 >= 5 then 0 else failed_count + 1 end,
-         locked_until = case when failed_count + 1 >= 5 then now() + interval '15 minutes' else null end
-   where user_id = p_user;
+         locked_until = case when failed_count + 1 >= 5 then now() + interval '15 minutes' else null end,
+         day_fails = case when day_since is null or day_since < now() - interval '1 day' then 1 else day_fails + 1 end,
+         day_since = case when day_since is null or day_since < now() - interval '1 day' then now() else day_since end
+   where user_id = p_user
+  returning * into r;
+  if r.day_fails >= 15 then
+    update public.user_pins set locked_until = greatest(r.locked_until, r.day_since + interval '1 day') where user_id = p_user;
+  end if;
   return query select 'WRONG'::text, null::text;
 end $$;
 
@@ -1318,7 +1344,7 @@ begin
   insert into public.user_pins (user_id, pin_hash, is_temp, failed_count, locked_until, updated_at)
   values (p_user, crypt(pin, gen_salt('bf', 8)), true, 0, null, now())
   on conflict (user_id) do update
-    set pin_hash = excluded.pin_hash, is_temp = true, failed_count = 0, locked_until = null, updated_at = now();
+    set pin_hash = excluded.pin_hash, is_temp = true, failed_count = 0, locked_until = null, day_fails = 0, day_since = null, updated_at = now();
   -- 그룹장이 멤버 숫자를 초기화하면 그 멤버로 들어갈 수 있다 → 반드시 소식에 남긴다(몰래 못 하게)
   perform public.log_event(p_group_id, 'pin_reset', auth.uid(), p_user);
   return pin;
@@ -1515,7 +1541,7 @@ to authenticated;
 -- 서버(service_role) 전용
 grant execute on function public.kakao_unlink_target(text), public.delete_user_account(uuid) to service_role;
 grant execute on function public.restore_candidates(text), public.verify_pin(uuid, text, text), public.redeem_transfer_token(text),
-  public.claim_account(uuid, text, text), public.restore_groups(), public.restore_candidates_by_group(uuid) to anon, authenticated;
+  public.claim_account(uuid, text, text), public.restore_groups(text), public.restore_candidates_by_group(uuid) to anon, authenticated;
 revoke execute on function public.resolve_invite(text) from public, anon, authenticated;
 grant execute on function public.get_invite_preview(text), public.haenya_today(),
   public.to_check_date(timestamptz), public.week_start(date)

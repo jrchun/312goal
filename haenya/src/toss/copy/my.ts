@@ -16,6 +16,8 @@ export const T = {
   over: '목표를 넘길 수 있어요.',
   notStarted: '첫 인증을 하면 연말 예상이 나와요.',
   tooEarly: (days: number) => `시작한 지 ${days}일째예요. 연말 예상은 2주 뒤부터 보여요.`,
+  yearLeft: (days: number, n: number) => `올해 ${days}일 남았어요. 목표까지 ${n}회예요.`,
+  yearDone: '올해 목표를 채웠어요.',
   weeks: (n: number) => `${n}주`,
   count: (n: number) => `${n}번`,
   streak: '연속 달성',

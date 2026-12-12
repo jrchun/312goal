@@ -15,6 +15,17 @@ function parse(d: string): Date {
   return new Date(`${d}T00:00:00Z`);
 }
 
+/** 1년이 통째로 남았을 때의 연간 목표 (DB default_season_goal의 1월 1일 값) */
+export const FULL_SEASON_GOAL = 150;
+
+/**
+ * 그해 목표: 들어온 해에는 저장된 목표(늦게 오면 남은 날만큼), 다음 해부터는 150.
+ * DB season_goal_for와 같은 규칙(2026-12-12). 12월에 들어온 사람이 이듬해에도 10회로 남지 않게.
+ */
+export function seasonGoalNow(goal: number, joinedAt: string, today: string = checkDate()): number {
+  return checkDate(new Date(joinedAt)).slice(0, 4) < today.slice(0, 4) ? FULL_SEASON_GOAL : goal;
+}
+
 /** 날짜가 속한 주의 월요일 */
 export function weekStart(d: string): string {
   const x = parse(d);

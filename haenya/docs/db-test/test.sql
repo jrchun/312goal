@@ -356,7 +356,11 @@ select set_config('request.jwt.claim.sub', md5('dev1'), false);
 select pg_temp.try(format('select remove_checkin_photo(%L)', :'pcid')) as "남의 인증은 안 됨(ERR)";
 
 -- 초대 코드 없이 되찾기: 그룹 목록 + 그룹의 멤버 (코드는 안 나온다, claimable 항상 false)
-select name, member_count from restore_groups() order by name;
+select count(*) as "검색어 없으면 그룹 안 보임(0)" from restore_groups();
+select count(*) as "한 글자는 안 됨(0)" from restore_groups('기');
+select name, member_count from restore_groups('기기') order by name;
+select count(*) as "중간 글자로는 못 찾음(0)" from restore_groups('인방');
+select name as "앞 두 글자 + 대소문자·공백 무시" from restore_groups('  운동 ') order by name;
 select display_name, can_pin, claimable from restore_candidates_by_group((select id from groups order by created_at limit 1)) order by 1;
 
 \echo '== 23. 연말 2+1 이벤트 (12-01~12-31, 연속 짝수째 날 +1, 올해 누적에만)'
@@ -553,3 +557,30 @@ select (d -> 'summary' ->> 'users')::int > 0 as "회원 수(t)", (d -> 'summary'
 set role anon; select set_config('request.jwt.claim.sub', '', false);
 select pg_temp.try('select admin_dashboard()') as "비로그인(ERR)";
 reset role;
+
+\echo '== 40. 그해 목표: 들어온 해엔 저장된 목표, 다음 해부터 150 (2026-12-12)'
+select season_goal_for(10, now()) as "올해 들어옴(10)", season_goal_for(10, now() - interval '400 days') as "작년에 들어옴(150)",
+       season_goal_for(200, now() - interval '400 days') as "작년 각자 목표도 새해엔(150)";
+select user_id as goaluid from group_members where group_id = :'gid' limit 1 \gset
+update group_members set season_goal = 10, joined_at = now() - interval '400 days' where user_id = :'goaluid';
+select season_goal as "순위표 목표(150)" from group_week_board(:'gid') where user_id = :'goaluid';
+
+\echo '== 41. 숫자 4자리 하루 15번 틀리면 그날 잠금 (2026-12-12)'
+reset role;
+insert into auth.users (id, email) values (md5('pinday')::uuid, 'pinday@users.haenya.app');
+insert into user_pins (user_id, pin_hash, day_fails, day_since) values (md5('pinday')::uuid, crypt('2580', gen_salt('bf', 4)), 13, now() - interval '1 hour');
+set role anon; select set_config('request.jwt.claim.sub', '', false);
+select status as "14번째 틀림(WRONG)" from verify_pin(md5('pinday')::uuid, '0000');
+select status as "맞는 숫자(OK, 아직 안 잠김)" from verify_pin(md5('pinday')::uuid, '2580');
+reset role;
+update user_pins set day_fails = 14, day_since = now() - interval '1 hour' where user_id = md5('pinday')::uuid;
+set role anon;
+select status as "15번째 틀림(WRONG)" from verify_pin(md5('pinday')::uuid, '0000');
+select status as "그날은 맞아도(LOCKED)" from verify_pin(md5('pinday')::uuid, '2580');
+reset role;
+select locked_until > now() + interval '20 hours' as "약 하루 잠금(t)" from user_pins where user_id = md5('pinday')::uuid;
+update user_pins set locked_until = null, day_fails = 14, day_since = now() - interval '25 hours' where user_id = md5('pinday')::uuid;
+set role anon;
+select status as "하루 지나면 처음부터(WRONG)" from verify_pin(md5('pinday')::uuid, '0000');
+reset role;
+select day_fails as "다시 1부터(1)", locked_until is null as "안 잠김(t)" from user_pins where user_id = md5('pinday')::uuid;

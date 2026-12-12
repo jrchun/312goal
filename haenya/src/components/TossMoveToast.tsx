@@ -12,12 +12,13 @@ const KEY = 'haenya:toss-move-toast';
 /**
  * 웹 홈 아래 알림 "이제 토스에서도 된다." (2026-12-06, 웹 계정 → 토스로 옮기기). 하루 한 번, 아직 안 옮긴 사람만, 닫을 때까지.
  * 누르면 /moving(이사 안내 포스터).
+ * ready=false 동안은 띄우지 않는다: 처음 온 사람의 '첫 주 할 일'을 가리던 문제(2026-12-12) → 첫 주 할 일이 끝난 뒤에.
  */
-export function TossMoveToast() {
+export function TossMoveToast({ ready = true }: { ready?: boolean }) {
   const [state, setState] = useState<'wait' | 'show' | 'off'>(IS_TOSS || !TOSS_MOVE_OPEN ? 'off' : 'wait');
 
   useEffect(() => {
-    if (state !== 'wait') return;
+    if (state !== 'wait' || !ready) return;
     if (Platform.OS !== 'web') return setState('off');
     const today = checkDate();
     try {
@@ -37,7 +38,7 @@ export function TossMoveToast() {
       },
       () => setState('off'),
     );
-  }, [state]);
+  }, [state, ready]);
 
   if (state !== 'show') return null;
   return (

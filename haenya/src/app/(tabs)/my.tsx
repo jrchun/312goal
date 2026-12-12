@@ -31,8 +31,11 @@ export default function My() {
   const stats = data?.stats ?? null;
   const weeks = data?.weeks ?? [];
   const photos = data?.photos ?? [];
-  // 올해 영상이 지난주보다 몇 장 늘었나 = 이번 주에 올린 사진 수
-  const grew = photosInWeek(photos.filter((p) => p.check_date.startsWith(checkDate().slice(0, 4))), weekStart(checkDate()));
+  // 올해 영상이 지난주보다 몇 장 늘었나 = 이번 주에 올린 사진 수.
+  // 지난주까지 한 장도 없었으면(처음 온 주) "지난주보다"가 어색해서 그냥 "내 영상 보기" (2026-12-12)
+  const yearPhotos = photos.filter((p) => p.check_date.startsWith(checkDate().slice(0, 4)));
+  const thisWeek = photosInWeek(yearPhotos, weekStart(checkDate()));
+  const grew = thisWeek < yearPhotos.length ? thisWeek : 0;
   const urls = data?.urls ?? {};
   const [open, setOpen] = useState<string | null>(null);
   const avatar = useMemo(() => toAvatar(profile?.mochi), [profile?.mochi]);
@@ -60,6 +63,9 @@ export default function My() {
   const start = board?.find((r) => r.is_me)?.start_date;
   const sinceStart = start ? Math.round((Date.parse(`${checkDate()}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86400000) + 1 : null;
   const short = goal - projected;
+  // 올해 남은 날(오늘 포함). 2주가 차기 전에 해가 끝나면 "연말 예상은 2주 뒤부터" 대신 남은 날과 남은 횟수 (2026-12-12)
+  const today = checkDate();
+  const daysLeft = Math.round((Date.parse(`${today.slice(0, 4)}-12-31T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000) + 1;
 
   const viewerPhotos: ViewerPhoto[] = useMemo(
     () =>
@@ -116,7 +122,7 @@ export default function My() {
           // 아직 한 번도 안 했으면 "연말 0회. N회 모자람" 대신 (막 시작한 사람에게 가혹해서, 2026-12-03)
           T.notStarted
         ) : sinceStart != null && sinceStart < 14 ? (
-          T.tooEarly(sinceStart)
+          daysLeft <= 14 - sinceStart ? (goal - count > 0 ? T.yearLeft(daysLeft, goal - count) : T.yearDone) : T.tooEarly(sinceStart)
         ) : (
           <>
             {T.paceBefore}<Text style={{ color: color.textRed }}>{T.times(projected)}</Text>{T.paceAfter}{' '}

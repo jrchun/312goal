@@ -20,7 +20,7 @@ export const messages: Record<string, string> = {
   PHOTO_DELETE_FAILED: '사진을 지우지 못했어요. 다시 시도해 주세요.',
   BAD_PIN: '숫자 4자리로 입력해 주세요.',
   WRONG: '숫자가 맞지 않아요.',
-  LOCKED: '너무 많이 틀렸어요. 15분 뒤에 다시 시도해 주세요.',
+  LOCKED: '너무 많이 틀려서 잠겼어요. 나중에 다시 시도하거나 그룹장에게 숫자 초기화를 부탁해 주세요.',
   NO_PIN: '숫자를 정하지 않은 계정이에요. 그룹장에게 초기화를 부탁해 주세요.',
   NOT_OWNER: '그룹장만 할 수 있어요.',
   REGISTER_FAILED: '시작하지 못했어요. 잠시 뒤에 다시 시도해 주세요.',
