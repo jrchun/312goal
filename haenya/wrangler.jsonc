@@ -22,5 +22,9 @@
   // 토스 미니앱 로그인(/api/toss-login)이 앱인토스 파트너 API를 부를 때 쓰는 mTLS 인증서(앱인토스 콘솔에서 발급,
   // `wrangler mtls-certificate upload`로 이 계정에 올림, 2026-12-02). 키 파일은 저장소에 없다. 코드에서는 env.TOSS_MTLS.fetch.
   "mtls_certificates": [{ "binding": "TOSS_MTLS", "certificate_id": "3d3333a2-7352-4661-856d-bee52573d47c" }],
+  // 자동 백업 (사용자 결정 2026-12-12): 30분마다 worker/backup.ts. KV 이름공간은 id 없이 두면 배포 때 wrangler가 만든다
+  // (자동 만들기, wrangler 4.45+). 되살리는 법 docs/backup.md
+  "triggers": { "crons": ["7,37 * * * *"] },
+  "kv_namespaces": [{ "binding": "BACKUP" }],
   "observability": { "enabled": true }
 }
