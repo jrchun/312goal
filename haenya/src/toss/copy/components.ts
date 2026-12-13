@@ -2,9 +2,6 @@
 export const BRAND = '했나요?';
 
 export const T = {
-  moveToastLabel: '토스 정식 오픈 보기',
-  moveToastTitle: '토스에서 정식 오픈했어요.',
-  moveToastBody: '기록 그대로 이어서 해요. 웹도 계속 돼요.',
   closeNotice: '알림 닫기',
   pushToastLabel: '찌르기 알림 켜기',
   pushToastTitle: '친구가 찌르면 알려드릴까요?',

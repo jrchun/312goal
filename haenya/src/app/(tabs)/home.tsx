@@ -3,7 +3,6 @@ import { needsMochiIntro } from '../../lib/mochiIntro';
 import { isAway, toAvatar } from '../../lib/mochi';
 import { useCache } from '../../lib/cache';
 import { boardKey, loadBoard, loadGroupTab, loadMyTab, MyTab, myKey } from '../../lib/tabData';
-import { TossMoveToast } from '../../components/TossMoveToast';
 import { PushAskToast } from '../../components/PushAskToast';
 import { YearCardAsk } from '../../components/YearCardAsk';
 import { photosInWeek } from '../../lib/clip';
@@ -465,8 +464,6 @@ export default function Home() {
         onClose={() => setPicker(false)}
       />
     </Screen>
-    {/* 웹: 토스 정식 오픈 알림(하루 한 번, 2026-12-06). 내 영상 알림은 사용자 요청으로 뺐다(2026-12-06) */}
-    <TossMoveToast ready={!!rows && !showFirstWeek} />
     {/* 토스판: 찌르기 알림을 아직 안 켠 사람에게 한 번 (2026-12-10). 첫 인증 뒤에만 (2026-12-11) */}
     <PushAskToast ready={(myData?.days?.length ?? 0) > 0} />
     {/* 나의 1년 카드 확인 창 (12월·1월 한 번씩, 2026-12-12). 첫 주 할 일·요정 처음 만들기가 먼저 */}

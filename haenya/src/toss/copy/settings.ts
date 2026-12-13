@@ -40,8 +40,6 @@ export const T = {
   copied: '복사했어요.',
   deleteCheckin: '내 인증 지우기',
   deleteCheckinNote: '마이 화면에서 사진을 누르면 지울 수 있어요.',
-  move: '예전 기록 가져오기',
-  moveNote: '웹에서 쓰던 기록을 이 계정으로 가져와요.',
   logout: '로그아웃',
   danger: '그룹·계정',
   leaveWarn: (owner: boolean) =>
