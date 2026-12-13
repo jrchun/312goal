@@ -64,18 +64,10 @@ const dark: Palette = {
 };
 
 /**
- * 웹판 밝게: 바탕만 예전 크림(사용자 요청 2026-12-05 "배경은 기존처럼 크림"). 토스판은 흰 바탕 그대로.
- * 연회색 칸·선은 크림 위에서 푸르게 떠 보여서 같은 계열의 진한 크림으로 맞췄다.
+ * 웹판 밝게: 토스판과 같은 흰 바탕(사용자 결정 2026-12-13 "디자인은 토스판으로 맞춘다").
+ * 예전(2026-12-05~12-13)엔 바탕만 크림 #F1EDE4(칸 #E8E3D8·선 #E0DACD·체크 #CCC5B6)이었다. 크림은 아이콘·링크 미리보기 그림에만 남는다.
  */
-const webLight: Palette = {
-  ...light,
-  cream: '#F1EDE4',
-  surface: '#E8E3D8',
-  panel: '#E8E3D8',
-  mochiBg: '#E8E3D8',
-  line: '#E0DACD',
-  checkLine: '#CCC5B6',
-};
+const webLight: Palette = light;
 
 /** 어둡게에서도 안 바뀌는 색 — CSS 변수 대신 값 그대로(SVG 선 색 등에도 쓸 수 있게) */
 const FIXED = new Set<keyof Palette>(['onRed', 'ink', 'paper', 'meTag', 'gold']);

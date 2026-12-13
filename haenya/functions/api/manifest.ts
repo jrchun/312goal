@@ -13,8 +13,8 @@ export async function onRequestGet({ request }: { request: Request }): Promise<R
     start_url: safeStart,
     scope: '/',
     display: 'standalone',
-    background_color: '#F1EDE4',
-    theme_color: '#F1EDE4',
+    background_color: '#FFFFFF',
+    theme_color: '#FFFFFF',
     icons: [
       { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
       { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },

@@ -24,8 +24,8 @@
       "bundler": "metro",
       "name": "했냐",
       "shortName": "했냐",
-      "backgroundColor": "#F1EDE4",
-      "themeColor": "#F1EDE4",
+      "backgroundColor": "#FFFFFF",
+      "themeColor": "#FFFFFF",
       "lang": "ko"
     },
     "plugins": [
