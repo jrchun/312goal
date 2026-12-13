@@ -8,7 +8,7 @@ export const T = {
   codeLabel: '시험용 코드 · 10분',
   open: '토스에서 열기',
   copy: '코드 복사하기',
-  copied: '복사했다. 토스에 붙여 넣어.',
+  copied: '복사했다. 토스에 붙여넣어.',
   copyFailed: '복사가 안 됐다. 코드를 길게 눌러 복사해.',
   howTo: '토스 시험 앱 링크 끝에 &move=코드 를 붙여 연다. 출시 뒤엔 안 보인다.',
   again: '새 코드 만들기',

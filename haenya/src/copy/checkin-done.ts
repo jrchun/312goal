@@ -22,5 +22,5 @@ export const T = {
   unverifiedNote: '촬영 날짜가 없는 사진이라 "날짜 미확인"으로 남는다. 판단은 친구들 몫.',
   toKakao: '단톡방에 "나 했다" 던지기',
   toStory: '인스타 스토리로 저장',
-  later: '나중에, 홈으로',
+  later: '나중에. 홈으로',
 };
