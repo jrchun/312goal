@@ -16,7 +16,6 @@ import { supabase } from '../lib/supabase';
 import type { RestoreCandidate } from '../lib/types';
 import { color, space, type } from '../theme';
 import { T } from '../copy/settings';
-import { isMovedToToss, TOSS_MOVE_OPEN } from '../lib/tossMove';
 import { askPush, PUSH_ASK, stopPush } from '../lib/push';
 
 type Msg = { text: string; tone: 'info' | 'error' } | null;
@@ -57,13 +56,6 @@ export default function Settings() {
     );
   }, [isOwner, g, uid]);
 
-  // 웹: 이미 토스로 옮긴 계정이면 [토스로 옮기기]를 숨긴다
-  const [moved, setMoved] = useState<boolean | null>(null);
-  useEffect(() => {
-    if (IS_TOSS || !TOSS_MOVE_OPEN || !uid) return;
-    isMovedToToss().then(setMoved, () => setMoved(null));
-  }, [uid]);
-
   // 토스판: 찌르기 알림 켜짐 여부 (템플릿 검수 통과 전에는 칸 자체가 없다)
   const [pushOn, setPushOn] = useState<boolean | null>(null);
   useEffect(() => {
@@ -86,9 +78,6 @@ export default function Settings() {
     }
     setBusy(null);
   };
-
-  // 토스판에는 메뉴를 두지 않는다(2026-12-07 검수 반려: 토스 안 코드 입력 = 자체 로그인으로 봄). 웹 [토스에서 열기] 링크로만
-  const showMove = !IS_TOSS && TOSS_MOVE_OPEN && moved === false;
 
   const say = (key: string, text: string, tone: 'info' | 'error' = 'info') => setMsg((x) => ({ ...x, [key]: { text, tone } }));
 
@@ -271,16 +260,9 @@ export default function Settings() {
       ) : null}
 
       <Group title={T.groupAccount} />
-      {/* 웹 계정 → 토스로 옮기기 (2026-12-06). 웹: 토스판 받는 쪽이 출시된 뒤(TOSS_MOVE_OPEN)·아직 안 옮겼을 때 / 토스판: 아직 토스 계정일 때(가져오기) */}
-      {showMove ? (
-        <Section first>
-          <Button variant="secondary" label={T.move} onPress={() => router.push(IS_TOSS ? '/move' : '/moving')} />
-          <Text style={type.caption}>{T.moveNote}</Text>
-        </Section>
-      ) : null}
       {/* 토스 계정은 로그아웃이 없다(토스 앱에서 열면 다시 자동으로 들어온다) */}
       {isTossAccount(s) ? null : (
-      <Section first={!showMove}>
+      <Section first>
         <Button
           variant="secondary"
           label={T.logout}
@@ -293,7 +275,7 @@ export default function Settings() {
       </Section>
       )}
 
-      <Section first={isTossAccount(s) && !showMove}>
+      <Section first={isTossAccount(s)}>
         <Label>{T.danger}</Label>
         <Notice tone={msg.danger?.tone}>{msg.danger?.text}</Notice>
         {g ? (

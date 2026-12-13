@@ -28,6 +28,8 @@
 
 ## 웹판 · 토스판 두 벌
 
+- **웹이 기준(사용자 결정 2026-12-13)**: 새 기능·수정은 웹에 먼저, 토스는 번들로 따라간다. 토스 전용 기능(리그·토스 로그인·알림 등)만 예외. **웹에서 토스로 옮기라는 안내·버튼·링크를 다시 만들지 않는다.**
+- 화면 구조·모양은 웹·토스 같게(토스판 구조 기준). 단 웹은 토스처럼 보이면 안 된다: 토스 글꼴(Toss Product Sans는 토스 빌드만)·토스 파랑·토스 로고 느낌 금지, 했냐 빨강·했나요정 유지.
 - 토스 빌드(`npm run build:ait`, `EXPO_PUBLIC_TARGET=toss`)는 `src/toss/`의 **같은 경로 파일**을 원래 파일 대신 끼운다(`metro.config.js`). 새로 만들면 `src/toss/_check.ts`에 한 줄. 토스 SDK는 `src/toss/sdk.ts`에서만.
 - `src/app/`·`+html`은 못 갈아 끼우니 작은 차이는 `IS_TOSS`, 큰 차이는 부품으로 빼서 갈아 끼운다.
 - **문구**: 화면 문구는 `src/copy/<화면>.ts`(웹, 반말) + `src/toss/copy/<화면>.ts`(토스, 해요체). 새 문구는 **두 파일 다**(빠지면 typecheck 오류). 약관 본문 `src/components/docs/`(토스 `src/toss/components/docs/`).
@@ -107,5 +109,4 @@ bash scripts/cleanup-test-accounts.sh   # 테스트 계정 찾기 (--delete 로 
 
 ## 라우트
 
-`/` 첫 화면 · `/join/[code]` 초대 · `/login` 시작하기 · `/restore` 되찾기 · `/joined` 합류 확인 · `/create-group`(화면 없음) · `/onboarding` 0번째 인증 · `/home` `/group` `/my` 탭 · `/checkin` 인증샷(사이트 안 카메라 `CameraBox`) · `/checkin-done` 완료+카드 · `/settings` · `/mochi` 요정 꾸미기 · `/clip` 내 영상(`?week=`) · `/event` 연말 2+1(12월만) · `/move` 토스로 옮기기 · `/moving` 토스 오픈 포스터 · `/poked` 찌르기 알림 착지(찌른 사람 인증샷 + 둘 비교) · `/year` 나의 1년 카드(12월 올해·1월 작년, 홈 확인 창 `YearCardAsk`·마이 탭 링크) · `/admin` 운영자(그룹 사진 영상 시제품 `/clip?group=1`) · `/terms` `/privacy` · `/debug/photo` `/debug/video` 진단용.
-`/move`·`/moving`·웹 홈 토스 알림은 `TOSS_MOVE_OPEN`(`src/lib/tossMove.ts`)이 켜야 보인다(시험은 `?preview=1`).
+`/` 첫 화면 · `/join/[code]` 초대 · `/login` 시작하기 · `/restore` 되찾기 · `/joined` 합류 확인 · `/create-group`(화면 없음) · `/onboarding` 0번째 인증 · `/home` `/group` `/my` 탭 · `/checkin` 인증샷(사이트 안 카메라 `CameraBox`) · `/checkin-done` 완료+카드 · `/settings` · `/mochi` 요정 꾸미기 · `/clip` 내 영상(`?week=`) · `/event` 연말 2+1(12월만) · `/move`(토스판만: 옛 웹→토스 옮기기 코드 받기, 웹은 첫 화면으로) · `/poked` 찌르기 알림 착지(찌른 사람 인증샷 + 둘 비교) · `/year` 나의 1년 카드(12월 올해·1월 작년, 홈 확인 창 `YearCardAsk`·마이 탭 링크) · `/admin` 운영자(그룹 사진 영상 시제품 `/clip?group=1`) · `/terms` `/privacy` · `/debug/photo` `/debug/video` 진단용.

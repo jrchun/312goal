@@ -11,6 +11,7 @@
  *  - canvas(공유 카드·영상)는 CSS 변수를 못 읽으니 paint(밝게 색 그대로)를 쓴다.
  */
 import { Platform } from 'react-native';
+import { IS_TOSS } from './lib/target';
 
 const light = {
   cream: '#FFFFFF', // 바탕. 검정 블록 위 글자색으로도 쓰인다(어둡게에선 둘 다 뒤집혀 그대로 읽힘)
@@ -99,9 +100,10 @@ export function colorCss(web: boolean): string {
 export const pageColor = { toss: light.cream, light: webLight.cream, dark: dark.cream };
 
 const web = Platform.OS === 'web';
-// 토스 앱은 Toss Product Sans 를 갖고 있으면 그걸, 없으면 Gothic A1
+// 본문 글꼴: Gothic A1. 토스판만 토스 앱에 있는 Toss Product Sans 를 먼저 쓴다(웹은 토스처럼 보이지 않게 — 2026-12-13 사용자 결정)
+const BODY_FONT = IS_TOSS ? "'Toss Product Sans', 'Gothic A1', sans-serif" : "'Gothic A1', sans-serif";
 const gothic = (nativeName: string, weight: '400' | '600' | '800') =>
-  web ? { fontFamily: "'Toss Product Sans', 'Gothic A1', sans-serif", fontWeight: weight } : { fontFamily: nativeName };
+  web ? { fontFamily: BODY_FONT, fontWeight: weight } : { fontFamily: nativeName };
 
 export const font = {
   display: web ? { fontFamily: "'Black Han Sans', sans-serif" } : { fontFamily: 'BlackHanSans_400Regular' },

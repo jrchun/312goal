@@ -10,16 +10,15 @@
  */
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '../../components/Button';
 import { Notice } from '../../components/Form';
 import { Rule } from '../../components/Rule';
 import { Screen } from '../../components/Screen';
-import { Mochi } from '../../components/Mochi';
-import { DEFAULT_AVATAR, wallColor } from '../../lib/mochi';
+import { RunningFairy } from '../../components/RunningFairy';
 import { nextRoute, profileComplete, useSession } from '../../lib/session';
 import { useScreenFocused } from '../../lib/useScreenFocused';
-import { color, radius, space, type } from '../../theme';
+import { color, space, type } from '../../theme';
 import { signInWithToss } from '../auth';
 import { BRAND } from '../copy/components';
 import { fitHeadline } from '../../lib/fit';
@@ -78,32 +77,7 @@ export function Landing() {
   );
 }
 
-/** 회색 칸 안에서 달리는 기본 요정. 칸 크기를 잰 뒤 들어가는 가장 큰 120의 배수(최대 240)로 그린다. */
-function RunningFairy() {
-  const [size, setSize] = useState(0);
-  const onLayout = (e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    setSize(Math.min(height, width) >= 240 ? 240 : 120);
-  };
-  return (
-    <View style={styles.fairyBox} onLayout={onLayout} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {size ? <Mochi avatar={DEFAULT_AVATAR} exercise="run" size={size} crop="square" motion /> : null}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  fairyBox: {
-    flex: 1,
-    minHeight: 180,
-    maxHeight: 360,
-    marginTop: space(5),
-    borderRadius: radius.card,
-    backgroundColor: wallColor(DEFAULT_AVATAR),
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    overflow: 'hidden',
-  },
   headline: { color: color.red, paddingTop: space(8), paddingBottom: space(2) },
   sentence: { color: color.black, paddingTop: space(4) },
   actions: { marginTop: 'auto', gap: space(2), paddingTop: space(5), paddingBottom: space(4) },
