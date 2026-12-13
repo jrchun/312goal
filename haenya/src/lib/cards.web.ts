@@ -1,10 +1,12 @@
 /**
  * 공유 카드 이미지 (웹, canvas로 직접 그림) — 디자인 가이드라인 06 스티커 · 08 공유 카드.
  *  인증 스토리 1080×1920 / 나 했다 카드 1200×1200 / 재촉 카드 1200×1200
- * 스티커는 단색 블록, 기울기 -6°~+3°, 7개 이하. 사진 위 반투명 글자 금지.
+ * 스티커는 단색 블록, 기울기 -6°~+3°, 7개 이하. 사진 위 반투명 글자 금지. (인증 카드는 2026-12-14부터 둥근 흰 카드 하나)
  */
 import { T, YEAR } from '../copy/cards';
 import { paint as color } from '../theme';
+import { personSpec, type Avatar, type Exercise } from './mochi';
+import { personImage } from './people';
 
 const DISPLAY = "'Black Han Sans'";
 const GOTHIC = "'Gothic A1'";
@@ -16,8 +18,11 @@ export type DidCardInput = {
   nickname: string;
   weekCount: number;
   weeklyGoal: number;
-  memo: string; // "이번 주 두 번째"
+  /** 날짜·그룹 뒤에 덧붙일 말 (2+1 · 오늘 한 장 더 · 0번째 · 연습). 보통은 없음 */
+  tag?: string;
   timeLabel: string; // "11월 9일 월 · 17:26" 또는 "날짜 미확인"
+  /** 카드 위에 세울 내 했나요정 (그날 운동 모습) */
+  fairy?: { avatar: Avatar; exercise?: Exercise | null };
   /** 연간 목표만인 그룹: 숫자 앞 글자가 "이번 주" 대신 "올해" */
   annual?: boolean;
 };
@@ -125,9 +130,37 @@ export function sticker(ctx: CanvasRenderingContext2D, o: StickerOpts) {
   return { w, h };
 }
 
-/** 인증 카드: 사진 전체 + 스티커 7개. 스토리(1080×1920)와 정사각(1200×1200) 공용 */
+/** 둥근 칸 (roundRect는 옛 Safari에 없어서 직접 그린다) */
+function roundBox(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, fill: string) {
+  const k = Math.min(r, w / 2, h / 2);
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.moveTo(x + k, y);
+  ctx.arcTo(x + w, y, x + w, y + h, k);
+  ctx.arcTo(x + w, y + h, x, y + h, k);
+  ctx.arcTo(x, y + h, x, y, k);
+  ctx.arcTo(x, y, x + w, y, k);
+  ctx.closePath();
+  ctx.fill();
+}
+
+/** 폭을 넘으면 뒤를 줄이고 … (긴 그룹 이름) */
+function fitText(ctx: CanvasRenderingContext2D, s: string, maxW: number) {
+  if (ctx.measureText(s).width <= maxW) return s;
+  let t = s;
+  while (t.length > 1 && ctx.measureText(`${t}…`).width > maxW) t = t.slice(0, -1);
+  return `${t}…`;
+}
+
+/**
+ * 인증 카드: 사진 전체 + 아래 둥근 흰 카드 하나 (사용자 결정 2026-12-14, 예전 스티커 7개는 난잡해서 정리).
+ *  왼쪽 위 로고 알약 / 아래 카드: "했다." + 이번 주 2/3 · 날짜 · 그룹(· 덧붙임) · 너도 했냐 →
+ *  카드 위에 내 했나요정(그날 운동 모습)이 선다. 빨강은 "했다."와 "너도 했냐"에만. 기울기 없음.
+ *  스토리(1080×1920)와 정사각(1200×1200) 공용
+ */
 async function drawDid(input: DidCardInput, W: number, H: number): Promise<Blob> {
-  await ensureFonts(`${T.logo}${T.did}${T.didInvite}${T.countWeek}${T.countYear}0123456789/ ${input.nickname}${input.groupName}${input.memo}${input.timeLabel}너도→`);
+  const info = [input.timeLabel, input.groupName, input.tag].filter(Boolean).join(' · ');
+  await ensureFonts(`${T.logo}${T.did}${T.didInvite}${T.countWeek}${T.countYear}0123456789/ ·${info}`);
   const img = await loadImage(input.photoUrl);
   const { c, ctx } = canvasOf(W, H);
   ctx.fillStyle = color.black;
@@ -135,40 +168,74 @@ async function drawDid(input: DidCardInput, W: number, H: number): Promise<Blob>
   drawCover(ctx, img, W, H);
   const u = W / 1080; // 1080 기준 비율
   const m = 60 * u; // 가장자리 여백
-  const square = H / W < 1.3;
 
-  // 1. 했냐? 로고 — 왼쪽 위, 크림 −3°
-  sticker(ctx, { x: m, y: m + 10 * u, font: `${64 * u}px ${DISPLAY}`, size: 64 * u, bg: color.cream,
-    runs: [{ text: T.logo, color: color.black }], rotate: -3, padX: 28 * u, padY: 16 * u });
-  // 2. 그룹 · 주차 — 오른쪽 위, 검정 0°
-  sticker(ctx, { x: W - m, y: m + 18 * u, font: `800 ${34 * u}px ${GOTHIC}`, size: 34 * u, bg: color.black,
-    runs: [{ text: `${input.groupName} · ${input.weekLabel}`, color: color.cream }], padX: 22 * u, padY: 14 * u, anchor: 'right' });
+  // 1. 로고 — 왼쪽 위 흰 알약, 빨간 워드마크
+  ctx.font = `${50 * u}px ${DISPLAY}`;
+  const lw = ctx.measureText(T.logo).width;
+  roundBox(ctx, m, m, lw + 52 * u, 84 * u, 42 * u, color.paper);
+  ctx.fillStyle = color.red;
+  ctx.textBaseline = 'middle';
+  ctx.fillText(T.logo, m + 26 * u, m + 45 * u);
 
-  // 3. 했다. — 가장 큼, 빨강 −5°, 화면 폭 60% 이상
-  const didY = square ? H * 0.42 : H * 0.55;
-  const did = sticker(ctx, { x: m, y: didY, font: `${210 * u}px ${DISPLAY}`, size: 210 * u, bg: color.red,
-    runs: [{ text: T.did, color: color.black }], rotate: -5, padX: 44 * u, padY: 14 * u, minWidth: W * 0.62, lineGap: 1.05 });
-  // 4. 이번 주 n/목표 — 검정 0°, 했다. 바로 아래 (숫자만 있으면 뭔지 몰라서 앞에 작게 "이번 주", 2026-12-04)
-  const cntY = didY + did.h + 34 * u;
-  const cnt = sticker(ctx, { x: m, y: cntY, font: `${118 * u}px ${DISPLAY}`, size: 118 * u, bg: color.black,
-    runs: [
-      { text: `${input.annual ? T.countYear : T.countWeek} `, color: color.cream, font: `800 ${44 * u}px ${GOTHIC}` },
-      { text: String(input.weekCount), color: color.cream },
-      { text: `/${input.weeklyGoal}`, color: color.gray },
-    ],
-    padX: 30 * u, padY: 10 * u, lineGap: 1.05 });
-  // 5. 이름 메모 — 크림 +2°, n/목표 옆
-  sticker(ctx, { x: m + cnt.w + 22 * u, y: cntY + 16 * u, font: `800 ${38 * u}px ${GOTHIC}`, size: 38 * u, bg: color.cream,
-    runs: [[{ text: `${input.nickname},`, color: color.black }], [{ text: input.memo, color: color.black }]],
-    rotate: 2, padX: 22 * u, padY: 14 * u, lineGap: 1.3 });
+  // 2. 아래 카드 자리
+  const pw = W - m * 2;
+  const ph = 360 * u;
+  const px = m;
+  const py = H - m - ph;
+  const pad = 48 * u;
 
-  // 6. 날짜 — 왼쪽 아래, 크림 0°
-  const bottomY = H - m - 70 * u;
-  sticker(ctx, { x: m, y: bottomY, font: `800 ${34 * u}px ${GOTHIC}`, size: 34 * u, bg: color.cream,
-    runs: [{ text: input.timeLabel, color: color.black }], padX: 22 * u, padY: 14 * u });
-  // 7. 너도 했냐 → — 오른쪽 아래, 빨강 0° (외부 공유 유입 문구)
-  sticker(ctx, { x: W - m, y: bottomY, font: `800 ${34 * u}px ${GOTHIC}`, size: 34 * u, bg: color.red,
-    runs: [{ text: T.didInvite, color: color.black }], padX: 22 * u, padY: 14 * u, anchor: 'right' });
+  // 3. 했나요정 — 카드 위 오른쪽에 선다 (도트는 정수 배율: 120×3)
+  if (input.fairy) {
+    const scale = Math.max(2, Math.round(3 * u));
+    const fi = personImage(personSpec(input.fairy.avatar, input.fairy.exercise), scale, 'square');
+    const fimg = fi ? await loadImage(fi.uri).catch(() => null) : null;
+    if (fi && fimg) {
+      const fs = fi.h * scale;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(fimg, px + pw - fs - 30 * u, py - fs + 14 * u, fs, fs);
+      ctx.imageSmoothingEnabled = true;
+    }
+  }
+  roundBox(ctx, px, py, pw, ph, 44 * u, color.paper);
+
+  // 4. 첫 줄: 했다. (왼쪽, 빨강) · 이번 주 2/3 (오른쪽)
+  ctx.textBaseline = 'alphabetic';
+  const y1 = py + 178 * u;
+  ctx.fillStyle = color.red;
+  ctx.font = `${150 * u}px ${DISPLAY}`;
+  ctx.fillText(T.did, px + pad - 4 * u, y1);
+  ctx.textAlign = 'right';
+  const right = px + pw - pad;
+  ctx.font = `${110 * u}px ${DISPLAY}`;
+  const goal = `/${input.weeklyGoal}`;
+  ctx.fillStyle = color.gray;
+  ctx.fillText(goal, right, y1);
+  const gw = ctx.measureText(goal).width;
+  const num = String(input.weekCount);
+  ctx.fillStyle = color.ink;
+  ctx.fillText(num, right - gw, y1);
+  const nw = ctx.measureText(num).width;
+  ctx.font = `800 ${36 * u}px ${GOTHIC}`;
+  ctx.fillStyle = color.bodyGray;
+  ctx.fillText(input.annual ? T.countYear : T.countWeek, right - gw - nw - 16 * u, y1 - 8 * u);
+  ctx.textAlign = 'left';
+
+  // 5. 가는 선
+  ctx.fillStyle = color.line;
+  ctx.fillRect(px + pad, py + 222 * u, pw - pad * 2, 3 * u);
+
+  // 6. 둘째 줄: 날짜 · 그룹 (회색) / 너도 했냐 → (빨간 알약, 외부 공유 유입 문구)
+  ctx.font = `800 ${30 * u}px ${GOTHIC}`;
+  const cw = ctx.measureText(T.didInvite).width + 48 * u;
+  const ch = 72 * u;
+  const cy = py + ph - 40 * u - ch;
+  const cx = px + pw - 40 * u - cw;
+  roundBox(ctx, cx, cy, cw, ch, ch / 2, color.red);
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = color.onRed;
+  ctx.fillText(T.didInvite, cx + 24 * u, cy + ch / 2 + 2 * u);
+  ctx.fillStyle = color.bodyGray;
+  ctx.fillText(fitText(ctx, info, cx - 24 * u - (px + pad)), px + pad, cy + ch / 2 + 2 * u);
 
   return toBlob(c);
 }

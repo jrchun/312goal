@@ -14,7 +14,6 @@ import { lastCheckin } from '../lib/checkin';
 import { countWord, stickerTime, weekShort } from '../lib/dates';
 import { siteUrl } from '../lib/invite';
 import { shareCardToKakao } from '../lib/kakao';
-import { ordinalWord } from '../lib/korean';
 import { displayName, useSession } from '../lib/session';
 import { shareImage } from '../lib/share';
 import { color, font, layout, radius, space, type } from '../theme';
@@ -43,12 +42,12 @@ export default function CheckinDone() {
       weekCount: r.weekly_goal == null ? r.season_count : r.week_count,
       weeklyGoal: r.weekly_goal ?? r.season_goal,
       annual: r.weekly_goal == null,
-      memo: r.counted
-        ? `${r.weekly_goal == null ? T.memoAnnual(r.season_count) : T.memoWeekly(ordinalWord(r.week_count))}${r.bonus ? ' · 2+1' : ''}`
-        : T.memoExtra,
+      // 보통은 없음. 2+1 보너스·횟수 안 드는 한 장만 날짜 줄 뒤에 덧붙인다 (2026-12-14 카드 정리)
+      tag: r.counted ? (r.bonus ? '2+1' : undefined) : T.memoExtra,
+      fairy: { avatar: toAvatar(profile?.mochi), exercise: r.exercise },
       timeLabel: r.takenAt ? stickerTime(r.takenAt) : T.unverified,
     };
-  }, [r, membership, profile?.nickname]);
+  }, [r, membership, profile?.nickname, profile?.mochi]);
 
   // 화면에 보여줄 스토리 카드를 미리 만들어 둔다 (보이는 그대로 저장된다)
   useEffect(() => {

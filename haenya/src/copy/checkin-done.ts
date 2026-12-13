@@ -1,8 +1,6 @@
 /** 인증 완료 화면 문구 (웹판). 토스판은 src/toss/copy/checkin-done.ts */
 export const T = {
   mochiOnly: '그룹엔 요정만 갔다. 사진은 나만 본다.',
-  memoAnnual: (n: number) => `올해 ${n}번째`,
-  memoWeekly: (ord: string) => `이번 주 ${ord} 번째`,
   memoExtra: '오늘 한 장 더',
   unverified: '날짜 미확인',
   title: '했다.',

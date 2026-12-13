@@ -5,6 +5,7 @@ import { Button } from '../components/Button';
 import { Rule } from '../components/Rule';
 import { Screen } from '../components/Screen';
 import { makeStoryCard } from '../lib/cards';
+import { toAvatar } from '../lib/mochi';
 import { checkDate, stickerTime, weekShort } from '../lib/dates';
 import { siteUrl } from '../lib/invite';
 import { displayName, nextRoute, profileComplete, useSession } from '../lib/session';
@@ -34,7 +35,8 @@ export default function Onboarding() {
       weekCount: 0,
       weeklyGoal: g.weekly_goal ?? s.membership?.season_goal ?? g.season_goal,
       annual: g.weekly_goal == null,
-      memo: T.memo,
+      tag: T.memo,
+      fairy: { avatar: toAvatar(s.profile?.mochi), exercise: 'strength' },
       timeLabel: stickerTime(new Date()),
     })
       .then((b) => alive && setCard(URL.createObjectURL(b)))
