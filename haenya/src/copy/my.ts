@@ -2,7 +2,7 @@
 export const T = {
   photoOnly: '사진만 저장',
   unverified: '날짜 미확인',
-  mochi: '내 요정',
+  mochi: '내 캐릭터',
   mochiRecent: (ex: string) => `요즘은 ${ex}.`,
   mochiNone: '아직 운동 전.',
   mochiEdit: '꾸미기',

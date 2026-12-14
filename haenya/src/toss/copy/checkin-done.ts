@@ -1,6 +1,6 @@
 /** 토스판: 인증 완료 화면 문구 (해요체) */
 export const T = {
-  mochiOnly: '그룹에는 요정만 보여요. 사진은 나만 볼 수 있어요.',
+  mochiOnly: '사진 대신 캐릭터만 보냈어요. 사진은 나만 볼 수 있어요.',
   memoExtra: '오늘 한 장 더',
   unverified: '날짜 미확인',
   title: '했어요.',

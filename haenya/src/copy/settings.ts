@@ -8,7 +8,7 @@ export const T = {
   privacy: '개인정보처리방침',
   contact: (email: string) => `문의 ${email}`,
   version: (v: string) => `버전 ${v}`,
-  mochi: '내 요정 꾸미기',
+  mochi: '내 캐릭터 꾸미기',
   back: '← 돌아가기',
   title: '설정.',
   family: '성',
