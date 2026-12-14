@@ -5,7 +5,7 @@
  */
 import { T, YEAR } from '../copy/cards';
 import { paint as color } from '../theme';
-import { personSpec, type Avatar, type Exercise } from './mochi';
+import { personSpec, wallColor, type Avatar, type Exercise } from './mochi';
 import { personImage } from './people';
 
 const DISPLAY = "'Black Han Sans'";
@@ -23,6 +23,8 @@ export type DidCardInput = {
   timeLabel: string; // "11월 9일 월 · 17:26" 또는 "날짜 미확인"
   /** 카드 위에 세울 내 했나요정 (그날 운동 모습) */
   fairy?: { avatar: Avatar; exercise?: Exercise | null };
+  /** 사진을 나만 보기로 올렸으면 사진 대신 요정만 (fairy 필요) */
+  hidePhoto?: boolean;
   /** 연간 목표만인 그룹: 숫자 앞 글자가 "이번 주" 대신 "올해" */
   annual?: boolean;
 };
@@ -161,13 +163,22 @@ function fitText(ctx: CanvasRenderingContext2D, s: string, maxW: number) {
 async function drawDid(input: DidCardInput, W: number, H: number): Promise<Blob> {
   const info = [input.timeLabel, input.groupName, input.tag].filter(Boolean).join(' · ');
   await ensureFonts(`${T.logo}${T.did}${T.countWeek}${T.countYear}0123456789/ ·${info}`);
-  const img = await loadImage(input.photoUrl);
   const { c, ctx } = canvasOf(W, H);
-  ctx.fillStyle = color.black;
-  ctx.fillRect(0, 0, W, H);
-  drawCover(ctx, img, W, H);
   const u = W / 1080; // 1080 기준 비율
   const m = 60 * u; // 가장자리 여백
+  // 사진 숨김(나만 보기): 사진 대신 내 벽 색 + 가운데 큰 했나요정 (그룹·단톡에 사진이 나가지 않게)
+  const hidden = input.hidePhoto && input.fairy;
+  if (hidden) {
+    // 기본 벽(gray)은 웹 화면에선 CSS 변수라 canvas는 paint 값으로
+    const wall = wallColor(input.fairy!.avatar);
+    ctx.fillStyle = wall.startsWith('#') ? wall : color.mochiBg;
+    ctx.fillRect(0, 0, W, H);
+  } else {
+    const img = await loadImage(input.photoUrl);
+    ctx.fillStyle = color.black;
+    ctx.fillRect(0, 0, W, H);
+    drawCover(ctx, img, W, H);
+  }
 
   // 1. 로고 — 왼쪽 위 흰 알약, 빨간 워드마크
   ctx.font = `${50 * u}px ${DISPLAY}`;
@@ -184,15 +195,16 @@ async function drawDid(input: DidCardInput, W: number, H: number): Promise<Blob>
   const py = H - m - ph;
   const pad = 48 * u;
 
-  // 3. 했나요정 — 카드 위 오른쪽에 선다 (도트는 정수 배율: 120×3)
+  // 3. 했나요정 — 카드 위 오른쪽에 선다 (도트는 정수 배율: 120×3). 사진 숨김이면 가운데 크게
   if (input.fairy) {
-    const scale = Math.max(2, Math.round(3 * u));
+    const scale = hidden ? Math.max(2, Math.floor(Math.min(pw, py - m * 2 - 84 * u) / 120)) : Math.max(2, Math.round(3 * u));
     const fi = personImage(personSpec(input.fairy.avatar, input.fairy.exercise), scale, 'square');
     const fimg = fi ? await loadImage(fi.uri).catch(() => null) : null;
     if (fi && fimg) {
       const fs = fi.h * scale;
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(fimg, px + pw - fs - 30 * u, py - fs + 14 * u, fs, fs);
+      if (hidden) ctx.drawImage(fimg, (W - fs) / 2, py - fs + 14 * u, fs, fs);
+      else ctx.drawImage(fimg, px + pw - fs - 30 * u, py - fs + 14 * u, fs, fs);
       ctx.imageSmoothingEnabled = true;
     }
   }

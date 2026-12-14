@@ -3,7 +3,7 @@ import type { Avatar, Exercise } from './mochi';
 export type DidCardInput = {
   photoUrl: string; groupName: string; weekLabel: string; nickname: string;
   weekCount: number; weeklyGoal: number; tag?: string; timeLabel: string; annual?: boolean;
-  fairy?: { avatar: Avatar; exercise?: Exercise | null };
+  fairy?: { avatar: Avatar; exercise?: Exercise | null }; hidePhoto?: boolean;
 };
 export type NudgeCardInput = {
   groupName: string; weekLabel: string; callName: string; weekCount: number; weeklyGoal: number; daysSilent: number;
