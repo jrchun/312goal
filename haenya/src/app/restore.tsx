@@ -154,7 +154,7 @@ export default function Restore() {
                 const fit = fitName(g.name, 32, headW - 70, 24);
                 return <Text style={[type.rankName, styles.groupName, fit.style]} numberOfLines={fit.lines}>{g.name}</Text>;
               })()}
-              <Text style={[type.sentence, { color: color.black }]}>{g.member_count}명 →</Text>
+              <Text style={[type.sentence, { color: color.black, flexShrink: 0 }]}>{g.member_count}명 →</Text>
             </Pressable>
           ))}
           <View style={styles.byCode}>

@@ -175,7 +175,7 @@ export default function Join() {
               const fit = fitName(preview.group_name, 24, headW - 120, 20);
               return <Text style={[type.rankName, styles.groupName, fit.style]} numberOfLines={fit.lines}>{preview.group_name}</Text>;
             })()}
-            <Text style={[type.caption, { color: color.black }]}>
+            <Text style={[type.caption, { color: color.black, flexShrink: 0 }]}>
               {T.goal(preview.weekly_goal, preview.season_year)}
             </Text>
           </View>
