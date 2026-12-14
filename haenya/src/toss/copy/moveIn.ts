@@ -5,7 +5,7 @@
  */
 export const T = {
   title: '기록 가져오기',
-  line: '웹 "했냐"에서 쓰던 기록·그룹·요정을 이 토스 계정으로 가져와요. 한 번만 하면 돼요.',
+  line: '웹 "했냐"에서 쓰던 기록·그룹·캐릭터를 이 토스 계정으로 가져와요. 한 번만 하면 돼요.',
   checking: '가져올 기록을 확인하고 있어요.',
   whose: (name: string, group: string | null) => (group ? `${name} 님의 기록이에요. ${group}` : `${name} 님의 기록이에요.`),
   lose: (n: number) => `지금 이 계정에 있는 인증 ${n}번은 사라져요.`,
