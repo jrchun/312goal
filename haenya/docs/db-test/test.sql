@@ -129,6 +129,11 @@ select nickname, week_count, rank_weeks, rank, rank_by
 select * from my_stats(:'gid');
 select count(*) as "my_weeks 행", sum(case when is_current then 1 else 0 end) as "이번 주" from my_weeks(:'gid');
 select * from group_week_summary(:'gid');
+\echo '-- 이번 주에 들어온 멤버는 지난주 결산에 안 센다 (새 그룹 "지난주 0/3" 줄 숨김, 2026-12-15)'
+reset role; update group_members set joined_at = now() where group_id = :'gid'; set role authenticated; select pg_temp.as_user('a');
+select member_count as "새 그룹 지난주 멤버(0 기대)", group_target as "목표(0 기대)" from group_week_summary(:'gid');
+reset role; update group_members set joined_at = now() - interval '60 days' where group_id = :'gid'; set role authenticated; select pg_temp.as_user('a');
+select member_count > 0 as "예전 멤버는 그대로(t 기대)" from group_week_summary(:'gid');
 reset role; set role anon; select set_config('request.jwt.claim.sub', '', false);
 \echo '== 8. 초대 미리보기 (비로그인)'
 select * from get_invite_preview(:'code');

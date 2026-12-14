@@ -944,12 +944,16 @@ language sql stable as $$
 $$;
 
 -- 주간 결산 (월요일 홈·주간 결산 스토리 카드): 기본은 지난주
+--  그 주가 끝나기 전에 들어온 멤버만 센다(2026-12-15): 이번 주에 만든 그룹은 멤버 0명 → 홈에 "지난주 0/3" 줄이 안 뜬다.
+--  이번 주에 들어온 사람도 지난주 목표(주 3회 × 인원)에 넣지 않는다.
 create or replace function public.group_week_summary(p_group_id uuid, p_week date default null)
 returns table (week date, group_total int, group_target int, achieved_members int,
                member_count int, nudge_count int)
 language sql stable as $$
   with w as (select coalesce(public.week_start(p_week), public.week_start(public.haenya_today()) - 7) as wk),
-  mw as (select * from w, public.member_weeks(p_group_id, w.wk, w.wk))
+  mw as (select mw.* from w, public.member_weeks(p_group_id, w.wk, w.wk) mw
+         join public.group_members m on m.group_id = p_group_id and m.user_id = mw.user_id
+         where public.to_check_date(m.joined_at) < w.wk + 7)
   select w.wk,
          coalesce((select sum(cnt)::int from mw), 0),
          (select g.weekly_goal from public.groups g where g.id = p_group_id) * (select count(*)::int from mw),

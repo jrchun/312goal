@@ -13,6 +13,7 @@ import { Rule } from '../../components/Rule';
 import { Screen } from '../../components/Screen';
 import { checkDate } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
+import { fitName, useHeadlineWidth } from '../../lib/fit';
 import { copyOrShareInvite } from '../../lib/invite';
 import { deleteCheckin, setCheckinPhotoPublic } from '../../lib/account';
 import { isAway, toAvatar, type Exercise } from '../../lib/mochi';
@@ -28,6 +29,7 @@ import { T } from '../../copy/group';
 /** 그룹 — 최근 4주 달성 순위 + 이번 주 인증샷 모음 + 초대 링크 */
 export default function Group() {
   const { membership, session } = useSession();
+  const headW = useHeadlineWidth();
   const group = membership?.group;
   const me = session?.user.id;
   const key = group ? groupKey(group.id) : null;
@@ -195,7 +197,11 @@ export default function Group() {
         <Text style={[type.caption, { color: color.black }]}>{T.head(year, board.length || '', annual, group?.weekly_goal ?? 3)}</Text>
         <Button variant="text" label={T.invite} onPress={invite} />
       </View>
-      <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>{group?.name ?? ''}</Text>
+      {(() => {
+        // 긴 그룹 이름(최대 20자)이 웹에서 잘리지 않게: 줄여서 한 줄, 너무 작아지면 두 줄 (2026-12-15)
+        const fit = fitName(group?.name ?? '', 56, headW);
+        return <Text style={[styles.title, fit.style]} numberOfLines={fit.lines}>{group?.name ?? ''}</Text>;
+      })()}
       <Rule />
       <Notice>{notice}</Notice>
 

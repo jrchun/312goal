@@ -8,7 +8,7 @@
 import { CLIP, T } from '../copy/cards';
 import { paint as color } from '../theme';
 import { bakeCaps, bakeVideo } from './bake.web';
-import { drawCover, ensureFonts, sticker } from './cards.web';
+import { drawCover, ensureFonts, fitLeft, sticker } from './cards.web';
 import { shareImage } from './share';
 import type { ClipHandle, ClipInput, ClipSaveResult, ClipEvents } from './clip.types';
 
@@ -80,9 +80,13 @@ function drawIntro(ctx: CanvasRenderingContext2D, c: ClipInput) {
   ctx.textBaseline = 'top';
   ctx.fillStyle = color.black;
   ctx.font = `800 36px ${GOTHIC}`;
-  ctx.fillText(c.groupName, 56, 84);
+  const introLabel = c.kind === 'week' ? c.weekLabel ?? '' : c.kind === 'group' ? CLIP.groupRecord(c.year) : CLIP.myRecord(c.year);
+  const introLabelW = ctx.measureText(introLabel).width;
+  // 긴 그룹 이름(최대 20자)이 오른쪽 글자와 겹치지 않게 (2026-12-15)
+  ctx.fillText(fitLeft(ctx, c.groupName, 36, W - 112 - introLabelW - 32, (px) => `800 ${px}px ${GOTHIC}`), 56, 84);
+  ctx.font = `800 36px ${GOTHIC}`;
   ctx.textAlign = 'right';
-  ctx.fillText(c.kind === 'week' ? c.weekLabel ?? '' : c.kind === 'group' ? CLIP.groupRecord(c.year) : CLIP.myRecord(c.year), W - 56, 84);
+  ctx.fillText(introLabel, W - 56, 84);
   ctx.textAlign = 'left';
   ctx.fillRect(0, 150, W, 16);
   ctx.font = `${fitSize(ctx, `${c.name}.`, 400, W - 80)}px ${DISPLAY}`;
@@ -106,10 +110,14 @@ function drawPhoto(ctx: CanvasRenderingContext2D, c: ClipInput, i: number, img: 
   ctx.fillRect(0, 0, W, H);
   if (img) drawCover(ctx, img, W, H);
   const m = 60;
-  sticker(ctx, { x: m, y: m + 10, font: `64px ${DISPLAY}`, size: 64, bg: color.cream,
+  const logo = sticker(ctx, { x: m, y: m + 10, font: `64px ${DISPLAY}`, size: 64, bg: color.cream,
     runs: [{ text: T.logo, color: color.black }], rotate: -3, padX: 28, padY: 16 });
-  sticker(ctx, { x: W - m, y: m + 18, font: `800 34px ${GOTHIC}`, size: 34, bg: color.black,
-    runs: [{ text: `${c.groupName} · ${i + 1}/${c.photos.length}`, color: color.cream }], padX: 22, padY: 14, anchor: 'right' });
+  // 긴 그룹 이름(최대 20자)이 왼쪽 로고 스티커와 겹치지 않게 글자를 줄인다 (2026-12-15)
+  const tagMax = W - m * 2 - logo.w - 40 - 22 * 2;
+  const tagText = fitLeft(ctx, `${c.groupName} · ${i + 1}/${c.photos.length}`, 34, tagMax, (px) => `800 ${px}px ${GOTHIC}`);
+  const tagFont = ctx.font;
+  sticker(ctx, { x: W - m, y: m + 18, font: tagFont, size: 34, bg: color.black,
+    runs: [{ text: tagText, color: color.cream }], padX: 22, padY: 14, anchor: 'right' });
   const didY = H * 0.55;
   const did = sticker(ctx, { x: m, y: didY, font: `210px ${DISPLAY}`, size: 210, bg: color.red,
     runs: [{ text: T.did, color: color.black }], rotate: -5, padX: 44, padY: 14, minWidth: W * 0.62, lineGap: 1.05 });

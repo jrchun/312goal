@@ -155,6 +155,19 @@ function fitText(ctx: CanvasRenderingContext2D, s: string, maxW: number) {
 }
 
 /**
+ * 왼쪽 그룹 이름 + 오른쪽 주차처럼 한 줄에 둘을 놓을 때: 이름이 maxW를 넘으면 글자를 줄인다(base의 60%까지),
+ * 그래도 넘치면 fitText로 자른다. 그룹 이름은 최대 20자라 긴 이름이 오른쪽 글자와 겹쳤다(오픈 전 점검 2026-12-15).
+ * ctx.font를 맞춘 채로 돌려준다.
+ */
+export function fitLeft(ctx: CanvasRenderingContext2D, s: string, base: number, maxW: number, font: (px: number) => string) {
+  ctx.font = font(base);
+  const w = ctx.measureText(s).width;
+  const size = w <= maxW ? base : Math.max(Math.round(base * 0.6), Math.floor((base * maxW) / w));
+  ctx.font = font(size);
+  return fitText(ctx, s, maxW);
+}
+
+/**
  * 인증 카드: 사진 전체 + 아래 둥근 흰 카드 하나 (사용자 결정 2026-12-14, 예전 스티커 7개는 난잡해서 정리).
  *  왼쪽 위 로고 알약 / 아래 카드: "했다." + 이번 주 2/3 · 날짜 · 그룹(· 덧붙임)
  *  카드 위에 내 했나요정(그날 운동 모습)이 선다. 빨강은 "했다."에만. 기울기 없음.
@@ -237,10 +250,10 @@ async function drawDid(input: DidCardInput, W: number, H: number): Promise<Blob>
   ctx.fillRect(px + pad, py + 222 * u, pw - pad * 2, 3 * u);
 
   // 6. 둘째 줄: 날짜 · 그룹 (회색). "너도 했냐 →" 버튼은 이미지라 눌리지 않아서 뺐다 (사용자 결정 2026-12-14)
-  ctx.font = `800 ${30 * u}px ${GOTHIC}`;
+  const infoText = fitLeft(ctx, info, 30 * u, pw - pad * 2, (px) => `800 ${px}px ${GOTHIC}`); // 긴 그룹 이름은 글자를 줄여서
   ctx.textBaseline = 'middle';
   ctx.fillStyle = color.bodyGray;
-  ctx.fillText(fitText(ctx, info, pw - pad * 2), px + pad, py + 222 * u + (ph - 222 * u) / 2);
+  ctx.fillText(infoText, px + pad, py + 222 * u + (ph - 222 * u) / 2);
 
   return toBlob(c);
 }
@@ -261,7 +274,9 @@ export async function makeNudgeCard(i: NudgeCardInput): Promise<Blob> {
   ctx.textBaseline = 'alphabetic';
 
   ctx.font = `800 34px ${GOTHIC}`;
-  ctx.fillText(i.groupName, m, m + 30);
+  const nudgeLabelW = ctx.measureText(i.weekLabel).width;
+  ctx.fillText(fitLeft(ctx, i.groupName, 34, W - m * 2 - nudgeLabelW - 32, (px) => `800 ${px}px ${GOTHIC}`), m, m + 30);
+  ctx.font = `800 34px ${GOTHIC}`;
   ctx.textAlign = 'right';
   ctx.fillText(i.weekLabel, W - m, m + 30);
   ctx.textAlign = 'left';
@@ -382,7 +397,9 @@ export async function makeWeeklyCard(i: WeeklyCardInput): Promise<Blob> {
 
   ctx.fillStyle = color.cream;
   ctx.font = `800 36px ${GOTHIC}`;
-  ctx.fillText(i.groupName, m, m + 40);
+  const weeklyLabelW = ctx.measureText(i.weekLabel).width;
+  ctx.fillText(fitLeft(ctx, i.groupName, 36, W - m * 2 - weeklyLabelW - 32, (px) => `800 ${px}px ${GOTHIC}`), m, m + 40);
+  ctx.font = `800 36px ${GOTHIC}`;
   ctx.textAlign = 'right';
   ctx.fillText(i.weekLabel, W - m, m + 40);
   ctx.textAlign = 'left';

@@ -15,7 +15,7 @@ import { IS_TOSS } from '../../lib/target';
 import type { InvitePreview, RestoreCandidate } from '../../lib/types';
 import { color, radius, space, type } from '../../theme';
 import { T } from '../../copy/join';
-import { fitHeadline, useHeadlineWidth } from '../../lib/fit';
+import { fitHeadline, fitName, useHeadlineWidth } from '../../lib/fit';
 
 /**
  * 초대 랜딩 (/join/[code]) — "너도 했냐?" 한 문장과 참여 버튼만.
@@ -170,7 +170,11 @@ export default function Join() {
       {preview ? (
         <View style={styles.card}>
           <View style={styles.cardRow}>
-            <Text style={[type.rankName, styles.groupName]} numberOfLines={1}>{preview.group_name}</Text>
+            {(() => {
+              // 긴 그룹 이름(최대 20자)이 잘리지 않게 (2026-12-15): 오른쪽 목표 글자를 빼고 남는 폭
+              const fit = fitName(preview.group_name, 24, headW - 120, 20);
+              return <Text style={[type.rankName, styles.groupName, fit.style]} numberOfLines={fit.lines}>{preview.group_name}</Text>;
+            })()}
             <Text style={[type.caption, { color: color.black }]}>
               {T.goal(preview.weekly_goal, preview.season_year)}
             </Text>
