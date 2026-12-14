@@ -154,13 +154,13 @@ function fitText(ctx: CanvasRenderingContext2D, s: string, maxW: number) {
 
 /**
  * 인증 카드: 사진 전체 + 아래 둥근 흰 카드 하나 (사용자 결정 2026-12-14, 예전 스티커 7개는 난잡해서 정리).
- *  왼쪽 위 로고 알약 / 아래 카드: "했다." + 이번 주 2/3 · 날짜 · 그룹(· 덧붙임) · 너도 했냐 →
- *  카드 위에 내 했나요정(그날 운동 모습)이 선다. 빨강은 "했다."와 "너도 했냐"에만. 기울기 없음.
+ *  왼쪽 위 로고 알약 / 아래 카드: "했다." + 이번 주 2/3 · 날짜 · 그룹(· 덧붙임)
+ *  카드 위에 내 했나요정(그날 운동 모습)이 선다. 빨강은 "했다."에만. 기울기 없음.
  *  스토리(1080×1920)와 정사각(1200×1200) 공용
  */
 async function drawDid(input: DidCardInput, W: number, H: number): Promise<Blob> {
   const info = [input.timeLabel, input.groupName, input.tag].filter(Boolean).join(' · ');
-  await ensureFonts(`${T.logo}${T.did}${T.didInvite}${T.countWeek}${T.countYear}0123456789/ ·${info}`);
+  await ensureFonts(`${T.logo}${T.did}${T.countWeek}${T.countYear}0123456789/ ·${info}`);
   const img = await loadImage(input.photoUrl);
   const { c, ctx } = canvasOf(W, H);
   ctx.fillStyle = color.black;
@@ -179,7 +179,7 @@ async function drawDid(input: DidCardInput, W: number, H: number): Promise<Blob>
 
   // 2. 아래 카드 자리
   const pw = W - m * 2;
-  const ph = 360 * u;
+  const ph = 320 * u;
   const px = m;
   const py = H - m - ph;
   const pad = 48 * u;
@@ -224,18 +224,11 @@ async function drawDid(input: DidCardInput, W: number, H: number): Promise<Blob>
   ctx.fillStyle = color.line;
   ctx.fillRect(px + pad, py + 222 * u, pw - pad * 2, 3 * u);
 
-  // 6. 둘째 줄: 날짜 · 그룹 (회색) / 너도 했냐 → (빨간 알약, 외부 공유 유입 문구)
+  // 6. 둘째 줄: 날짜 · 그룹 (회색). "너도 했냐 →" 버튼은 이미지라 눌리지 않아서 뺐다 (사용자 결정 2026-12-14)
   ctx.font = `800 ${30 * u}px ${GOTHIC}`;
-  const cw = ctx.measureText(T.didInvite).width + 48 * u;
-  const ch = 72 * u;
-  const cy = py + ph - 40 * u - ch;
-  const cx = px + pw - 40 * u - cw;
-  roundBox(ctx, cx, cy, cw, ch, ch / 2, color.red);
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = color.onRed;
-  ctx.fillText(T.didInvite, cx + 24 * u, cy + ch / 2 + 2 * u);
   ctx.fillStyle = color.bodyGray;
-  ctx.fillText(fitText(ctx, info, cx - 24 * u - (px + pad)), px + pad, cy + ch / 2 + 2 * u);
+  ctx.fillText(fitText(ctx, info, pw - pad * 2), px + pad, py + 222 * u + (ph - 222 * u) / 2);
 
   return toBlob(c);
 }
