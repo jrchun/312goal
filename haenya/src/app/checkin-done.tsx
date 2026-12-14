@@ -45,6 +45,8 @@ export default function CheckinDone() {
       // 보통은 없음. 2+1 보너스·횟수 안 드는 한 장만 날짜 줄 뒤에 덧붙인다 (2026-12-14 카드 정리)
       tag: r.counted ? (r.bonus ? '2+1' : undefined) : T.memoExtra,
       fairy: { avatar: toAvatar(profile?.mochi), exercise: r.exercise },
+      // 사진을 나만 보기로 올렸으면 카드(스토리·카톡)에도 사진 대신 요정만
+      hidePhoto: r.photoPublic === false,
       timeLabel: r.takenAt ? stickerTime(r.takenAt) : T.unverified,
     };
   }, [r, membership, profile?.nickname, profile?.mochi]);
