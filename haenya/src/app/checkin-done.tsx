@@ -4,7 +4,6 @@ import { Image, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View
 import { BonusStar } from '../components/BonusStar';
 import { Button } from '../components/Button';
 import { Notice } from '../components/Form';
-import { Mochi } from '../components/Mochi';
 import { toAvatar } from '../lib/mochi';
 import { Rule } from '../components/Rule';
 import { SaveImageSheet } from '../components/SaveImageSheet';
@@ -76,10 +75,8 @@ export default function CheckinDone() {
   }, []);
   const win = web ? { width: web.w, height: web.h } : native;
   const colW = Math.min(win.width || layout.maxWidth, layout.maxWidth) - layout.gutter * 2;
-  // 요정은 카드 옆(오른쪽 아래)에 따로 선다 → 카드 오른쪽 아래 "너도 했냐" 스티커를 가리지 않는다
-  // 요정은 사진을 숨긴 인증에만 (공개면 예전처럼 카드만 — 사용자 요청 2026-12-03)
-  const showMochi = r?.photoPublic === false;
-  const cardH = Math.max(240, Math.min((colW - (showMochi ? MOCHI + space(2) : 0)) * 16 / 9, (win.height || 844) - CHROME));
+  // 사진을 숨긴 인증은 카드 자체가 요정 카드라 옆에 따로 세우지 않는다 (2026-12-14)
+  const cardH = Math.max(240, Math.min(colW * 16 / 9, (win.height || 844) - CHROME));
   const cardW = Math.round(cardH * 9 / 16);
 
   if (!r) return <Redirect href="/home" />;
@@ -149,7 +146,6 @@ export default function CheckinDone() {
           )}
         </View>
         {/* 사진을 숨겼으면 그룹에 올라간 내 요정 (오늘 한 운동) */}
-        {showMochi ? <View style={styles.mochi}><Mochi avatar={toAvatar(profile?.mochi)} exercise={r.exercise} size={MOCHI} /></View> : null}
       </View>
 
       <Text style={[type.rankName, styles.title]}>{title}</Text>
@@ -175,8 +171,6 @@ export default function CheckinDone() {
   );
 }
 
-/** 요정 칸 크기 */
-const MOCHI = 96;
 /** 카드 말고 화면에 있는 것들의 높이 합(✕ 줄·제목·문장·아래 버튼 두 개, 여유 포함) */
 const CHROME = 380;
 
@@ -185,7 +179,6 @@ const styles = StyleSheet.create({
   x: { width: layout.minTouch, height: layout.minTouch, alignItems: 'flex-end', justifyContent: 'center' },
   xText: { ...font.bodyBold, fontSize: 20, color: color.black },
   cardRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: space(2) },
-  mochi: { width: MOCHI, height: MOCHI },
   cardBox: { backgroundColor: color.black, borderRadius: radius.card, overflow: 'hidden' },
   card: { width: '100%', height: '100%' },
   title: { fontSize: 44, lineHeight: 50, color: color.black, paddingTop: space(3), paddingBottom: space(2) },
