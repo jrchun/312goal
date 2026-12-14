@@ -14,6 +14,7 @@ import { supabase } from '../lib/supabase';
 import type { RestoreCandidate } from '../lib/types';
 import { useScreenFocused } from '../lib/useScreenFocused';
 import { color, layout, line, space, type } from '../theme';
+import { fitName, useHeadlineWidth } from '../lib/fit';
 
 // 안내 문구용 대표 주소(빌드 때 들어가는 EXPO_PUBLIC_SITE_URL). 새 주소로 옮기면 그 값만 바꾼다.
 const SITE_HOST = (process.env.EXPO_PUBLIC_SITE_URL || 'https://haenya.pages.dev').replace(/^https?:\/\//, '').replace(/\/+$/, '');
@@ -33,6 +34,7 @@ function parseCode(input: string): string {
 export default function Restore() {
   const params = useLocalSearchParams<{ code?: string; user?: string }>();
   const s = useSession();
+  const headW = useHeadlineWidth();
   // 정적 HTML(서버)과 첫 화면을 맞추려고 빈 값으로 시작해서, 화면이 뜬 뒤 주소의 코드를 읽는다
   const [code, setCode] = useState('');
   useEffect(() => {
@@ -147,8 +149,12 @@ export default function Restore() {
               }}
               style={styles.groupRow}
             >
-              <Text style={[type.rankName, styles.groupName]} numberOfLines={1}>{g.name}</Text>
-              <Text style={[type.sentence, { color: color.black }]}>{g.member_count}명 →</Text>
+              {(() => {
+                // 긴 그룹 이름(최대 20자)이 잘리지 않게 (2026-12-15): 오른쪽 "N명 →"을 빼고 남는 폭
+                const fit = fitName(g.name, 32, headW - 70, 24);
+                return <Text style={[type.rankName, styles.groupName, fit.style]} numberOfLines={fit.lines}>{g.name}</Text>;
+              })()}
+              <Text style={[type.sentence, { color: color.black, flexShrink: 0 }]}>{g.member_count}명 →</Text>
             </Pressable>
           ))}
           <View style={styles.byCode}>

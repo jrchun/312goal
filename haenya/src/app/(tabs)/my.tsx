@@ -23,6 +23,7 @@ import { color, font, mochi as mochiSize, radius, space, type } from '../../them
 import { useHydrated } from '../../lib/useHydrated';
 import { cardYear } from '../../lib/yearCard';
 import { T } from '../../copy/my';
+import { breakAnywhere } from '../../lib/fit';
 
 /** 마이 — 시즌 누적을 가장 크게, 연말 예측으로 압박. 내 잔디(사진 벽 + 도장), 연속 달성·찌른·찔린 횟수 */
 export default function My() {
@@ -98,7 +99,8 @@ export default function My() {
   return (
     <Screen>
       <View style={styles.top}>
-        <Text style={[type.caption, { color: color.black }]} numberOfLines={1}>
+        {/* 긴 그룹 이름(최대 20자)도 잘리지 않게 두 줄까지 (2026-12-15) */}
+        <Text style={[type.caption, { color: color.black, flexShrink: 1 }, breakAnywhere]} numberOfLines={2}>
           {displayName(profile)} · {group?.name}
         </Text>
         <Button variant="text" label={T.settings} onPress={() => router.push('/settings')} />
