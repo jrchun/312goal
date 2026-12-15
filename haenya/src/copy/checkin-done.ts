@@ -1,18 +1,12 @@
 /** 인증 완료 화면 문구 (웹판). 토스판은 src/toss/copy/checkin-done.ts */
 export const T = {
-  mochiOnly: '그룹엔 캐릭터만 갔다. 사진은 나만 본다.',
   hideToggle: '사진 숨기기',
   hideFailed: '바꾸지 못했다. 다시 눌러 봐.',
   memoExtra: '오늘 한 장 더',
   unverified: '날짜 미확인',
   title: '했다.',
   titleAgain: '이미 했다.',
-  who: (name: string) => `${name}. `,
   already: '오늘은 이미 했다. 사진만 저장할게.',
-  annualLeft: (left: number, pace: string) => `올해 ${left}번 남았다. ${pace}`,
-  annualDone: '올해 목표 끝. 더 해도 된다.',
-  weeklyLeft: (word: string) => `${word} 번 남았다.`,
-  weeklyDone: '이번 주 끝.',
   shareTitle: (name: string) => `${name} 했다.`,
   year: '올해',
   week: '이번 주',

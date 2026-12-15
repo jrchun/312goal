@@ -1,18 +1,12 @@
 /** 토스판: 인증 완료 화면 문구 (해요체) */
 export const T = {
-  mochiOnly: '사진 대신 캐릭터만 보냈어요. 사진은 나만 볼 수 있어요.',
   hideToggle: '사진 숨기기',
   hideFailed: '바꾸지 못했어요. 다시 눌러 주세요.',
   memoExtra: '오늘 한 장 더',
   unverified: '날짜 미확인',
   title: '했어요.',
   titleAgain: '이미 했어요.',
-  who: (name: string) => `${name} 님, `,
   already: '오늘은 이미 인증했어요. 사진만 저장할게요.',
-  annualLeft: (left: number, pace: string) => `올해 ${left}번 남았어요. ${pace}`,
-  annualDone: '올해 목표를 달성했어요. 더 해도 좋아요.',
-  weeklyLeft: (word: string) => `${word} 번 남았어요.`,
-  weeklyDone: '이번 주 목표를 채웠어요.',
   shareTitle: (name: string) => `${name} 님이 운동했어요.`,
   year: '올해',
   week: '이번 주',

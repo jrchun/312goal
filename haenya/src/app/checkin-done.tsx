@@ -10,7 +10,7 @@ import { Screen } from '../components/Screen';
 import { DidCardInput, makeDidSquareCard, makeStoryCard } from '../lib/cards';
 import { lastCheckin } from '../lib/checkin';
 import { setCheckinPhotoPublic } from '../lib/account';
-import { countWord, stickerTime, weekShort } from '../lib/dates';
+import { stickerTime, weekShort } from '../lib/dates';
 import { siteUrl } from '../lib/invite';
 import { shareCardToKakao } from '../lib/kakao';
 import { displayName, useSession } from '../lib/session';
@@ -18,7 +18,6 @@ import { shareImage } from '../lib/share';
 import { IS_TOSS } from '../lib/target';
 import { shareToThreads } from '../lib/threads';
 import { color, font, layout, radius, space, type } from '../theme';
-import { paceSentence, seasonPace } from '../lib/season';
 import { T } from '../copy/checkin-done';
 
 /**
@@ -86,13 +85,7 @@ export default function CheckinDone() {
   if (!r) return <Redirect href="/home" />;
 
   const annual = r.weekly_goal == null;
-  const left = annual ? Math.max(0, r.season_goal - r.season_count) : Math.max(0, (r.weekly_goal ?? 0) - r.week_count);
   const title = r.counted ? T.title : T.titleAgain;
-  const sentence = !r.counted
-    ? T.already
-    : annual
-      ? left > 0 ? T.annualLeft(left, paceSentence(seasonPace(r.season_count, r.season_goal, r.check_date, r.start_date).diff)) : T.annualDone
-      : left > 0 ? T.weeklyLeft(countWord(left)) : T.weeklyDone;
 
   const toKakao = async () => {
     if (!input) return;
@@ -181,10 +174,8 @@ export default function CheckinDone() {
           <Text style={styles.xText}>✕</Text>
         </Pressable>
       </View>
-      <Text style={[type.sentence, styles.sentence]}>
-        {displayName(profile) ? T.who(displayName(profile)) : ''}
-        {sentence}
-      </Text>
+      {/* 남은 횟수 문장은 뺐다(카드에 2/3가 있음, 2026-12-15). 오늘 두 번째 사진일 때만 한 줄 */}
+      {!r.counted ? <Text style={[type.sentence, styles.sentence]}>{T.already}</Text> : null}
       <View style={[styles.cardBox, { width: cardW, height: cardH }]}>
         {Platform.OS === 'web' && !web ? null : (
           <Image source={{ uri: story?.url ?? r.previewUrl }} style={styles.card} resizeMode="cover" />
@@ -217,11 +208,11 @@ export default function CheckinDone() {
   );
 }
 
-/** 카드 말고 화면에 있는 것들의 높이 합(제목 줄 48·문장 24·스위치 줄 44·아래 버튼 두 줄 148, 사이 간격) */
-const CHROME = 284;
+/** 카드 말고 화면에 있는 것들의 높이 합(제목 줄 48·스위치 줄 44·아래 버튼 두 줄 148, 사이 간격) */
+const CHROME = 256;
 
 const styles = StyleSheet.create({
-  headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: space(1) },
+  headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: space(1), paddingBottom: space(2) },
   x: { width: layout.minTouch, height: layout.minTouch, alignItems: 'flex-end', justifyContent: 'center' },
   xText: { ...font.bodyBold, fontSize: 20, color: color.black },
   title: { fontSize: 36, lineHeight: 42, color: color.black },
