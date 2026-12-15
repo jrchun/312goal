@@ -20,5 +20,8 @@ export const T = {
   unverifiedNote: '촬영 날짜가 없는 사진이라 "날짜 미확인"으로 남아요.',
   toKakao: '친구에게 "나 했어요" 보내기',
   toStory: '스토리 카드 저장하기',
+  toThreads: '스레드',
+  threadsText: (count: string, site: string) => `오늘도 운동했어요. ${count}\n${site}`,
+  threadsSave: '카드를 저장해서 스레드 글에 붙여 주세요.',
   later: '홈으로',
 };

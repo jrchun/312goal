@@ -15,6 +15,8 @@ import { siteUrl } from '../lib/invite';
 import { shareCardToKakao } from '../lib/kakao';
 import { displayName, useSession } from '../lib/session';
 import { shareImage } from '../lib/share';
+import { IS_TOSS } from '../lib/target';
+import { shareToThreads } from '../lib/threads';
 import { color, font, layout, radius, space, type } from '../theme';
 import { paceSentence, seasonPace } from '../lib/season';
 import { T } from '../copy/checkin-done';
@@ -26,8 +28,8 @@ export default function CheckinDone() {
   const r = lastCheckin();
   const { profile, membership } = useSession();
   const [story, setStory] = useState<{ blob: Blob; url: string } | null>(null);
-  const [sheet, setSheet] = useState<string | null>(null);
-  const [busy, setBusy] = useState<'kakao' | 'story' | null>(null);
+  const [sheet, setSheet] = useState<{ uri: string; text?: string } | null>(null);
+  const [busy, setBusy] = useState<'kakao' | 'story' | 'threads' | null>(null);
   const [notice, setNotice] = useState<{ text: string; tone: 'info' | 'error' } | null>(null);
 
   const input: DidCardInput | null = useMemo(() => {
@@ -120,7 +122,18 @@ export default function CheckinDone() {
     setBusy('story');
     setNotice(null);
     const res = await shareImage(story.blob, 'haenya-story.jpg');
-    if (res === 'manual') setSheet(story.url);
+    if (res === 'manual') setSheet({ uri: story.url });
+    setBusy(null);
+  };
+
+  // 스레드: 같은 카드(사진 숨김이면 캐릭터 카드) + 공개용 한 줄. 웹만 (토스판은 숨김)
+  const toThreads = async () => {
+    if (!story || !input) return;
+    setBusy('threads');
+    setNotice(null);
+    const count = `${annual ? T.year : T.week} ${input.weekCount}/${input.weeklyGoal}`;
+    const res = await shareToThreads(story.blob, T.threadsText(count, siteUrl()));
+    if (res === 'manual') setSheet({ uri: story.url, text: T.threadsSave });
     setBusy(null);
   };
 
@@ -130,7 +143,19 @@ export default function CheckinDone() {
         <>
           {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
           <Button label={T.toKakao} onPress={toKakao} busy={busy === 'kakao'} disabled={!input || !!busy} />
-          <Button variant="secondary" label={T.toStory} onPress={toStory} busy={busy === 'story'} disabled={!story || !!busy} />
+          {IS_TOSS ? (
+            <Button variant="secondary" label={T.toStory} onPress={toStory} busy={busy === 'story'} disabled={!story || !!busy} />
+          ) : (
+            // 인스타·스레드 나란히 (버튼 줄 수를 늘리지 않아 카드 크기 그대로)
+            <View style={styles.pair}>
+              <View style={styles.half}>
+                <Button variant="secondary" label={T.toStory} onPress={toStory} busy={busy === 'story'} disabled={!story || !!busy} />
+              </View>
+              <View style={styles.half}>
+                <Button variant="secondary" label={T.toThreads} onPress={toThreads} busy={busy === 'threads'} disabled={!story || !input || !!busy} />
+              </View>
+            </View>
+          )}
         </>
       }
     >
@@ -166,7 +191,7 @@ export default function CheckinDone() {
         <Text style={[type.caption, styles.sentence]}>{T.unverifiedNote}</Text>
       ) : null}
 
-      <SaveImageSheet uri={sheet} onClose={() => setSheet(null)} />
+      <SaveImageSheet uri={sheet?.uri ?? null} text={sheet?.text} onClose={() => setSheet(null)} />
     </Screen>
   );
 }
@@ -184,4 +209,6 @@ const styles = StyleSheet.create({
   title: { fontSize: 44, lineHeight: 50, color: color.black, paddingTop: space(3), paddingBottom: space(2) },
   sentence: { color: color.black, paddingTop: space(3) },
   bonus: { flexDirection: 'row', alignItems: 'center', gap: space(2), paddingTop: space(3) },
+  pair: { flexDirection: 'row', gap: space(2) },
+  half: { flex: 1 },
 });
