@@ -5,7 +5,6 @@ import { BonusStar } from '../components/BonusStar';
 import { Button } from '../components/Button';
 import { Notice } from '../components/Form';
 import { toAvatar } from '../lib/mochi';
-import { Rule } from '../components/Rule';
 import { SaveImageSheet } from '../components/SaveImageSheet';
 import { Screen } from '../components/Screen';
 import { DidCardInput, makeDidSquareCard, makeStoryCard } from '../lib/cards';
@@ -80,13 +79,9 @@ export default function CheckinDone() {
   }, []);
   const win = web ? { width: web.w, height: web.h } : native;
   const colW = Math.min(win.width || layout.maxWidth, layout.maxWidth) - layout.gutter * 2;
-  // 사진을 숨긴 인증은 카드 자체가 요정 카드라 옆에 따로 세우지 않는다 (2026-12-14)
+  // 위에서부터 제목 줄·문장·카드·스위치 줄, 아래 버튼 두 줄. 카드는 남는 높이를 다 쓴다 (390×692에서 확인, 2026-12-15)
   const cardH = Math.max(240, Math.min(colW * 16 / 9, (win.height || 844) - CHROME));
-  // 카드 옆 빈칸에 '사진 숨기기' 스위치. 양옆이 SIDE보다 좁으면(키 큰 폰) 카드를 왼쪽에 붙이고 오른쪽만 비운다
-  const cardFull = Math.round(cardH * 9 / 16);
-  const centered = (colW - cardFull) / 2 >= SIDE;
-  const cardW = centered ? cardFull : Math.min(cardFull, colW - SIDE);
-  const cardHFit = Math.round(cardW * 16 / 9);
+  const cardW = Math.round(cardH * 9 / 16);
 
   if (!r) return <Redirect href="/home" />;
 
@@ -180,33 +175,34 @@ export default function CheckinDone() {
         </>
       }
     >
-      <View style={styles.topRow}>
+      <View style={styles.headRow}>
+        <Text style={[type.rankName, styles.title]}>{title}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel={T.later} hitSlop={8} onPress={() => router.replace('/home')} style={styles.x}>
           <Text style={styles.xText}>✕</Text>
         </Pressable>
       </View>
-      <View style={[styles.cardRow, !centered && { justifyContent: 'flex-start' }]}>
-        <View style={[styles.cardBox, { width: cardW, height: cardHFit }]}>
-          {Platform.OS === 'web' && !web ? null : (
-            <Image source={{ uri: story?.url ?? r.previewUrl }} style={styles.card} resizeMode="cover" />
-          )}
-        </View>
-        <Pressable
-          accessibilityRole="switch"
-          accessibilityState={{ checked: hidden }}
-          accessibilityLabel={T.hideToggle}
-          onPress={toggleHidden}
-          style={[styles.side, { width: centered ? (colW - cardW) / 2 : colW - cardW }]}
-        >
-          <Text style={styles.sideText}>{T.hideToggle}</Text>
-          <View style={[styles.sw, hidden && styles.swOn]}>
-            <View style={[styles.knob, hidden && styles.knobOn]} />
-          </View>
-        </Pressable>
+      <Text style={[type.sentence, styles.sentence]}>
+        {displayName(profile) ? T.who(displayName(profile)) : ''}
+        {sentence}
+      </Text>
+      <View style={[styles.cardBox, { width: cardW, height: cardH }]}>
+        {Platform.OS === 'web' && !web ? null : (
+          <Image source={{ uri: story?.url ?? r.previewUrl }} style={styles.card} resizeMode="cover" />
+        )}
       </View>
-
-      <Text style={[type.rankName, styles.title]}>{title}</Text>
-      <Rule />
+      {/* 찍을 때 '사진 숨김'을 깜빡했으면 여기서 (켜면 카드·그룹 둘 다 캐릭터만) */}
+      <Pressable
+        accessibilityRole="switch"
+        accessibilityState={{ checked: hidden }}
+        accessibilityLabel={T.hideToggle}
+        onPress={toggleHidden}
+        style={styles.swRow}
+      >
+        <Text style={styles.swText}>{T.hideToggle}</Text>
+        <View style={[styles.sw, hidden && styles.swOn]}>
+          <View style={[styles.knob, hidden && styles.knobOn]} />
+        </View>
+      </Pressable>
       {r.bonus ? (
         // 연말 2+1 이벤트: 연속 짝수째 날 (DB가 판정)
         <View style={styles.bonus}>
@@ -214,38 +210,29 @@ export default function CheckinDone() {
           <Text style={[type.sentence, { color: color.black, flex: 1 }]}>{T.bonus}</Text>
         </View>
       ) : null}
-      <Text style={[type.sentence, styles.sentence]}>
-        {displayName(profile) ? T.who(displayName(profile)) : ''}
-        {sentence}
-      </Text>
-      {hidden ? <Text style={[type.caption, styles.sentence]}>{T.mochiOnly}</Text> : null}
-      {!r.date_verified ? (
-        <Text style={[type.caption, styles.sentence]}>{T.unverifiedNote}</Text>
-      ) : null}
+      {!r.date_verified ? <Text style={[type.caption, styles.note]}>{T.unverifiedNote}</Text> : null}
 
       <SaveImageSheet uri={sheet?.uri ?? null} text={sheet?.text} onClose={() => setSheet(null)} />
     </Screen>
   );
 }
 
-/** 카드 말고 화면에 있는 것들의 높이 합(✕ 줄·제목·문장·아래 버튼 두 개, 여유 포함) */
-const CHROME = 380;
-/** 카드 양옆 빈칸 최소 너비 ('사진 숨기기' 글자 + 스위치) */
-const SIDE = 84;
+/** 카드 말고 화면에 있는 것들의 높이 합(제목 줄 48·문장 24·스위치 줄 44·아래 버튼 두 줄 148, 사이 간격) */
+const CHROME = 284;
 
 const styles = StyleSheet.create({
-  topRow: { flexDirection: 'row', justifyContent: 'flex-end' },
+  headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: space(1) },
   x: { width: layout.minTouch, height: layout.minTouch, alignItems: 'flex-end', justifyContent: 'center' },
   xText: { ...font.bodyBold, fontSize: 20, color: color.black },
-  cardRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: space(2) },
-  cardBox: { backgroundColor: color.black, borderRadius: radius.card, overflow: 'hidden' },
+  title: { fontSize: 36, lineHeight: 42, color: color.black },
+  sentence: { color: color.black, paddingBottom: space(2) },
+  cardBox: { alignSelf: 'center', backgroundColor: color.black, borderRadius: radius.card, overflow: 'hidden' },
   card: { width: '100%', height: '100%' },
-  title: { fontSize: 44, lineHeight: 50, color: color.black, paddingTop: space(3), paddingBottom: space(2) },
-  sentence: { color: color.black, paddingTop: space(3) },
-  bonus: { flexDirection: 'row', alignItems: 'center', gap: space(2), paddingTop: space(3) },
+  swRow: { alignSelf: 'center', minHeight: layout.minTouch, flexDirection: 'row', alignItems: 'center', gap: space(2) },
+  swText: { ...font.body, fontSize: 13, color: color.black },
+  note: { paddingTop: space(1) },
+  bonus: { flexDirection: 'row', alignItems: 'center', gap: space(2), paddingTop: space(1) },
   pair: { flexDirection: 'row', gap: space(2) },
-  side: { position: 'absolute', right: 0, bottom: 0, minHeight: layout.minTouch, alignItems: 'center', gap: space(1.5), paddingVertical: space(1) },
-  sideText: { ...font.body, fontSize: 13, color: color.black },
   sw: { width: 50, height: 30, borderRadius: 15, backgroundColor: color.line, padding: 3 },
   swOn: { backgroundColor: color.black },
   knob: { width: 24, height: 24, borderRadius: 12, backgroundColor: color.paper },
