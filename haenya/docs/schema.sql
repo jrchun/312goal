@@ -1511,7 +1511,7 @@ to anon, authenticated;
 -- 10b. 공개 순위: 이번 주 리그(20명) · 전체 (토스판 먼저, 사용자 결정 2026-12-04)
 -- ---------------------------------------------------------------------
 -- 2026-12-15부터 웹 계정도(전체 유저가 기본). 이름(given_name)과 이번 주 횟수만 보인다. profiles.league_off = 리그·전체에서 빼기.
--- 리그: 그 주에 처음 열어 본 순서대로 20명씩 채운다(예약 작업 없이 읽을 때 배정). 월요일(새 주)마다 새로.
+-- 리그: 가입을 마친 사람 모두 20명씩(2026-12-16, 순위를 안 열어 본 사람도). 예약 작업 없이 누가 읽을 때 빠진 사람까지 한꺼번에 배정. 월요일(새 주)마다 새로.
 alter table public.profiles add column if not exists league_off boolean not null default false;
 grant update (league_off) on public.profiles to authenticated;
 
@@ -1540,7 +1540,14 @@ returns int language sql stable security definer set search_path = public as $$
   where c.user_id = p_user and c.counted and c.check_date >= p_week and c.check_date < p_week + 7
 $$;
 
--- 내 리그: {league, rows:[{rank, name, week_count, is_me}]} · 토스 계정이 아니거나 빠지기를 골랐으면 null
+-- 공개 순위에 들어가는 사람: 이름·약관까지 마쳤고 빠지기를 안 고른 사람 + 나 (리그와 전체가 같은 기준)
+create or replace function public.league_eligible(p public.profiles, p_me uuid)
+returns boolean language sql stable set search_path = public as $$
+  select not p.is_placeholder
+     and (p.id = p_me or (not p.league_off and p.terms_agreed_at is not null and nullif(p.given_name, '') is not null))
+$$;
+
+-- 내 리그: {league, rows:[{rank, name, week_count, is_me}]} · 빠지기를 골랐으면 null
 create or replace function public.league_board()
 returns jsonb language plpgsql volatile security definer set search_path = public as $$
 declare
@@ -1554,18 +1561,28 @@ begin
   if coalesce((select league_off from public.profiles where id = uid), false) then
     return null;
   end if;
-  select league into lg from public.league_members where week = wk and user_id = uid;
-  if lg is null then
+  -- 아직 이번 주 리그에 없는 사람(가입을 마친 사람 모두 + 나)을 한꺼번에 넣는다 (사용자 결정 2026-12-16).
+  -- 최근에 인증한 사람부터 채워서 쉬는 사람끼리만 모인 리그가 앞에 오지 않게.
+  if exists (select 1 from public.profiles p where public.league_eligible(p, uid)
+               and not exists (select 1 from public.league_members l where l.week = wk and l.user_id = p.id)) then
     perform pg_advisory_xact_lock(hashtext('league:' || wk::text));
-    select l.league into lg from public.league_members l where l.week = wk
-      group by l.league having count(*) < 20 order by l.league desc limit 1;
-    if lg is null then
-      select coalesce(max(league), 0) + 1 into lg from public.league_members where week = wk;
-    end if;
-    insert into public.league_members (week, user_id, league) values (wk, uid, lg)
-      on conflict (week, user_id) do nothing;
-    select league into lg from public.league_members where week = wk and user_id = uid;
+    insert into public.league_members (week, user_id, league)
+    select wk, n.id, t.last + ((t.filled + n.rn - 1) / 20)::int
+    from (
+      select p.id, row_number() over (
+               order by (select max(c.check_date) from public.checkins c where c.user_id = p.id and c.counted) desc nulls last,
+                        p.created_at, p.id) as rn
+      from public.profiles p
+      where public.league_eligible(p, uid)
+        and not exists (select 1 from public.league_members l where l.week = wk and l.user_id = p.id)
+    ) n
+    cross join (
+      select m.last, (select count(*) from public.league_members l where l.week = wk and l.league = m.last) as filled
+      from (select coalesce(max(league), 1) as last from public.league_members where week = wk) m
+    ) t
+    on conflict (week, user_id) do nothing;
   end if;
+  select league into lg from public.league_members where week = wk and user_id = uid;
   select jsonb_build_object('league', lg, 'rows', coalesce(jsonb_agg(r order by r.rank, r.name), '[]'::jsonb)) into res
   from (
     select rank() over (order by x.cnt desc)::int as rank, x.name, x.cnt as week_count, x.user_id = uid as is_me,
@@ -1583,18 +1600,15 @@ begin
   return res;
 end $$;
 
--- 전체: 최근 4주 안에 인증한 사람(+ 나, 2026-12-15부터 웹 계정도) 중 이번 주 횟수 순. 위 10명 + 내 자리 + 전체 인원
+-- 전체: 가입을 마친 사람 모두(리그와 같은 기준, 2026-12-16) 중 이번 주 횟수 순. 위 10명 + 내 자리 + 전체 인원
 create or replace function public.everyone_board()
 returns jsonb language sql stable security definer set search_path = public as $$
-  with today as (select public.week_start(public.haenya_today()) as wk, public.haenya_today() as d),
+  with today as (select public.week_start(public.haenya_today()) as wk),
   people as (
     select p.id as user_id, coalesce(nullif(p.given_name, ''), p.nickname) as name,
            public.week_count_of(p.id, (select wk from today)) as cnt
     from public.profiles p
-    where not p.is_placeholder
-      and (p.id = auth.uid()
-           or (not p.league_off and exists (select 1 from public.checkins c, today
-                 where c.user_id = p.id and c.counted and c.check_date > today.d - 28)))
+    where public.league_eligible(p, auth.uid())
   ),
   ranked as (
     select rank() over (order by cnt desc)::int as rank, name, cnt as week_count, user_id = auth.uid() as is_me from people
@@ -1625,7 +1639,7 @@ returns jsonb language sql stable security definer set search_path = public as $
 $$;
 
 -- 내부용(위 함수들 안에서만): 앱에서 직접 못 부르게
-revoke execute on function public.is_toss_user(uuid), public.week_count_of(uuid, date) from public, anon, authenticated;
+revoke execute on function public.is_toss_user(uuid), public.week_count_of(uuid, date), public.league_eligible(public.profiles, uuid) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------
 -- 10-1. 이름 금지어 (사용자 결정 2026-12-04, 토스 출시 점검)

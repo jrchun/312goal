@@ -426,14 +426,22 @@ reset role;
 insert into auth.users (id, raw_user_meta_data, email)
 select md5('lg' || i)::uuid, '{"toss":true}', 'lg' || i || '@toss.haenya.app' from generate_series(1, 22) i;
 update profiles set given_name = '리' || substr(id::text, 1, 2), terms_agreed_at = now() where id in (select md5('lg' || i)::uuid from generate_series(1, 22) i);
--- 22명이 차례로 열어 보면 리그 1(20명) + 리그 2(2명)
-select string_agg(x, '') from (
-  select (set_config('request.jwt.claim.sub', md5('lg' || i), false) is not null)::text || (league_board() ->> 'league') as x
-  from generate_series(1, 22) i order by i) q;
-select league, count(*) from league_members group by league order by league;
+-- 한 명만 열어도 가입을 마친 사람이 모두 들어간다 (2026-12-16)
+insert into auth.users (id, raw_user_meta_data, email) values (md5('lgx')::uuid, '{"toss":true}', 'lgx@toss.haenya.app');
+update profiles set given_name = null, terms_agreed_at = null where id = md5('lgx')::uuid;
 set role authenticated; select set_config('request.jwt.claim.sub', md5('lg1'), false);
-select jsonb_array_length(league_board() -> 'rows') as "리그1 인원(20)";
-select league_board() ->> 'league' as "다시 열어도 같은 리그(1)";
+select league_board() is not null as "열림(t)";
+reset role;
+select (select count(*) from profiles p where league_eligible(p, null)) = (select count(*) from league_members where week = week_start(haenya_today())) as "모두 들어감(t)",
+       not exists (select 1 from league_members where user_id = md5('lgx')::uuid) as "가입 덜 마친 사람 빠짐(t)";
+select bool_and(n = 20 or league = last) as "마지막 리그 말고는 20명(t)", max(n) <= 20 as "20명 안 넘음(t)"
+from (select league, count(*) n, max(league) over () as last from league_members where week = week_start(haenya_today()) group by league) q;
+-- 나중에 가입한 사람도 남이 열면 들어간다
+update profiles set given_name = '늦은', terms_agreed_at = now() where id = md5('lgx')::uuid;
+select league as lg1_league from league_members where user_id = md5('lg1')::uuid \gset
+set role authenticated; select set_config('request.jwt.claim.sub', md5('lg1'), false);
+select (league_board() ->> 'league')::int = :lg1_league as "다시 열어도 같은 리그(t)";
+reset role; select exists (select 1 from league_members where user_id = md5('lgx')::uuid) as "나중 가입도 들어감(t)"; set role authenticated;
 select (everyone_board() ->> 'total')::int > 0 as "전체 있음", everyone_board() -> 'me' ->> 'rank' is not null as "내 자리";
 select set_config('request.jwt.claim.sub', md5('dev1'), false);
 select league_board() is not null as "웹 계정도 리그(t)", everyone_board() is not null as "웹 계정도 전체(t)";
@@ -449,12 +457,17 @@ select set_config('request.jwt.claim.sub', md5('dev1'), false);
 select (select count(*) from jsonb_array_elements(recent_public(10)) x where x ->> 'name' = '유일') = 0 as "나는 안 나옴(t)";
 reset role; update profiles set given_name = '성우' where id = md5('dev1')::uuid; set role authenticated;
 select pg_temp.try($$select week_count_of(auth.uid(), current_date)$$) as "내부 함수 막힘";
-select set_config('request.jwt.claim.sub', md5('lg2'), false);
+reset role;
+select user_id as lgmate from league_members where league = :lg1_league and user_id <> md5('lg1')::uuid order by user_id limit 1 \gset
+set role authenticated; select set_config('request.jwt.claim.sub', md5('lg1'), false);
+select jsonb_array_length(league_board() -> 'rows') as lgsize \gset
+select set_config('request.jwt.claim.sub', :'lgmate', false);
 update profiles set league_off = true where id = auth.uid();
 select league_board() is null as "빠지기 고르면 null(t)";
 select set_config('request.jwt.claim.sub', md5('lg1'), false);
-select jsonb_array_length(league_board() -> 'rows') as "빠진 사람 안 보임(19)";
-reset role;
+select jsonb_array_length(league_board() -> 'rows') = :lgsize - 1 as "빠진 사람 안 보임(t)";
+select pg_temp.try($$select league_eligible(p, null) from profiles p$$) as "내부 함수 막힘(ERR)";
+reset role; update profiles set league_off = false where id = :'lgmate'::uuid;
 
 \echo '== 28. 이름 금지어'
 set role authenticated; select set_config('request.jwt.claim.sub', md5('lg3'), false);

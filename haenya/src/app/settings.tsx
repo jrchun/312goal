@@ -189,6 +189,7 @@ export default function Settings() {
         {/* 내 사진 나만 보기 (2026-12-15): 켜면 지금까지·앞으로 올린 사진이 그룹엔 캐릭터로만 보인다 */}
         <SwitchRow
           label={T.photosPrivate}
+          note={T.photosPrivateNote}
           on={photosPrivate}
           onToggle={() =>
             uid && busy !== 'photos' &&
@@ -201,6 +202,7 @@ export default function Settings() {
           // 공개 순위(리그·전체)에 이름·이번 주 횟수가 보인다 → 빠질 수 있게 (2026-12-04, 2026-12-15부터 웹도)
           <SwitchRow
             label={T.leagueOn}
+            note={T.leagueNote}
             on={!s.profile.league_off}
             line
             onToggle={() =>
@@ -209,12 +211,9 @@ export default function Settings() {
           />
         ) : null}
         {PUSH_ASK && s.profile && uid && pushOn !== null ? (
-          <SwitchRow label={T.pushOn} on={pushOn} line onToggle={() => busy !== 'push' && togglePush()} />
+          <SwitchRow label={T.pushOn} note={T.pushNote} on={pushOn} line onToggle={() => busy !== 'push' && togglePush()} />
         ) : null}
       </Box>
-      <Text style={[type.caption, styles.note]}>{T.photosPrivateNote}</Text>
-      {s.profile ? <Text style={[type.caption, styles.note]}>{T.leagueNote}</Text> : null}
-      {PUSH_ASK && pushOn !== null ? <Text style={[type.caption, styles.note]}>{T.pushNote}</Text> : null}
       <Note msg={msg.photos} />
       <Note msg={msg.league} />
       <Note msg={msg.push} />
@@ -420,17 +419,20 @@ function Row({ label, value, onPress, line, open, arrow = true, danger }: {
   );
 }
 
-/** 스위치 줄 */
-function SwitchRow({ label, on, onToggle, line }: { label: string; on: boolean; onToggle: () => void; line?: boolean }) {
+/** 스위치 줄. 설명(note)은 어느 스위치 얘기인지 헷갈리지 않게 이름 바로 아래에 */
+function SwitchRow({ label, note, on, onToggle, line }: { label: string; note: string; on: boolean; onToggle: () => void; line?: boolean }) {
   return (
     <Pressable
       accessibilityRole="switch"
       accessibilityState={{ checked: on }}
-      accessibilityLabel={label}
+      accessibilityLabel={`${label}. ${note}`}
       onPress={onToggle}
       style={[styles.row, line && styles.rowLine]}
     >
-      <Text style={styles.rowLabel} numberOfLines={2}>{label}</Text>
+      <View style={styles.switchText}>
+        <Text style={styles.switchLabel}>{label}</Text>
+        <Text style={type.caption}>{note}</Text>
+      </View>
       <Toggle on={on} />
     </Pressable>
   );
@@ -446,6 +448,8 @@ const styles = StyleSheet.create({
   rowLine: { borderTopWidth: 1, borderTopColor: color.line },
   pressed: { opacity: 0.6 },
   rowLabel: { ...font.bodySemi, fontSize: 16, color: color.black, flex: 1 },
+  switchText: { flex: 1, gap: 2, paddingVertical: space(1) },
+  switchLabel: { ...font.bodySemi, fontSize: 16, color: color.black },
   rowValue: { ...font.body, fontSize: 15, color: color.bodyGray, flexShrink: 1, maxWidth: '55%' },
   arrow: { ...font.body, fontSize: 18, color: color.gray, marginTop: -2 },
   arrowOpen: { transform: [{ rotate: '90deg' }] },

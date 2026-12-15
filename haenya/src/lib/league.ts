@@ -11,7 +11,7 @@ export type League = { league: number; rows: LeagueRow[] } | null;
 
 export const leagueKey = (uid: string) => `league:${uid}`;
 
-/** 리그 읽기(처음 열면 이번 주 리그에 배정됨). 빠지기를 골랐으면 null */
+/** 리그 읽기(가입을 마친 사람 모두 이번 주 리그에 들어간다, 2026-12-16). 빠지기를 골랐으면 null */
 export function loadLeague(uid: string): Promise<League> {
   return fetchInto(leagueKey(uid), async () => {
     const { data, error } = await supabase.rpc('league_board');

@@ -16,7 +16,7 @@ export const T = {
   goal: '목표',
   goalValue: (weekly: number | null, season: number) => `${weekly == null ? '연간만' : `주 ${weekly}회`} · 올해 ${season}`,
   goalNote: '모두 같은 목표라 바꿀 수 없다.',
-  groupPhotos: '사진',
+  groupPhotos: '사진·공개',
   photosPrivate: '내 사진 나만 보기',
   photosPrivateNote: "켜면 그룹엔 '했다'와 캐릭터만 보인다. 이미 올린 사진도.",
   groupWith: (name: string) => `그룹 · ${name}`,
