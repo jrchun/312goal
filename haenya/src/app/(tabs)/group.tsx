@@ -28,7 +28,9 @@ import { T } from '../../copy/group';
 
 /** 그룹 — 최근 4주 달성 순위 + 이번 주 인증샷 모음 + 초대 링크 */
 export default function Group() {
-  const { membership, session } = useSession();
+  const { membership, session, profile } = useSession();
+  // 내 사진 나만 보기를 켰으면 한 장씩 보이기/숨기기는 뜻이 없어서 뺀다 (2026-12-15)
+  const allPrivate = !!profile?.photos_private;
   const headW = useHeadlineWidth();
   const group = membership?.group;
   const me = session?.user.id;
@@ -108,7 +110,7 @@ export default function Group() {
           thumb: thumbUrlOf(p.photo_path),
           mochi: mochiOf(p.user_id),
           exercise: p.exercise,
-          photoPublic: p.user_id === me ? p.photo_public !== false : undefined,
+          photoPublic: p.user_id === me && !allPrivate ? p.photo_public !== false : undefined,
           title: names[p.user_id] ?? '',
           subtitle: `${Number(m)}월 ${Number(d)}일${p.date_verified ? '' : T.unverifiedTail}`,
           // 내 사진은 여기서도 지울 수 있다(마이 탭과 같은 동작, 사용자 요청 2026-11-11).
@@ -118,7 +120,7 @@ export default function Group() {
           askCount: p.user_id === me && p.counted && !photos.some((o) => o.id !== p.id && o.user_id === me && o.check_date === p.check_date),
         };
       }),
-    [photos, urls, names, me, mochiOf],
+    [photos, urls, names, me, mochiOf, allPrivate],
   );
 
   const invite = async () => {

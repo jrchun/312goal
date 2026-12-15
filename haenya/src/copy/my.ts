@@ -29,12 +29,8 @@ export const T = {
   clipGrew: (n: number) => `내 영상 · 지난주보다 ${n}장 늘었다 →`,
   /** 나의 1년 카드 (12월·1월만) */
   yearCard: (y: number) => `${y} 나의 1년 카드 →`,
-  wall: '내 잔디',
-  wallWeeks: (n: number) => `${n}주째`,
-  wallLegend: '했 = 인증한 날 · 검정 칸 = 사진 지운 날',
-  weekdays: ['월', '화', '수', '목', '금', '토', '일'],
-  stamp: '했',
-  today: '오늘',
-  weekCount: (cnt: number, goal: number | null) => (goal ? `${cnt}/${goal}` : `${cnt}번`),
+  photos: (n: number) => `내 사진 ${n}장`,
+  onlyMe: '나만',
+  noPhotos: '아직 사진 없다. 첫 인증부터.',
   dayLabel: (d: string) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8))}일`,
 };

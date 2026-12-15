@@ -11,6 +11,8 @@ export type Profile = {
   mochi?: unknown;
   /** 리그·전체 순위에서 빠지기 (토스판, 2026-12-04) */
   league_off?: boolean;
+  /** 내 사진 나만 보기 (2026-12-15): 켜면 내 사진 전부 그룹에 안 보인다(캐릭터만) */
+  photos_private?: boolean;
 };
 
 export type Group = {
@@ -83,7 +85,7 @@ export type CheckinRow = {
 };
 
 /** 내 인증 (마이 탭): 내 사진은 언제나 경로가 있다 */
-export type MyCheckinRow = CheckinRow & { photo_path: string };
+export type MyCheckinRow = CheckinRow & { photo_path: string; /** 그룹에 실제로 보이나(한 장 숨기기 + 내 사진 나만 보기) */ shown?: boolean };
 
 
 /** my_stats() */

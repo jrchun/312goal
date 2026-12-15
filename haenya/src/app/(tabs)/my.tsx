@@ -2,15 +2,12 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../../components/Button';
-import { Label } from '../../components/Form';
-import { MyWall } from '../../components/MyWall';
+import { MyPhotos } from '../../components/MyPhotos';
 import { PhotoViewer, ViewerPhoto } from '../../components/PhotoViewer';
-import { Rule } from '../../components/Rule';
 import { Screen } from '../../components/Screen';
 import { deleteCheckin, setCheckinPhotoPublic } from '../../lib/account';
 import { Mochi } from '../../components/Mochi';
 import { isAway, toAvatar, wallColor } from '../../lib/mochi';
-import { T as MT } from '../../copy/mochi';
 import { photosInWeek } from '../../lib/clip';
 import { checkDate, weekStart } from '../../lib/dates';
 import { useCache } from '../../lib/cache';
@@ -25,14 +22,16 @@ import { cardYear } from '../../lib/yearCard';
 import { T } from '../../copy/my';
 import { breakAnywhere } from '../../lib/fit';
 
-/** 마이 — 시즌 누적을 가장 크게, 연말 예측으로 압박. 내 잔디(사진 벽 + 도장), 연속 달성·찌른·찔린 횟수 */
+/**
+ * 마이 (2026-12-15 A안): 위는 한 덩어리로 짧게 — 캐릭터(누르면 꾸미기) 옆에 올해 누적·연말 예상,
+ * 연속 달성·찌른·찔린은 작은 칸 하나. 그 아래 내 사진 3칸 격자(최신순). 예전 내 잔디는 홈 잔디와 겹쳐서 뺐다.
+ */
 export default function My() {
   const { membership, profile, session } = useSession();
   const group = membership?.group;
   const key = group && session ? myKey(group.id, session.user.id) : null;
   const data = useCache<MyTab>(key);
   const stats = data?.stats ?? null;
-  const weeks = data?.weeks ?? [];
   const photos = data?.photos ?? [];
   // 올해 영상이 지난주보다 몇 장 늘었나 = 이번 주에 올린 사진 수.
   // 지난주까지 한 장도 없었으면(처음 온 주) "지난주보다"가 어색해서 그냥 "내 영상 보기" (2026-12-12)
@@ -88,12 +87,13 @@ export default function My() {
           bonus: p.bonus,
           mochi: avatar,
           exercise: p.exercise,
-          photoPublic: p.photo_public !== false,
+          // 내 사진 나만 보기를 켰으면 한 장씩 바꾸기는 뺀다 (2026-12-15)
+          photoPublic: profile?.photos_private ? undefined : p.photo_public !== false,
           // 그날 인정된 단 한 장이면 지울 때 "횟수도 뺄까?"를 묻는다
           askCount: p.counted && !photos.some((o) => o.id !== p.id && o.check_date === p.check_date),
         };
       }),
-    [photos, urls, avatar],
+    [photos, urls, avatar, profile?.photos_private],
   );
 
   return (
@@ -105,69 +105,59 @@ export default function My() {
         </Text>
         <Button variant="text" label={T.settings} onPress={() => router.push('/settings')} />
       </View>
-      {/* 내 요정 카드 (사용자 결정 2026-12-11 A안): 내 벽 색 위에 최근 운동 모습. 누르면 꾸미기(요정·벽) */}
-      <Pressable accessibilityRole="button" accessibilityLabel={`${T.mochi} ${T.mochiEdit}`} onPress={() => router.push('/mochi')} style={({ pressed }) => [styles.mochiCard, pressed && { opacity: 0.7 }]}>
-        <View style={[styles.mochiWall, { backgroundColor: wallColor(avatar) }]}>
+      {/* 캐릭터(누르면 꾸미기) + 올해 누적을 한 줄에 (사진이 첫 화면에 보이게 위를 줄였다) */}
+      <View style={styles.hero}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${T.mochi} ${T.mochiEdit}`} onPress={() => router.push('/mochi')} style={({ pressed }) => [styles.mochiWall, { backgroundColor: wallColor(avatar) }, pressed && { opacity: 0.7 }]}>
           <Mochi avatar={avatar} exercise={recentExercise} away={isAway(board?.find((r) => r.is_me)?.days_silent)} size={mochiSize.my} />
+        </Pressable>
+        <View style={styles.heroText}>
+          <Text style={type.caption}>{T.seasonTotal(stats?.season_year ?? checkDate().slice(0, 4))}</Text>
+          <Text style={[styles.big, { color: color.black }]}>
+            {data ? count : '-'}
+            <Text style={styles.bigGoal}>/{goal}</Text>
+          </Text>
+          {data ? (
+            <Text style={[styles.pace, { color: color.black }]}>
+              {count === 0 ? (
+                // 아직 한 번도 안 했으면 "연말 0회. N회 모자람" 대신 (막 시작한 사람에게 가혹해서, 2026-12-03)
+                T.notStarted
+              ) : sinceStart != null && sinceStart < 14 ? (
+                daysLeft <= 14 - sinceStart ? (goal - count > 0 ? T.yearLeft(daysLeft, goal - count) : T.yearDone) : T.tooEarly(sinceStart)
+              ) : (
+                <>
+                  {T.paceBefore}<Text style={{ color: color.textRed }}>{T.times(projected)}</Text>{T.paceAfter}{' '}
+                  {short > 0 ? T.short(short) : T.over}
+                </>
+              )}
+            </Text>
+          ) : null}
+          {/* 나의 1년 카드 링크: 12월엔 올해, 1월엔 작년 */}
+          {yearCardOf ? (
+            <Pressable accessibilityRole="link" hitSlop={8} onPress={() => router.push('/year')} style={styles.yearLink}>
+              <Text style={[font.bodyBold, styles.yearLinkText]}>{T.yearCard(yearCardOf)}</Text>
+            </Pressable>
+          ) : null}
         </View>
-        <View style={styles.mochiText}>
-          <Text style={[type.rankName, { color: color.black }]}>{T.mochi}</Text>
-          <Text style={type.caption}>{recentExercise ? T.mochiRecent(MT.exercise[recentExercise]) : T.mochiNone}</Text>
-          <Text style={[font.bodyBold, styles.mochiEdit]}>{T.mochiEdit} ›</Text>
-        </View>
-      </Pressable>
+      </View>
       {!data ? <Text style={[type.caption, styles.loading]}>{T.loading}</Text> : null}
       {data ? (
       <>
-      <Label>{T.seasonTotal(stats?.season_year ?? checkDate().slice(0, 4))}</Label>
-      <Text style={[type.progress, styles.big]}>
-        {count}
-        <Text style={{ color: color.gray, fontSize: 56 }}>/{goal}</Text>
-      </Text>
-      <Text style={[type.sentence, { color: color.black }]}>
-        {count === 0 ? (
-          // 아직 한 번도 안 했으면 "연말 0회. N회 모자람" 대신 (막 시작한 사람에게 가혹해서, 2026-12-03)
-          T.notStarted
-        ) : sinceStart != null && sinceStart < 14 ? (
-          daysLeft <= 14 - sinceStart ? (goal - count > 0 ? T.yearLeft(daysLeft, goal - count) : T.yearDone) : T.tooEarly(sinceStart)
-        ) : (
-          <>
-            {T.paceBefore}<Text style={{ color: color.textRed }}>{T.times(projected)}</Text>{T.paceAfter}{' '}
-            {short > 0 ? T.short(short) : T.over}
-          </>
-        )}
-      </Text>
-      {yearCardOf ? (
-        <Pressable accessibilityRole="link" hitSlop={8} onPress={() => router.push('/year')} style={styles.yearLink}>
-          <Text style={[font.bodyBold, styles.yearLinkText]}>{T.yearCard(yearCardOf)}</Text>
-        </Pressable>
-      ) : null}
-      <View style={styles.gapRule}><Rule /></View>
+      <View style={styles.stats}>
+        <Stat value={T.weeks(stats?.streak_weeks ?? 0)} label={T.streak} />
+        <Stat value={T.count(stats?.nudges_sent ?? 0)} label={T.sent} />
+        <Stat value={T.count(stats?.nudges_received ?? 0)} label={T.received} />
+      </View>
 
       <View style={styles.sectionHead}>
-        <Label>{T.wall}</Label>
+        <Text style={[type.label, { color: color.black }]}>{T.photos(photos.length)}</Text>
         {photos.length ? (
           <Pressable accessibilityRole="link" hitSlop={12} onPress={() => router.push('/clip')}>
             <Text style={[type.caption, { color: color.black }]}>{grew > 0 ? T.clipGrew(grew) : T.clip}</Text>
           </Pressable>
         ) : null}
       </View>
-      <MyWall
-        weeks={weeks}
-        days={data.days ?? []}
-        photos={photos}
-        urls={urls}
-        joinedAt={membership?.joined_at}
-        weeklyGoal={group?.weekly_goal ?? null}
-        onPress={setOpen}
-      />
-      <Text style={[type.caption, styles.legend]}>{T.wallLegend}</Text>
-
-      <View style={styles.stats}>
-        <Stat value={T.weeks(stats?.streak_weeks ?? 0)} label={T.streak} />
-        <Stat value={T.count(stats?.nudges_sent ?? 0)} label={T.sent} />
-        <Stat value={T.count(stats?.nudges_received ?? 0)} label={T.received} />
-      </View>
+      <MyPhotos photos={photos} urls={urls} onPress={setOpen} />
+      <View style={{ height: space(6) }} />
       </>
       ) : null}
       <PhotoViewer
@@ -200,7 +190,7 @@ export default function My() {
 function Stat({ value, label }: { value: string; label: string }) {
   return (
     <View style={styles.stat}>
-      <Text style={{ ...font.display, fontSize: 32, lineHeight: 38, color: color.black }}>{value}</Text>
+      <Text style={styles.statValue}>{value}</Text>
       <Text style={type.caption}>{label}</Text>
     </View>
   );
@@ -208,17 +198,17 @@ function Stat({ value, label }: { value: string; label: string }) {
 
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: space(2) },
-  mochiCard: { flexDirection: 'row', alignItems: 'center', gap: space(4), marginTop: space(2), marginBottom: space(2) },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: space(4), paddingTop: space(1) },
   mochiWall: { borderRadius: radius.card, overflow: 'hidden' },
-  mochiText: { flex: 1, gap: space(1) },
-  mochiEdit: { fontSize: 15, color: color.black, paddingTop: space(1) },
-  big: { color: color.black, paddingTop: space(1) },
-  yearLink: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', marginTop: space(1) },
-  yearLinkText: { fontSize: 15, color: color.black },
-  gapRule: { paddingVertical: space(4) },
-  sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingBottom: space(2) },
-  legend: { paddingTop: space(2) },
-  stats: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: space(5), paddingBottom: space(8) },
-  stat: { gap: 2 },
+  heroText: { flex: 1, gap: 2 },
+  big: { ...font.display, fontSize: 44, lineHeight: 50 },
+  bigGoal: { color: color.gray, fontSize: 28 },
+  pace: { ...font.bodySemi, fontSize: 14, lineHeight: 20 },
+  stats: { flexDirection: 'row', backgroundColor: color.surface, borderRadius: radius.button, marginTop: space(3) },
+  stat: { flex: 1, paddingVertical: space(2), paddingHorizontal: space(3) },
+  statValue: { ...font.display, fontSize: 20, lineHeight: 26, color: color.black },
+  yearLink: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' },
+  yearLinkText: { fontSize: 14, color: color.black },
+  sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: space(4), paddingBottom: space(2) },
   loading: { paddingTop: space(5) },
 });
