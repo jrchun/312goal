@@ -15,8 +15,7 @@ import { siteUrl } from '../lib/invite';
 import { shareCardToKakao } from '../lib/kakao';
 import { displayName, useSession } from '../lib/session';
 import { shareImage } from '../lib/share';
-import { IS_TOSS } from '../lib/target';
-import { shareToThreads } from '../lib/threads';
+import { SvgXml } from 'react-native-svg';
 import { color, font, layout, radius, space, type } from '../theme';
 import { T } from '../copy/checkin-done';
 
@@ -28,7 +27,7 @@ export default function CheckinDone() {
   const { profile, membership } = useSession();
   const [story, setStory] = useState<{ blob: Blob; url: string } | null>(null);
   const [sheet, setSheet] = useState<{ uri: string; text?: string } | null>(null);
-  const [busy, setBusy] = useState<'kakao' | 'story' | 'threads' | null>(null);
+  const [busy, setBusy] = useState<'kakao' | 'share' | null>(null);
   // 찍을 때 '사진 숨김'을 깜빡했으면 여기서 바꾼다 (그룹·공유 카드 둘 다, 2026-12-15)
   const [hidden, setHidden] = useState(r?.photoPublic === false);
   const [notice, setNotice] = useState<{ text: string; tone: 'info' | 'error' } | null>(null);
@@ -112,16 +111,17 @@ export default function CheckinDone() {
     setBusy(null);
   };
 
-  const toStory = async () => {
-    if (!story) return;
-    setBusy('story');
+  // 우상단 공유: 카드 그림 파일을 휴대폰 공유 창에 넘긴다 → 인스타·스레드 등은 사람이 고른다 (2026-12-15)
+  // 공유 창이 없는 곳(카톡 안·컴퓨터)은 카드를 띄워 저장 안내. 토스판은 안 되면 휴대폰에 저장
+  const toShare = async () => {
+    if (!story || busy) return;
+    setBusy('share');
     setNotice(null);
     const res = await shareImage(story.blob, 'haenya-story.jpg');
     if (res === 'manual') setSheet({ uri: story.url });
     setBusy(null);
   };
 
-  // 스레드: 같은 카드(사진 숨김이면 캐릭터 카드) + 공개용 한 줄. 웹만 (토스판은 숨김)
   const toggleHidden = async () => {
     if (!r || busy) return;
     const next = !hidden;
@@ -136,43 +136,25 @@ export default function CheckinDone() {
     }
   };
 
-  const toThreads = async () => {
-    if (!story || !input) return;
-    setBusy('threads');
-    setNotice(null);
-    const count = `${annual ? T.year : T.week} ${input.weekCount}/${input.weeklyGoal}`;
-    const res = await shareToThreads(story.blob, T.threadsText(count, siteUrl()));
-    if (res === 'manual') setSheet({ uri: story.url, text: T.threadsSave });
-    setBusy(null);
-  };
-
   return (
     <Screen
       footer={
         <>
           {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
           <Button label={T.toKakao} onPress={toKakao} busy={busy === 'kakao'} disabled={!input || !!busy} />
-          {IS_TOSS ? (
-            <Button variant="secondary" label={T.toStory} onPress={toStory} busy={busy === 'story'} disabled={!story || !!busy} />
-          ) : (
-            // 인스타·스레드 나란히 (버튼 줄 수를 늘리지 않아 카드 크기 그대로)
-            <View style={styles.pair}>
-              <View style={styles.half}>
-                <Button variant="secondary" label={T.toStory} onPress={toStory} busy={busy === 'story'} disabled={!story || !!busy} />
-              </View>
-              <View style={styles.half}>
-                <Button variant="secondary" label={T.toThreads} onPress={toThreads} busy={busy === 'threads'} disabled={!story || !input || !!busy} />
-              </View>
-            </View>
-          )}
         </>
       }
     >
       <View style={styles.headRow}>
         <Text style={[type.rankName, styles.title]}>{title}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel={T.later} hitSlop={8} onPress={() => router.replace('/home')} style={styles.x}>
-          <Text style={styles.xText}>✕</Text>
-        </Pressable>
+        <View style={styles.headIcons}>
+          <Pressable accessibilityRole="button" accessibilityLabel={T.share} hitSlop={8} onPress={toShare} disabled={!story || !!busy} style={[styles.x, (!story || !!busy) && styles.dim]}>
+            <SvgXml xml={shareSvg(color.black)} width={24} height={24} />
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={T.later} hitSlop={8} onPress={() => router.replace('/home')} style={styles.x}>
+            <Text style={styles.xText}>✕</Text>
+          </Pressable>
+        </View>
       </View>
       {/* 남은 횟수 문장은 뺐다(카드에 2/3가 있음, 2026-12-15). 오늘 두 번째 사진일 때만 한 줄 */}
       {!r.counted ? <Text style={[type.sentence, styles.sentence]}>{T.already}</Text> : null}
@@ -208,8 +190,12 @@ export default function CheckinDone() {
   );
 }
 
-/** 카드 말고 화면에 있는 것들의 높이 합(제목 줄 48·스위치 줄 44·아래 버튼 두 줄 148, 사이 간격) */
-const CHROME = 256;
+/** 카드 말고 화면에 있는 것들의 높이 합(제목 줄 48·스위치 줄 44·아래 버튼 한 줄 84, 사이 간격) */
+const CHROME = 192;
+
+/** 공유 아이콘: 상자 위로 나가는 화살표 (휴대폰 공유 모양) */
+const shareSvg = (stroke: string) =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7.5 7.5L12 3l4.5 4.5"/><path d="M8 10.5H6.5a1.5 1.5 0 0 0-1.5 1.5v7.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V12a1.5 1.5 0 0 0-1.5-1.5H16"/></svg>`;
 
 const styles = StyleSheet.create({
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: space(1), paddingBottom: space(2) },
@@ -223,10 +209,10 @@ const styles = StyleSheet.create({
   swText: { ...font.body, fontSize: 13, color: color.black },
   note: { paddingTop: space(1) },
   bonus: { flexDirection: 'row', alignItems: 'center', gap: space(2), paddingTop: space(1) },
-  pair: { flexDirection: 'row', gap: space(2) },
+  headIcons: { flexDirection: 'row', alignItems: 'center' },
+  dim: { opacity: 0.35 },
   sw: { width: 50, height: 30, borderRadius: 15, backgroundColor: color.line, padding: 3 },
   swOn: { backgroundColor: color.black },
   knob: { width: 24, height: 24, borderRadius: 12, backgroundColor: color.paper },
   knobOn: { marginLeft: 20, backgroundColor: color.cream },
-  half: { flex: 1 },
 });
