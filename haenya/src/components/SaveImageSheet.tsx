@@ -4,13 +4,13 @@ import { Button } from './Button';
 import { T } from '../copy/components';
 
 /** 공유 시트를 못 쓰는 브라우저(카톡 인앱 등)에서: 카드 이미지를 크게 띄우고 길게 눌러 저장하게 안내 */
-export function SaveImageSheet({ uri, onClose }: { uri: string | null; onClose: () => void }) {
+export function SaveImageSheet({ uri, onClose, text }: { uri: string | null; onClose: () => void; text?: string }) {
   return (
     <Modal visible={!!uri} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <View style={styles.box}>
           {uri ? <Image source={{ uri }} style={styles.img} resizeMode="contain" /> : null}
-          <Text style={[type.sentence, styles.text]}>{T.saveImage}</Text>
+          <Text style={[type.sentence, styles.text]}>{text ?? T.saveImage}</Text>
           <Button variant="secondary" label={T.close} arrow={false} onPress={onClose} />
         </View>
       </View>

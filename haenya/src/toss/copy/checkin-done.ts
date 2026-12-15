@@ -1,6 +1,8 @@
 /** 토스판: 인증 완료 화면 문구 (해요체) */
 export const T = {
   mochiOnly: '사진 대신 캐릭터만 보냈어요. 사진은 나만 볼 수 있어요.',
+  hideToggle: '사진 숨기기',
+  hideFailed: '바꾸지 못했어요. 다시 눌러 주세요.',
   memoExtra: '오늘 한 장 더',
   unverified: '날짜 미확인',
   title: '했어요.',
@@ -20,5 +22,8 @@ export const T = {
   unverifiedNote: '촬영 날짜가 없는 사진이라 "날짜 미확인"으로 남아요.',
   toKakao: '친구에게 "나 했어요" 보내기',
   toStory: '스토리 카드 저장하기',
+  toThreads: '스레드',
+  threadsText: (count: string, site: string) => `오늘도 운동했어요. ${count}\n${site}`,
+  threadsSave: '카드를 저장해서 스레드 글에 붙여 주세요.',
   later: '홈으로',
 };
