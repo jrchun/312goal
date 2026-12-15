@@ -78,7 +78,9 @@ export default function CheckinDone() {
   const win = web ? { width: web.w, height: web.h } : native;
   const colW = Math.min(win.width || layout.maxWidth, layout.maxWidth) - layout.gutter * 2;
   // 위에서부터 제목 줄·문장·카드·스위치 줄, 아래 버튼 두 줄. 카드는 남는 높이를 다 쓴다 (390×692에서 확인, 2026-12-15)
-  const cardH = Math.max(240, Math.min(colW * 16 / 9, (win.height || 844) - CHROME));
+  // 가끔 붙는 줄(오늘 두 번째 사진 문장·2+1·날짜 미확인)도 높이에서 빼야 스위치가 아래 버튼에 가리지 않는다 (2026-12-15 아이폰 제보)
+  const extra = (r && !r.counted ? EXTRA_LINE : 0) + (r?.bonus ? EXTRA_LINE : 0) + (r && !r.date_verified ? EXTRA_LINE * 2 : 0);
+  const cardH = Math.max(240, Math.min(colW * 16 / 9, (win.height || 844) - CHROME - extra));
   const cardW = Math.round(cardH * 9 / 16);
 
   if (!r) return <Redirect href="/home" />;
@@ -191,7 +193,9 @@ export default function CheckinDone() {
 }
 
 /** 카드 말고 화면에 있는 것들의 높이 합(제목 줄 48·스위치 줄 44·아래 버튼 한 줄 84, 사이 간격) */
-const CHROME = 192;
+const CHROME = 216; // 여유 24 포함 (아이폰 Safari 아래 여백)
+/** 문장 한 줄 높이(간격 포함) */
+const EXTRA_LINE = 32;
 
 /** 공유 아이콘: 상자 위로 나가는 화살표 (휴대폰 공유 모양) */
 const shareSvg = (stroke: string) =>
