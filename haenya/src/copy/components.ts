@@ -37,6 +37,7 @@ export const T = {
   silent: (days: number) => `${days}일째 무소식`,
   saveImage: '이미지를 길게 눌러서 사진에 저장해.\n그다음 인스타 스토리에 올리면 된다.',
   tabHome: '홈',
+  tabRank: '순위',
   tabGroup: '그룹',
   tabMy: '마이',
 };
