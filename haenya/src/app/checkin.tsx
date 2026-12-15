@@ -141,7 +141,7 @@ export default function Checkin() {
     setError('');
     setBusy('upload');
     try {
-      await submitCheckin(membership.group.id, session.user.id, shot, { exercise, photoPublic });
+      await submitCheckin(membership.group.id, session.user.id, shot, { exercise, photoPublic: photoPublic && !profile?.photos_private });
       router.replace('/checkin-done');
     } catch (e) {
       setError(errorMessage(e));
@@ -186,6 +186,7 @@ export default function Checkin() {
           onFallback={() => pick('camera')}
           onRetake={() => setShot(null)}
           photoHidden={!photoPublic}
+          locked={!!profile?.photos_private}
           onToggleHidden={() => choosePublic(!photoPublic)}
         />
         )}

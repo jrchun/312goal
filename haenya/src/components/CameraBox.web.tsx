@@ -35,7 +35,7 @@ const fmtZ = (z: number) => `${Math.round(z * 10) / 10}x`;
  * shotUrl이 있으면 찍은(고른) 사진을 그 자리에 멈춰 보여주고, 오른쪽 위 "다시 찍기"(onRetake).
  */
 export function CameraBox({
-  ref, width, height: heightProp, ghostUrl, shotUrl, onShot, onFallback, onRetake, photoHidden, onToggleHidden,
+  ref, width, height: heightProp, ghostUrl, shotUrl, onShot, onFallback, onRetake, photoHidden, onToggleHidden, locked,
 }: {
   ref?: Ref<CameraHandle>;
   /** 네모 폭(px) */
@@ -50,6 +50,8 @@ export function CameraBox({
   /** 타인에게 사진 숨기기 (true = 숨김) */
   photoHidden: boolean;
   onToggleHidden: () => void;
+  /** 내 사진 나만 보기가 켜져 있으면 숨김 고정 (2026-12-15) */
+  locked?: boolean;
 }) {
   const video = useRef<HTMLVideoElement | null>(null);
   const stream = useRef<MediaStream | null>(null);
@@ -270,13 +272,13 @@ export function CameraBox({
       {shotUrl || state !== 'failed' ? (
         <Pressable
           accessibilityRole="switch"
-          accessibilityState={{ checked: photoHidden }}
-          accessibilityLabel={T.photoHidden}
-          onPress={onToggleHidden}
+          accessibilityState={{ checked: photoHidden || !!locked, disabled: !!locked }}
+          accessibilityLabel={locked ? T.photoLocked : T.photoHidden}
+          onPress={locked ? undefined : onToggleHidden}
           style={styles.hide}
         >
-          <EyeIcon stroke={color.paper} off={photoHidden} />
-          <Text style={styles.hideText}>{photoHidden ? T.photoHidden : T.photoShown}</Text>
+          <EyeIcon stroke={color.paper} off={photoHidden || !!locked} />
+          <Text style={styles.hideText}>{locked ? T.photoLocked : photoHidden ? T.photoHidden : T.photoShown}</Text>
         </Pressable>
       ) : null}
       {shotUrl ? (
