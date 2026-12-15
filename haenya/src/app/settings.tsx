@@ -17,7 +17,8 @@ import type { RestoreCandidate } from '../lib/types';
 import { color, font, layout, radius, space, type } from '../theme';
 import { T } from '../copy/settings';
 import { askPush, PUSH_ASK, stopPush } from '../lib/push';
-import { loadGroupTab } from '../lib/tabData';
+import { GroupTab, groupKey, loadGroupTab } from '../lib/tabData';
+import { useCache } from '../lib/cache';
 
 type Msg = { text: string; tone: 'info' | 'error' } | null;
 
@@ -34,6 +35,12 @@ export default function Settings() {
   const focused = useScreenFocused();
   const m = s.membership;
   const g = m?.group;
+  // 그룹에 나 혼자면 화면에선 "그룹 없음" (2026-12-15) → 그룹 칸·그룹 나가기를 숨긴다 (그룹 탭에서 만들고 부른다)
+  const groupTab = useCache<GroupTab>(g ? groupKey(g.id) : null);
+  const solo = !!groupTab && groupTab.board.length <= 1;
+  useEffect(() => {
+    if (g) loadGroupTab(g.id).catch(() => undefined);
+  }, [g]);
   const uid = s.session?.user.id;
   const isOwner = !!g && g.owner_id === uid;
 
@@ -190,8 +197,8 @@ export default function Settings() {
             })
           }
         />
-        {IS_TOSS && s.profile && uid ? (
-          // 공개 순위(리그·전체)에 이름·이번 주 횟수가 보인다 → 빠질 수 있게 (2026-12-04)
+        {s.profile && uid ? (
+          // 공개 순위(리그·전체)에 이름·이번 주 횟수가 보인다 → 빠질 수 있게 (2026-12-04, 2026-12-15부터 웹도)
           <SwitchRow
             label={T.leagueOn}
             on={!s.profile.league_off}
@@ -206,13 +213,13 @@ export default function Settings() {
         ) : null}
       </Box>
       <Text style={[type.caption, styles.note]}>{T.photosPrivateNote}</Text>
-      {IS_TOSS && s.profile ? <Text style={[type.caption, styles.note]}>{T.leagueNote}</Text> : null}
+      {s.profile ? <Text style={[type.caption, styles.note]}>{T.leagueNote}</Text> : null}
       {PUSH_ASK && pushOn !== null ? <Text style={[type.caption, styles.note]}>{T.pushNote}</Text> : null}
       <Note msg={msg.photos} />
       <Note msg={msg.league} />
       <Note msg={msg.push} />
 
-      {m && g ? (
+      {m && g && !solo ? (
         <>
           <Head>{T.groupWith(g.name)}</Head>
           <Box>
@@ -291,7 +298,7 @@ export default function Settings() {
             }}
           />
         )}
-        {g ? <Row label={T.leave} arrow={false} line={!tossAcct} onPress={() => setConfirm(confirm === 'leave' ? null : 'leave')} /> : null}
+        {g && !solo ? <Row label={T.leave} arrow={false} line={!tossAcct} onPress={() => setConfirm(confirm === 'leave' ? null : 'leave')} /> : null}
         {g && confirm === 'leave' ? (
           <Panel>
             <Text style={[type.sentence, styles.warn]}>{T.leaveWarn(isOwner)}</Text>

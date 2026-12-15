@@ -1510,7 +1510,7 @@ to anon, authenticated;
 -- ---------------------------------------------------------------------
 -- 10b. 공개 순위: 이번 주 리그(20명) · 전체 (토스판 먼저, 사용자 결정 2026-12-04)
 -- ---------------------------------------------------------------------
--- 토스 계정만. 이름(given_name)과 이번 주 횟수만 보인다. profiles.league_off = 리그·전체에서 빼기.
+-- 2026-12-15부터 웹 계정도(전체 유저가 기본). 이름(given_name)과 이번 주 횟수만 보인다. profiles.league_off = 리그·전체에서 빼기.
 -- 리그: 그 주에 처음 열어 본 순서대로 20명씩 채운다(예약 작업 없이 읽을 때 배정). 월요일(새 주)마다 새로.
 alter table public.profiles add column if not exists league_off boolean not null default false;
 grant update (league_off) on public.profiles to authenticated;
@@ -1550,7 +1550,8 @@ declare
   res jsonb;
 begin
   if uid is null then raise exception 'NOT_LOGGED_IN'; end if;
-  if not public.is_toss_user(uid) or coalesce((select league_off from public.profiles where id = uid), false) then
+  -- 2026-12-15 웹 계정도 (전체 유저가 기본, 그룹은 선택 — 사용자 결정). 빠지기를 골랐으면 null
+  if coalesce((select league_off from public.profiles where id = uid), false) then
     return null;
   end if;
   select league into lg from public.league_members where week = wk and user_id = uid;
@@ -1567,9 +1568,14 @@ begin
   end if;
   select jsonb_build_object('league', lg, 'rows', coalesce(jsonb_agg(r order by r.rank, r.name), '[]'::jsonb)) into res
   from (
-    select rank() over (order by x.cnt desc)::int as rank, x.name, x.cnt as week_count, x.user_id = uid as is_me
+    select rank() over (order by x.cnt desc)::int as rank, x.name, x.cnt as week_count, x.user_id = uid as is_me,
+           x.mochi, x.exercise
     from (
-      select l.user_id, coalesce(nullif(p.given_name, ''), p.nickname) as name, public.week_count_of(l.user_id, wk) as cnt
+      -- 캐릭터(mochi)와 이번 주 가장 최근 운동(순위 줄 캐릭터 모습, 2026-12-15). 사진은 절대 안 준다
+      select l.user_id, coalesce(nullif(p.given_name, ''), p.nickname) as name, public.week_count_of(l.user_id, wk) as cnt,
+             p.mochi,
+             (select c.exercise from public.checkins c where c.user_id = l.user_id and c.counted and c.check_date >= wk
+               order by c.created_at desc limit 1) as exercise
       from public.league_members l join public.profiles p on p.id = l.user_id
       where l.week = wk and l.league = lg and (not p.league_off or l.user_id = uid)
     ) x
@@ -1577,7 +1583,7 @@ begin
   return res;
 end $$;
 
--- 전체: 최근 4주 안에 인증한 토스 계정(+ 나) 중 이번 주 횟수 순. 위 10명 + 내 자리 + 전체 인원
+-- 전체: 최근 4주 안에 인증한 사람(+ 나, 2026-12-15부터 웹 계정도) 중 이번 주 횟수 순. 위 10명 + 내 자리 + 전체 인원
 create or replace function public.everyone_board()
 returns jsonb language sql stable security definer set search_path = public as $$
   with today as (select public.week_start(public.haenya_today()) as wk, public.haenya_today() as d),
@@ -1585,7 +1591,7 @@ returns jsonb language sql stable security definer set search_path = public as $
     select p.id as user_id, coalesce(nullif(p.given_name, ''), p.nickname) as name,
            public.week_count_of(p.id, (select wk from today)) as cnt
     from public.profiles p
-    where public.is_toss_user(p.id) and not p.is_placeholder
+    where not p.is_placeholder
       and (p.id = auth.uid()
            or (not p.league_off and exists (select 1 from public.checkins c, today
                  where c.user_id = p.id and c.counted and c.check_date > today.d - 28)))
@@ -1593,14 +1599,32 @@ returns jsonb language sql stable security definer set search_path = public as $
   ranked as (
     select rank() over (order by cnt desc)::int as rank, name, cnt as week_count, user_id = auth.uid() as is_me from people
   )
-  select case when auth.uid() is null or not public.is_toss_user(auth.uid())
+  select case when auth.uid() is null
                 or coalesce((select league_off from public.profiles where id = auth.uid()), false) then null
          else jsonb_build_object(
            'total', (select count(*) from ranked),
            'top', coalesce((select jsonb_agg(r order by r.rank, r.name) from (select * from ranked order by rank, name limit 10) r), '[]'::jsonb),
            'me', (select to_jsonb(r) from ranked r where r.is_me limit 1)) end
 $$;
--- 내부용(위 두 함수 안에서만): 앱에서 직접 못 부르게
+-- 방금 한 사람 (사용자 결정 2026-12-15 홈 B안): 그룹 없는 사람 홈에 "전체에서 방금 인증한 사람" 몇 줄.
+-- 이름(성 빼고)·캐릭터·운동·시각만. 사진·그룹은 절대 안 준다. 리그·전체 순위에서 빠진 사람(league_off)과 나는 뺀다. 최근 이틀
+create or replace function public.recent_public(p_limit int default 3)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select case when auth.uid() is null
+                or coalesce((select league_off from public.profiles where id = auth.uid()), false) then null
+         else coalesce((select jsonb_agg(jsonb_build_object('at', x.at, 'name', x.name, 'mochi', x.mochi, 'exercise', x.exercise) order by x.at desc) from (
+           -- 한 사람은 한 줄(가장 최근 인증)
+           select * from (
+             select distinct on (c.user_id) c.created_at as at, coalesce(nullif(p.given_name, ''), p.nickname) as name, p.mochi, c.exercise
+             from public.checkins c join public.profiles p on p.id = c.user_id
+             where c.counted and c.check_date >= public.haenya_today() - 1
+               and c.user_id <> auth.uid() and not p.league_off and not p.is_placeholder
+             order by c.user_id, c.created_at desc) y
+           order by y.at desc
+           limit least(greatest(coalesce(p_limit, 3), 1), 10)) x), '[]'::jsonb) end
+$$;
+
+-- 내부용(위 함수들 안에서만): 앱에서 직접 못 부르게
 revoke execute on function public.is_toss_user(uuid), public.week_count_of(uuid, date) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------

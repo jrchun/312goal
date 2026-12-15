@@ -421,7 +421,7 @@ select set_config('request.jwt.claim.sub', md5('dev1'), false);
 select checkin_photo_visible(:'dgid' || '/' || md5('toss1')::uuid || '/m_t.jpg') as "끄면 한 장 설정대로 다시 봄(t)";
 reset role;
 
-\echo '== 27. 공개 순위: 리그 · 전체 (토스 계정만)'
+\echo '== 27. 공개 순위: 리그 · 전체 (2026-12-15부터 웹 계정도)'
 reset role;
 insert into auth.users (id, raw_user_meta_data, email)
 select md5('lg' || i)::uuid, '{"toss":true}', 'lg' || i || '@toss.haenya.app' from generate_series(1, 22) i;
@@ -436,7 +436,18 @@ select jsonb_array_length(league_board() -> 'rows') as "리그1 인원(20)";
 select league_board() ->> 'league' as "다시 열어도 같은 리그(1)";
 select (everyone_board() ->> 'total')::int > 0 as "전체 있음", everyone_board() -> 'me' ->> 'rank' is not null as "내 자리";
 select set_config('request.jwt.claim.sub', md5('dev1'), false);
-select league_board() is null as "웹 계정은 리그 없음(t)", everyone_board() is null as "웹 계정은 전체 없음(t)";
+select league_board() is not null as "웹 계정도 리그(t)", everyone_board() is not null as "웹 계정도 전체(t)";
+select (select bool_and(r ? 'mochi' and r ? 'exercise' and not (r ? 'photo_path')) from jsonb_array_elements(league_board() -> 'rows') r) as "리그 줄: 캐릭터·운동만, 사진 없음(t)";
+select set_config('request.jwt.claim.sub', md5('lg1'), false);
+select jsonb_typeof(recent_public()) as "방금 한 사람 목록(array)",
+       (select bool_and(not (x ? 'photo_path') and not (x ? 'group_id') and not (x ? 'user_id')) from jsonb_array_elements(recent_public(10)) x) is not false as "사진·그룹·아이디 없음(t)";
+select jsonb_array_length(recent_public(99)) <= 10 as "최대 10줄(t)";
+reset role; update profiles set given_name = '유일' where id = md5('dev1')::uuid; set role authenticated;
+select (select count(*) from jsonb_array_elements(recent_public(10)) x where x ->> 'name' = '유일') = 1 as "남에겐 보임(t)";
+select (select count(*) from jsonb_array_elements(recent_public(10)) x group by x ->> 'name', x ->> 'at' having count(*) > 1 limit 1) is null as "한 사람 한 줄(t)";
+select set_config('request.jwt.claim.sub', md5('dev1'), false);
+select (select count(*) from jsonb_array_elements(recent_public(10)) x where x ->> 'name' = '유일') = 0 as "나는 안 나옴(t)";
+reset role; update profiles set given_name = '성우' where id = md5('dev1')::uuid; set role authenticated;
 select pg_temp.try($$select week_count_of(auth.uid(), current_date)$$) as "내부 함수 막힘";
 select set_config('request.jwt.claim.sub', md5('lg2'), false);
 update profiles set league_off = true where id = auth.uid();

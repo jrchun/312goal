@@ -38,4 +38,23 @@ export const T = {
   bragTitle: (name: string, n: number) => `${name}, 이번 주 ${n}번 했다.`,
   bragDescription: '너는 했냐? 같이 하자.',
   bragButton: '같이 하기',
+  // 순위 탭 (사용자 결정 2026-12-15: 홈 / 순위 / 그룹 / 마이, 순위 = 이번 주 리그 20명)
+  rankHead: (week: string) => `이번 주 · ${week}`,
+  rankRenew: '월요일마다 새로',
+  rankTitle: '이번 주 리그',
+  // 그룹이 없을 때(나 혼자) 그룹 탭 (2026-12-15)
+  noGroupHead: '그룹',
+  noGroupTitle: '아직 그룹이 없다.',
+  noGroupLead: '친구랑 하면 더 한다.',
+  noGroupPoints: ['인증 사진을 같이 본다.', '안 한 친구를 카톡으로 찌른다.', '매주 그룹 결산 카드가 나온다.'],
+  noGroupCreate: '그룹 만들고 친구 부르기',
+  noGroupHasLink: '초대 링크를 받았으면 그 링크를 눌러.',
+  createTitle: '그룹 이름 정하기',
+  createLater: '나중에 바꿀 수 있다',
+  createNote: '사진은 그룹 안에서만 보인다. 링크는 3일 동안 쓴다.',
+  createSend: '카톡으로 친구 부르기',
+  createCopy: '링크만 복사',
+  waitTitle: '초대 보냈다. 친구 기다리는 중.',
+  waitNote: '들어오면 여기 보이고, 찌를 수 있다.',
+  waitMore: '한 명 더 부르기',
 };

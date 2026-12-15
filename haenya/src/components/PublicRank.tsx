@@ -10,11 +10,13 @@ import { inviteUrl } from '../lib/invite';
 import { createInvite } from '../lib/inviteToken';
 import { shareCardToKakao } from '../lib/kakao';
 import { supabase } from '../lib/supabase';
+import { League, leagueKey, loadLeague, type LeagueRow } from '../lib/league';
+import { useCache } from '../lib/cache';
+import { toAvatar } from '../lib/mochi';
 import { color, radius, space, type } from '../theme';
 import { T } from '../copy/group';
 
-type Row = { rank: number; name: string; week_count: number; is_me: boolean };
-type League = { league: number; rows: Row[] } | null;
+type Row = LeagueRow;
 type Everyone = { total: number; me: Row | null } | null;
 
 /**
@@ -22,18 +24,17 @@ type Everyone = { total: number; me: Row | null } | null;
  * 모르는 사람들이라 이름 찌르기 대신 [내 기록으로 찌르기] = 내 기록 카드를 내 친구에게(링크는 우리 그룹 초대).
  * DB `league_board()` · `everyone_board()` — 토스 계정이 아니거나 빠지기를 골랐으면 null.
  */
-export function PublicRank({ group }: { group: { id: string; name: string } }) {
-  const [league, setLeague] = useState<League | undefined>(undefined);
+export function PublicRank({ group, uid }: { group: { id: string; name: string }; uid: string }) {
+  // 홈 리그 줄과 같은 임시 저장 (순위 탭을 다시 열면 바로 보이고 뒤에서 새로 읽는다)
+  const league = useCache<League>(leagueKey(uid));
   const [all, setAll] = useState<Everyone>(null);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let alive = true;
-    supabase.rpc('league_board').then(({ data, error }) => {
-      if (!alive) return;
-      if (error) setMsg(T.bragFailed);
-      setLeague((data as League) ?? null);
+    loadLeague(uid).catch(() => {
+      if (alive) setMsg(T.bragFailed);
     });
     // 전체는 리그 위 한 줄(상위 N%)에만 쓴다. 못 읽어도 리그는 그대로
     supabase.rpc('everyone_board').then(({ data }) => {
@@ -42,7 +43,7 @@ export function PublicRank({ group }: { group: { id: string; name: string } }) {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [uid]);
 
   if (league === undefined) return <Text style={type.caption}>{T.loading}</Text>;
   if (league === null) return <Text style={[type.sentence, { color: color.black }]}>{T.publicOff}</Text>;
@@ -88,7 +89,15 @@ export function PublicRank({ group }: { group: { id: string; name: string } }) {
         </View>
       ) : null}
       {rows.map((r) => (
-        <RankRow key={`${r.rank}-${r.name}-${r.is_me}`} rank={r.rank} name={r.name} value={T.thisWeek(r.week_count)} isMe={r.is_me} compact />
+        <RankRow
+          key={`${r.rank}-${r.name}-${r.is_me}`}
+          rank={r.rank}
+          name={r.name}
+          value={T.thisWeek(r.week_count)}
+          isMe={r.is_me}
+          mochi={{ avatar: toAvatar(r.mochi), exercise: r.exercise }}
+          compact
+        />
       ))}
       <Rule weight="row" />
       <Text style={[type.caption, styles.note]}>{T.leagueNote(rows.length)}</Text>
