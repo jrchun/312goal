@@ -405,6 +405,22 @@ select checkin_photo_visible(:'dgid' || '/' || md5('toss1')::uuid || '/m_t.jpg')
 select data ->> 'exercise' as "소식에 운동(yoga)" from group_events where kind = 'checkin' and actor = md5('toss1')::uuid;
 reset role;
 
+\echo '== 26-1. 내 사진 나만 보기 (2026-12-15)'
+set role authenticated; select set_config('request.jwt.claim.sub', md5('toss1'), false);
+update profiles set photos_private = true where id = md5('toss1')::uuid;
+select (select (c ->> 'shown')::boolean from jsonb_array_elements(my_tab(:'dgid') -> 'photos') c where c ->> 'photo_path' like '%/m.jpg') as "켜면 내 탭 shown(f)",
+       (select c ->> 'photo_path' is not null from jsonb_array_elements(group_tab(:'dgid') -> 'checkins') c where c ->> 'user_id' = md5('toss1')::uuid::text) as "나는 계속 봄(t)";
+select set_config('request.jwt.claim.sub', md5('dev1'), false);
+select (select c ->> 'photo_path' is null from jsonb_array_elements(group_tab(:'dgid') -> 'checkins') c where c ->> 'user_id' = md5('toss1')::uuid::text) as "남한텐 경로 숨김(t)",
+       checkin_photo_visible(:'dgid' || '/' || md5('toss1')::uuid || '/m_t.jpg') as "남이 사진 파일(f)",
+       pg_temp.try($$update profiles set photos_private = false where id = md5('toss1')::uuid$$) as "남의 설정 바꾸기(ok지만 0줄)";
+select photos_private(md5('toss1')::uuid) as "여전히 켜짐(t)";
+select set_config('request.jwt.claim.sub', md5('toss1'), false);
+update profiles set photos_private = false where id = md5('toss1')::uuid;
+select set_config('request.jwt.claim.sub', md5('dev1'), false);
+select checkin_photo_visible(:'dgid' || '/' || md5('toss1')::uuid || '/m_t.jpg') as "끄면 한 장 설정대로 다시 봄(t)";
+reset role;
+
 \echo '== 27. 공개 순위: 리그 · 전체 (토스 계정만)'
 reset role;
 insert into auth.users (id, raw_user_meta_data, email)

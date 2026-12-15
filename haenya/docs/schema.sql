@@ -58,6 +58,14 @@ alter table public.profiles add column if not exists mochi jsonb;
 alter table public.profiles drop constraint if exists profiles_mochi_check;
 alter table public.profiles add constraint profiles_mochi_check
   check (mochi is null or (jsonb_typeof(mochi) = 'object' and length(mochi::text) <= 200));
+-- 내 사진 나만 보기 (사용자 결정 2026-12-15): 켜면 지금까지·앞으로 올린 내 사진을 그룹에 안 보여 준다(캐릭터만).
+-- 인증마다 고른 photo_public은 그대로 두고 함께 본다 → 끄면 한 장씩 고른 대로 돌아간다
+alter table public.profiles add column if not exists photos_private boolean not null default false;
+-- 그 사람이 "내 사진 나만 보기"를 켰나 (남의 profiles 행을 못 읽어도 되게 security definer)
+create or replace function public.photos_private(p_user uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((select photos_private from public.profiles where id = p_user), false)
+$$;
 
 -- 기기 등록 로그인의 "되찾기" 숫자 4자리. 암호화(bcrypt)해서 저장, 앱에서 직접 읽거나 쓸 수 없다(함수로만)
 create table if not exists public.user_pins (
@@ -317,7 +325,7 @@ revoke all on public.user_pins from anon, authenticated;
 revoke all on public.toss_links, public.toss_move_codes from anon, authenticated;
 revoke insert, update, delete on public.season_results from anon, authenticated;
 grant insert (id, nickname, avatar_url, terms_agreed_at, family_name, given_name) on public.profiles to authenticated;
-grant update (nickname, avatar_url, terms_agreed_at, family_name, given_name, mochi) on public.profiles to authenticated;
+grant update (nickname, avatar_url, terms_agreed_at, family_name, given_name, mochi, photos_private) on public.profiles to authenticated;
 -- 목표는 모두 주 3회 · 올해 150(늦게 오면 남은 날만큼)으로 고정 (사용자 결정 2026-12-04) → 목표 칸은 앱이 못 바꾼다
 grant update (name)                                      on public.groups to authenticated;
 -- group_members 직접 삭제는 막는다: 나가기는 leave_group()으로만 (그룹장 넘기기·내 인증 정리가 빠지지 않게)
@@ -973,8 +981,9 @@ returns jsonb language sql stable as $$
   cs as (
     -- 사진을 숨긴 남의 인증은 사진 경로를 주지 않는다(화면은 모찌만). 저장소 권한도 따로 막혀 있다
     select c.id, c.user_id, c.check_date,
-           case when c.photo_public or c.user_id = auth.uid() then c.photo_path end as photo_path,
-           c.date_verified, c.counted, c.created_at, c.exercise, c.photo_public,
+    -- photo_public = 실제로 그룹에 보이나(한 장씩 숨기기 + 내 사진 나만 보기)
+           case when (c.photo_public and not public.photos_private(c.user_id)) or c.user_id = auth.uid() then c.photo_path end as photo_path,
+           c.date_verified, c.counted, c.created_at, c.exercise, c.photo_public and not public.photos_private(c.user_id) as photo_public,
            c.id in (select e.checkin_id from public.event_bonus(p_group_id) e) as bonus   -- 연말 2+1 황금별
     from public.checkins c, wk
     where c.group_id = p_group_id and c.check_date >= wk.d and not c.photo_removed
@@ -1002,6 +1011,7 @@ returns jsonb language sql stable as $$
                         and c.check_date >= make_date(extract(year from public.haenya_today())::int, 1, 1)), '[]'::jsonb),
     'photos', coalesce((select jsonb_agg(to_jsonb(c) order by c.created_at desc) from (
         select id, user_id, check_date, photo_path, date_verified, counted, created_at, exercise, photo_public,
+               photo_public and not public.photos_private(user_id) as shown,   -- 그룹에 실제로 보이나
                id in (select e.checkin_id from public.event_bonus(p_group_id) e) as bonus   -- 연말 2+1 황금별
         from public.checkins where group_id = p_group_id and user_id = auth.uid() and not photo_removed
         -- 내 사진은 전부 보여준다(사용자 결정). 화면은 작은 사진 + 화면 가까이 올 때만 받기라 많아도 가볍다
@@ -1046,7 +1056,7 @@ language sql stable as $$
   join public.profiles p on p.id = c.user_id
   cross join y
   where c.group_id = p_group_id and not c.photo_removed
-    and (c.photo_public or c.user_id = auth.uid())
+    and ((c.photo_public and not public.photos_private(c.user_id)) or c.user_id = auth.uid())
     and c.check_date between make_date(y.y, 1, 1) and make_date(y.y, 12, 31)
   order by c.created_at
 $$;
@@ -1130,7 +1140,7 @@ returns boolean language sql stable security definer set search_path = public as
   select exists (
     select 1 from public.checkins c
     where c.photo_path = regexp_replace(p_name, '_t\.jpg$', '.jpg')
-      and c.photo_public and public.is_group_member(c.group_id))
+      and c.photo_public and not public.photos_private(c.user_id) and public.is_group_member(c.group_id))
 $$;
 
 -- 그룹 나가기: 내 인증 기록도 그 그룹에서 지운다
@@ -2020,7 +2030,7 @@ begin
     'photos', coalesce((
       select jsonb_agg(jsonb_build_object('path', c.photo_path, 'date', c.check_date) order by c.check_date desc, c.created_at desc)
       from (select * from public.checkins c
-            where c.group_id = gid and c.user_id = sel and not c.photo_removed and c.photo_public
+            where c.group_id = gid and c.user_id = sel and not c.photo_removed and c.photo_public and not public.photos_private(c.user_id)
             order by c.check_date desc, c.created_at desc limit 4) c), '[]'),
     'board', coalesce((
       select jsonb_agg(jsonb_build_object('user_id', b.user_id, 'name', b.nickname, 'is_me', b.user_id = uid,

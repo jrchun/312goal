@@ -49,7 +49,8 @@ export default function Checkin() {
   const uid = session?.user.id;
   const avatar = useMemo(() => toAvatar(profile?.mochi), [profile?.mochi]);
   const [exercise, setExercise] = useState<Exercise | null>(null);
-  const [photoPublic, setPhotoPublic] = useState(() => getPref(PUBLIC_PREF) === '1');
+  // 내 사진 나만 보기를 켰으면 처음부터 숨김 (2026-12-15)
+  const [photoPublic, setPhotoPublic] = useState(() => getPref(PUBLIC_PREF) === '1' && !profile?.photos_private);
   const [shot, setShot] = useState<PreparedPhoto | null>(null);
   const [busy, setBusy] = useState<'prepare' | 'upload' | null>(null);
   const [error, setError] = useState('');
