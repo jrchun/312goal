@@ -1,6 +1,8 @@
 /** 인증 완료 화면 문구 (웹판). 토스판은 src/toss/copy/checkin-done.ts */
 export const T = {
   mochiOnly: '그룹엔 캐릭터만 갔다. 사진은 나만 본다.',
+  hideToggle: '사진 숨기기',
+  hideFailed: '바꾸지 못했다. 다시 눌러 봐.',
   memoExtra: '오늘 한 장 더',
   unverified: '날짜 미확인',
   title: '했다.',

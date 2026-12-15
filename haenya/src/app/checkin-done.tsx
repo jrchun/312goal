@@ -10,6 +10,7 @@ import { SaveImageSheet } from '../components/SaveImageSheet';
 import { Screen } from '../components/Screen';
 import { DidCardInput, makeDidSquareCard, makeStoryCard } from '../lib/cards';
 import { lastCheckin } from '../lib/checkin';
+import { setCheckinPhotoPublic } from '../lib/account';
 import { countWord, stickerTime, weekShort } from '../lib/dates';
 import { siteUrl } from '../lib/invite';
 import { shareCardToKakao } from '../lib/kakao';
@@ -30,6 +31,8 @@ export default function CheckinDone() {
   const [story, setStory] = useState<{ blob: Blob; url: string } | null>(null);
   const [sheet, setSheet] = useState<{ uri: string; text?: string } | null>(null);
   const [busy, setBusy] = useState<'kakao' | 'story' | 'threads' | null>(null);
+  // 찍을 때 '사진 숨김'을 깜빡했으면 여기서 바꾼다 (그룹·공유 카드 둘 다, 2026-12-15)
+  const [hidden, setHidden] = useState(r?.photoPublic === false);
   const [notice, setNotice] = useState<{ text: string; tone: 'info' | 'error' } | null>(null);
 
   const input: DidCardInput | null = useMemo(() => {
@@ -47,10 +50,10 @@ export default function CheckinDone() {
       tag: r.counted ? (r.bonus ? '2+1' : undefined) : T.memoExtra,
       fairy: { avatar: toAvatar(profile?.mochi), exercise: r.exercise },
       // 사진을 나만 보기로 올렸으면 카드(스토리·카톡)에도 사진 대신 요정만
-      hidePhoto: r.photoPublic === false,
+      hidePhoto: hidden,
       timeLabel: r.takenAt ? stickerTime(r.takenAt) : T.unverified,
     };
-  }, [r, membership, profile?.nickname, profile?.mochi]);
+  }, [r, membership, profile?.nickname, profile?.mochi, hidden]);
 
   // 화면에 보여줄 스토리 카드를 미리 만들어 둔다 (보이는 그대로 저장된다)
   useEffect(() => {
@@ -79,7 +82,11 @@ export default function CheckinDone() {
   const colW = Math.min(win.width || layout.maxWidth, layout.maxWidth) - layout.gutter * 2;
   // 사진을 숨긴 인증은 카드 자체가 요정 카드라 옆에 따로 세우지 않는다 (2026-12-14)
   const cardH = Math.max(240, Math.min(colW * 16 / 9, (win.height || 844) - CHROME));
-  const cardW = Math.round(cardH * 9 / 16);
+  // 카드 옆 빈칸에 '사진 숨기기' 스위치. 양옆이 SIDE보다 좁으면(키 큰 폰) 카드를 왼쪽에 붙이고 오른쪽만 비운다
+  const cardFull = Math.round(cardH * 9 / 16);
+  const centered = (colW - cardFull) / 2 >= SIDE;
+  const cardW = centered ? cardFull : Math.min(cardFull, colW - SIDE);
+  const cardHFit = Math.round(cardW * 16 / 9);
 
   if (!r) return <Redirect href="/home" />;
 
@@ -127,6 +134,20 @@ export default function CheckinDone() {
   };
 
   // 스레드: 같은 카드(사진 숨김이면 캐릭터 카드) + 공개용 한 줄. 웹만 (토스판은 숨김)
+  const toggleHidden = async () => {
+    if (!r || busy) return;
+    const next = !hidden;
+    setHidden(next);
+    setNotice(null);
+    try {
+      await setCheckinPhotoPublic(r.checkin_id, !next);
+    } catch (e) {
+      console.warn('photo public toggle failed', e);
+      setHidden(!next);
+      setNotice({ text: T.hideFailed, tone: 'error' });
+    }
+  };
+
   const toThreads = async () => {
     if (!story || !input) return;
     setBusy('threads');
@@ -164,13 +185,24 @@ export default function CheckinDone() {
           <Text style={styles.xText}>✕</Text>
         </Pressable>
       </View>
-      <View style={styles.cardRow}>
-        <View style={[styles.cardBox, { width: cardW, height: cardH }]}>
+      <View style={[styles.cardRow, !centered && { justifyContent: 'flex-start' }]}>
+        <View style={[styles.cardBox, { width: cardW, height: cardHFit }]}>
           {Platform.OS === 'web' && !web ? null : (
             <Image source={{ uri: story?.url ?? r.previewUrl }} style={styles.card} resizeMode="cover" />
           )}
         </View>
-        {/* 사진을 숨겼으면 그룹에 올라간 내 요정 (오늘 한 운동) */}
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityState={{ checked: hidden }}
+          accessibilityLabel={T.hideToggle}
+          onPress={toggleHidden}
+          style={[styles.side, { width: centered ? (colW - cardW) / 2 : colW - cardW }]}
+        >
+          <Text style={styles.sideText}>{T.hideToggle}</Text>
+          <View style={[styles.sw, hidden && styles.swOn]}>
+            <View style={[styles.knob, hidden && styles.knobOn]} />
+          </View>
+        </Pressable>
       </View>
 
       <Text style={[type.rankName, styles.title]}>{title}</Text>
@@ -186,7 +218,7 @@ export default function CheckinDone() {
         {displayName(profile) ? T.who(displayName(profile)) : ''}
         {sentence}
       </Text>
-      {r.photoPublic === false ? <Text style={[type.caption, styles.sentence]}>{T.mochiOnly}</Text> : null}
+      {hidden ? <Text style={[type.caption, styles.sentence]}>{T.mochiOnly}</Text> : null}
       {!r.date_verified ? (
         <Text style={[type.caption, styles.sentence]}>{T.unverifiedNote}</Text>
       ) : null}
@@ -198,6 +230,8 @@ export default function CheckinDone() {
 
 /** 카드 말고 화면에 있는 것들의 높이 합(✕ 줄·제목·문장·아래 버튼 두 개, 여유 포함) */
 const CHROME = 380;
+/** 카드 양옆 빈칸 최소 너비 ('사진 숨기기' 글자 + 스위치) */
+const SIDE = 84;
 
 const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', justifyContent: 'flex-end' },
@@ -210,5 +244,11 @@ const styles = StyleSheet.create({
   sentence: { color: color.black, paddingTop: space(3) },
   bonus: { flexDirection: 'row', alignItems: 'center', gap: space(2), paddingTop: space(3) },
   pair: { flexDirection: 'row', gap: space(2) },
+  side: { position: 'absolute', right: 0, bottom: 0, minHeight: layout.minTouch, alignItems: 'center', gap: space(1.5), paddingVertical: space(1) },
+  sideText: { ...font.body, fontSize: 13, color: color.black },
+  sw: { width: 50, height: 30, borderRadius: 15, backgroundColor: color.line, padding: 3 },
+  swOn: { backgroundColor: color.black },
+  knob: { width: 24, height: 24, borderRadius: 12, backgroundColor: color.paper },
+  knobOn: { marginLeft: 20, backgroundColor: color.cream },
   half: { flex: 1 },
 });

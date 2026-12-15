@@ -1,6 +1,8 @@
 /** 토스판: 인증 완료 화면 문구 (해요체) */
 export const T = {
   mochiOnly: '사진 대신 캐릭터만 보냈어요. 사진은 나만 볼 수 있어요.',
+  hideToggle: '사진 숨기기',
+  hideFailed: '바꾸지 못했어요. 다시 눌러 주세요.',
   memoExtra: '오늘 한 장 더',
   unverified: '날짜 미확인',
   title: '했어요.',
