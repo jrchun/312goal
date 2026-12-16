@@ -685,3 +685,22 @@ select pg_temp.try($$select log_funnel('visitor0004', '2027', 'view', 'insta')$$
 reset role;
 select src as "direct → threads, 그 뒤 유지(threads)" from page_funnel where vid = 'visitor0004';
 select count(*) as "기록 줄 수(5)" from page_funnel;
+
+\echo '== 51. 테스트 계정은 이탈 기록·운영자 숫자에서 빠진다 (2026-12-17)'
+reset role;
+insert into auth.users (id) values (md5('tt1')::uuid) on conflict do nothing;
+update profiles set family_name = '테', given_name = '스트', nickname = '테스트' where id = md5('tt1')::uuid;
+set role anon; select set_config('request.jwt.claim.sub', '', false);
+select pg_temp.try($$select log_funnel('visitortest1', 'home', 'view', 'direct')$$) as "테스트 기기 봄(ok)";
+set role authenticated; select set_config('request.jwt.claim.sub', md5('tt1'), false);
+select pg_temp.try($$select log_funnel('visitortest1', 'home', 'signup', 'direct')$$) as "테스트 계정 가입(ok)";
+reset role;
+select count(*) as "테스트 기기 기록 지워짐(0)" from page_funnel where vid = 'visitortest1';
+select is_test_user(md5('tt1')::uuid) as "테스트 계정(t)", is_test_user(md5('a')::uuid) as "일반(f)";
+set role authenticated; select set_config('request.jwt.claim.sub', md5('dev1'), false);
+select not exists (select 1 from jsonb_array_elements(d -> 'members') m where m ->> 'name' = '테스트') as "운영자 목록에 없음(t)" from (select admin_dashboard() d) x;
+reset role;
+-- 가입 기록이 있는 일반 계정을 지우면 그 기기 기록도 지워진다
+select count(*) > 0 as "a 기기 기록 있음(t)" from page_funnel where vid = 'visitor0001';
+delete from auth.users where id = md5('a')::uuid;
+select count(*) as "계정 지우면 기기 기록도 지움(0)" from page_funnel where vid = 'visitor0001';

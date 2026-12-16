@@ -1900,6 +1900,13 @@ returns boolean language sql stable security definer set search_path = public as
 $$;
 
 -- 한 번에 묶어서: 요약 숫자 · 최근 30일 일별(가입·인증·찌르기·초대) · 회원 목록(마지막 인증 순)
+-- 테스트 계정(성 '테'·이름 '테…', scripts/cleanup-test-accounts.sh 규칙과 같음)은 운영자 숫자에서 뺀다(사용자 요청 2026-12-17:
+-- 작업 뒤 만드는 테스트 계정이 새 유저처럼 보이지 않게). 지우기 전까지만 있는 계정이라 지운 뒤엔 원래 안 보인다.
+create or replace function public.is_test_user(p_uid uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.profiles p where p.id = p_uid and (p.family_name = '테' or coalesce(p.nickname, '') like '테%'))
+$$;
+
 create or replace function public.admin_dashboard()
 returns jsonb language plpgsql stable security definer set search_path = public, auth as $$
 declare
@@ -1926,6 +1933,7 @@ begin
     left join public.group_members m on m.user_id = p.id
     left join public.groups g on g.id = m.group_id
     where a.email is distinct from 'backup@system.haenya.app'   -- 자동 백업 계정(15번)은 회원이 아니다
+      and not public.is_test_user(p.id)                          -- 테스트 계정도 뺀다(2026-12-17)
   ),
   days as (select generate_series(today - 29, today, interval '1 day')::date as d)
   select jsonb_build_object(
@@ -1942,8 +1950,8 @@ begin
       'groups', (select count(*) from public.groups),
       'new_today', (select count(*) from u where not is_placeholder and not unfinished and public.to_check_date(created_at) = today),
       'new_week', (select count(*) from u where not is_placeholder and not unfinished and public.to_check_date(created_at) >= wk),
-      'checked_today', (select count(distinct user_id) from public.checkins where check_date = today and counted),
-      'checked_week', (select count(distinct user_id) from public.checkins where check_date >= wk and counted),
+      'checked_today', (select count(distinct user_id) from public.checkins where check_date = today and counted and not public.is_test_user(user_id)),
+      'checked_week', (select count(distinct user_id) from public.checkins where check_date >= wk and counted and not public.is_test_user(user_id)),
       'goal_done_week', (select count(*) from u where weekly_goal > 0 and week_count >= weekly_goal),
       'stopped_7', (select count(*) from u where not is_placeholder and group_id is not null
                       and coalesce(last_check, public.to_check_date(created_at)) <= today - 7),
@@ -1955,7 +1963,7 @@ begin
     'daily', (select jsonb_agg(jsonb_build_object(
         'd', d,
         'signups', (select count(*) from u where not is_placeholder and not unfinished and public.to_check_date(created_at) = d),
-        'checkins', (select count(*) from public.checkins c where c.check_date = d and c.counted),
+        'checkins', (select count(*) from public.checkins c where c.check_date = d and c.counted and not public.is_test_user(c.user_id)),
         'nudges', (select count(*) from public.nudges n where n.nudge_date = d)
                   + (select count(*) from public.group_nudges n where n.nudge_date = d),
         'invites', (select count(*) from public.invites i where public.to_check_date(i.created_at) = d)
@@ -1972,6 +1980,7 @@ begin
   return res;
 end $$;
 revoke execute on function public.is_admin(), public.admin_dashboard() from public, anon;
+revoke execute on function public.is_test_user(uuid) from public, anon, authenticated;
 grant execute on function public.is_admin(), public.admin_dashboard() to authenticated;
 
 -- ---------------------------------------------------------------------
@@ -2186,6 +2195,11 @@ begin
   if p_step not in ('view', 'start', 'restore', 'login', 'signup') then return; end if;
   -- 아무나 부를 수 있어서 한 페이지에 하루 5천 줄이 넘으면 더 받지 않는다(장난 막기)
   if (select count(*) from public.page_funnel where page = p_page and at > now() - interval '1 day') > 5000 then return; end if;
+  -- 테스트 계정으로 가입을 끝냈으면 그 기기의 기록을 통째로 지우고 끝(2026-12-17: 새 유저처럼 보이지 않게)
+  if p_step = 'signup' and auth.uid() is not null and public.is_test_user(auth.uid()) then
+    delete from public.page_funnel where vid = p_vid;
+    return;
+  end if;
   insert into public.page_funnel (vid, page, step, src, user_id)
   values (p_vid, p_page, p_step, coalesce(nullif(left(lower(regexp_replace(coalesce(p_src, ''), '[^A-Za-z0-9_.-]', '', 'g')), 20), ''), 'direct'),
           (select id from public.profiles where id = auth.uid()))
@@ -2233,6 +2247,18 @@ begin
   ) into res;
   return res;
 end $$;
+
+-- 계정을 지우면(탈퇴·테스트 계정 정리) 그 계정이 남긴 기기의 기록도 지운다. 지운 테스트 계정이 "가입 끝"에 남지 않게(2026-12-17)
+create or replace function public.page_funnel_forget()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  delete from public.page_funnel where vid in (select vid from public.page_funnel where user_id = old.id);
+  return old;
+end $$;
+drop trigger if exists profiles_page_funnel_forget on public.profiles;
+create trigger profiles_page_funnel_forget before delete on public.profiles
+  for each row execute function public.page_funnel_forget();
+revoke execute on function public.page_funnel_forget() from public, anon, authenticated;
 
 revoke execute on function public.log_funnel(text, text, text, text), public.admin_funnel(text, int) from public, anon;
 grant execute on function public.log_funnel(text, text, text, text) to anon, authenticated;

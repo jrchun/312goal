@@ -59,7 +59,21 @@ function source(): string {
   }
 }
 
+/**
+ * 자동 테스트 브라우저(Playwright 등, navigator.webdriver)와 테스트 표시가 있는 기기는 남기지 않는다(2026-12-17 사용자 요청:
+ * 작업 뒤 테스트가 새 유저처럼 보이지 않게). 사람이 직접 테스트할 땐 주소에 ?test=1 을 한 번 붙이면 그 기기는 계속 빠진다.
+ * 테스트 계정(성 '테')으로 가입을 끝내면 DB가 그 기기 기록을 지운다.
+ */
+function isTest(): boolean {
+  try {
+    if (new URLSearchParams(location.search).get('test') === '1') localStorage.setItem('haenya-test', '1');
+    if (localStorage.getItem('haenya-test') === '1') return true;
+  } catch {}
+  return navigator.webdriver === true || /HeadlessChrome/.test(navigator.userAgent);
+}
+
 function send(s: Saved, step: FunnelStep) {
+  if (isTest()) return;
   supabase.rpc('log_funnel', { p_vid: s.vid, p_page: s.page, p_step: step, p_src: s.src }).then(
     () => {},
     () => {},
