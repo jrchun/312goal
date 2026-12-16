@@ -15,7 +15,12 @@ import { T } from '../copy/ready';
 
 const NEW_YEAR = '2027-01-01';
 const LATE: Avatar = { skin: 'light', hair: 'm_short_crop', hairColor: 'black', wall: 'gray' };
-const EARLY: Avatar = { skin: 'light', hair: 'f_bob', hairColor: 'brown', wall: 'gray' };
+/** 오늘 시작: 한 명이 앞에, 두 명이 뒤에서 같이 달린다(사용자 요청 2026-12-16) */
+const LEAD: Avatar = { skin: 'light', hair: 'f_bob', hairColor: 'brown', wall: 'gray' };
+const BACK: Avatar[] = [
+  { skin: 'tan', hair: 'm_spiky', hairColor: 'black', wall: 'gray' },
+  { skin: 'light', hair: 'f_ponytail', hairColor: 'black', wall: 'gray' },
+];
 /** stand 칸 높이 106의 1배(도트 정수 배율) */
 const SIZE = 106;
 
@@ -59,7 +64,9 @@ export default function Ready() {
         </View>
         <View style={styles.col}>
           <View style={styles.box}>
-            <Mochi avatar={EARLY} exercise="run" size={SIZE} crop="stand" motion />
+            <Mochi avatar={BACK[0]} exercise="run" size={SIZE} crop="stand" motion style={[styles.runner, styles.backLeft]} />
+            <Mochi avatar={BACK[1]} exercise="run" size={SIZE} crop="stand" motion style={[styles.runner, styles.backRight]} />
+            <Mochi avatar={LEAD} exercise="run" size={SIZE} crop="stand" motion style={[styles.runner, styles.lead]} />
           </View>
           <Text style={[type.label, styles.earlyLabel]}>{T.early}</Text>
         </View>
@@ -87,6 +94,11 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     overflow: 'hidden',
   },
+  // 칸(120)이 상자보다 넓어 겹쳐 세운다: 뒤 두 명은 조금 위·양옆, 앞 한 명은 가운데 아래
+  runner: { position: 'absolute' },
+  backLeft: { bottom: 26, left: '50%', marginLeft: -60 - 34 },
+  backRight: { bottom: 26, left: '50%', marginLeft: -60 + 34 },
+  lead: { bottom: -6, left: '50%', marginLeft: -60 },
   // 1월 1일까지 기다리는 쪽은 흐리게
   dim: { opacity: 0.55 },
   lateLabel: { color: color.bodyGray },
