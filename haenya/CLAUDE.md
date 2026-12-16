@@ -61,7 +61,7 @@
 
 ## 계정 · 로그인
 
-- 웹: **기기 등록 + 이름·숫자 4자리로 되찾기**. `/api/register`(가짜 이메일+HMAC 비밀번호), `/api/restore`(DB `verify_pin`, 5번 틀리면 15분·하루 15번 틀리면 하루 잠금). 되찾기 그룹 목록은 그룹 이름 앞 두 글자 이상을 쳐야 나온다(`restore_groups(p_query)`), `/api/claim`(운영자가 미리 만든 자리 첫 입장). 비밀값 `HAENYA_AUTH_SECRET`는 **바꾸지 말 것**(전원 되찾기 필요해짐).
+- 웹: **기기 등록 + 이름·비밀번호(숫자 4자리)로 되찾기**(화면 문구는 "비밀번호 (숫자 4자리)", 2026-12-17). `/api/register`(가짜 이메일+HMAC 비밀번호), `/api/restore`(DB `verify_pin`, 5번 틀리면 15분·하루 15번 틀리면 하루 잠금). 되찾기 그룹 목록은 그룹 이름 앞 두 글자 이상을 쳐야 나온다(`restore_groups(p_query)`), `/api/claim`(운영자가 미리 만든 자리 첫 입장). 비밀값 `HAENYA_AUTH_SECRET`는 **바꾸지 말 것**(전원 되찾기 필요해짐).
 - 토스: `/api/toss-login`(계정 `t…@toss.haenya.app`). 웹 계정과 연결 `toss_links`(웹 `/move`에서 코드 → `intoss://haenya?move=코드`). DB 함수 먼저 반영 후 Worker 배포.
 - 로그아웃은 이 브라우저만 `signOut({ scope: 'local' })`, 계정 바꿀 땐 기다린 뒤 이동.
 - 상태는 `useSession()`(`src/lib/session.tsx`): 읽기 실패 ≠ 프로필 없음(다시 읽음), 겹친 읽기는 마지막만 반영.
