@@ -66,7 +66,7 @@ export function Landing() {
       </Text>
       <Rule />
       <Text style={[type.sentence, styles.sentence]}>
-        친구들과 운동 인증을 해요.{'\n'}사진 한 장이면 끝나요.{'\n'}안 하면 친구가 찔러요.
+        운동하고 사진 한 장이면 끝나요.{'\n'}혼자 시작해도 돼요.{'\n'}친구가 오면 서로 찔러요.
       </Text>
       <RunningFairy />
       <View style={styles.actions}>
