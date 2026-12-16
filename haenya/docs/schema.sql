@@ -2157,3 +2157,78 @@ revoke execute on function public.is_backup_user(), public.backup_dump(), public
   public.backup_report(text, boolean, jsonb) from public, anon;
 grant execute on function public.is_backup_user(), public.backup_dump(), public.backup_photo_paths(),
   public.backup_report(text, boolean, jsonb) to authenticated;
+
+-- =====================================================================
+-- 16. 홍보 페이지 이탈 기록 (사용자 요청 2026-12-16, 웹 /2027 → 운영자 /admin)
+-- =====================================================================
+-- 홍보 페이지에 들어온 사람이 어느 단계에서 떠나는지 센다. 이름·IP 없이 기기에 만든 무작위 번호(vid)만.
+-- 단계: view(페이지 봄) → start(시작 버튼) → login(이름 화면) → signup(가입 끝). 첫 인증은 가입한 계정의 checkins로 센다.
+-- restore = "나 이미 있어" 누름(참고용). 같은 사람·같은 단계는 1줄만 남긴다(여러 번 눌러도 1).
+-- src = 어디서 왔나(주소 ?from= 값, 없으면 들어오기 전 사이트: threads/instagram/kakao/기타/direct).
+-- 표는 정책이 없어 앱에서 직접 못 읽고 못 쓴다. 쓰기는 log_funnel(), 읽기는 운영자 admin_funnel()만.
+create table if not exists public.page_funnel (
+  vid     text not null,
+  page    text not null,
+  step    text not null check (step in ('view', 'start', 'restore', 'login', 'signup')),
+  src     text not null default 'direct',
+  user_id uuid references public.profiles (id) on delete set null,
+  at      timestamptz not null default now(),
+  primary key (vid, page, step)
+);
+alter table public.page_funnel enable row level security;
+
+-- 비로그인도 부른다. 값 길이를 자르고, 같은 단계는 처음 한 번만(나중에 로그인했으면 계정만 채움).
+create or replace function public.log_funnel(p_vid text, p_page text, p_step text, p_src text default 'direct')
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if p_vid is null or length(p_vid) < 8 or length(p_vid) > 40 or p_vid !~ '^[A-Za-z0-9_-]+$' then return; end if;
+  if p_page is null or p_page !~ '^[a-z0-9-]{1,20}$' then return; end if;
+  if p_step not in ('view', 'start', 'restore', 'login', 'signup') then return; end if;
+  -- 아무나 부를 수 있어서 한 페이지에 하루 5천 줄이 넘으면 더 받지 않는다(장난 막기)
+  if (select count(*) from public.page_funnel where page = p_page and at > now() - interval '1 day') > 5000 then return; end if;
+  insert into public.page_funnel (vid, page, step, src, user_id)
+  values (p_vid, p_page, p_step, coalesce(nullif(left(lower(regexp_replace(coalesce(p_src, ''), '[^A-Za-z0-9_.-]', '', 'g')), 20), ''), 'direct'),
+          (select id from public.profiles where id = auth.uid()))
+  on conflict (vid, page, step) do update set user_id = coalesce(public.page_funnel.user_id, excluded.user_id);
+end $$;
+
+-- 운영자: 최근 p_days일 동안 페이지에 처음 온 사람(이미 회원이던 사람은 뺌)을 어디서 왔나별로, 단계마다 몇 명.
+create or replace function public.admin_funnel(p_page text default '2027', p_days int default 30)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare res jsonb;
+begin
+  if not public.is_admin() then raise exception 'NOT_ADMIN'; end if;
+  with v as (   -- 페이지를 본 방문자 한 명 = 한 줄
+    select f.vid, f.src, f.at
+    from public.page_funnel f
+    where f.page = p_page and f.step = 'view' and f.user_id is null and f.at > now() - make_interval(days => greatest(1, least(p_days, 365)))
+  ),
+  s as (
+    select v.vid, v.src,
+      exists (select 1 from public.page_funnel x where x.vid = v.vid and x.page = p_page and x.step = 'start') as start,
+      exists (select 1 from public.page_funnel x where x.vid = v.vid and x.page = p_page and x.step = 'restore') as restore,
+      exists (select 1 from public.page_funnel x where x.vid = v.vid and x.page = p_page and x.step = 'login') as login,
+      (select x.user_id from public.page_funnel x where x.vid = v.vid and x.page = p_page and x.step = 'signup') as uid
+    from v
+  ),
+  t as (
+    select src, count(*) as view, count(*) filter (where start) as start, count(*) filter (where login) as login,
+      count(*) filter (where uid is not null) as signup,
+      count(*) filter (where uid is not null and exists (select 1 from public.checkins c where c.user_id = s.uid)) as checkin,
+      count(*) filter (where restore) as restore
+    from s group by src
+  )
+  select jsonb_build_object(
+    'page', p_page, 'days', p_days,
+    'total', (select jsonb_build_object('view', coalesce(sum(view), 0), 'start', coalesce(sum(start), 0), 'login', coalesce(sum(login), 0),
+                'signup', coalesce(sum(signup), 0), 'checkin', coalesce(sum(checkin), 0), 'restore', coalesce(sum(restore), 0)) from t),
+    'by_src', coalesce((select jsonb_agg(jsonb_build_object('src', src, 'view', view, 'start', start, 'login', login, 'signup', signup, 'checkin', checkin, 'restore', restore) order by view desc) from t), '[]'::jsonb),
+    'daily', coalesce((select jsonb_agg(jsonb_build_object('d', d, 'n', n) order by d) from
+               (select (at at time zone 'Asia/Seoul')::date as d, count(*) as n from v group by 1) dd), '[]'::jsonb)
+  ) into res;
+  return res;
+end $$;
+
+revoke execute on function public.log_funnel(text, text, text, text), public.admin_funnel(text, int) from public, anon;
+grant execute on function public.log_funnel(text, text, text, text) to anon, authenticated;
+grant execute on function public.admin_funnel(text, int) to authenticated;

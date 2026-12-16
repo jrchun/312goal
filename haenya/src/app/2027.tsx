@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '../components/Button';
 import { Mochi } from '../components/Mochi';
@@ -6,6 +7,7 @@ import { Rule } from '../components/Rule';
 import { Screen } from '../components/Screen';
 import { checkDate } from '../lib/dates';
 import { fitHeadline } from '../lib/fit';
+import { funnelStep, funnelView } from '../lib/funnel';
 import type { Avatar } from '../lib/mochi';
 import { useSession } from '../lib/session';
 import { IS_TOSS } from '../lib/target';
@@ -43,7 +45,13 @@ export default function Ready() {
   const member = !!s.session;
   const title = after ? T.titleAfter : T.title;
 
+  // 이탈 기록: 로그인 상태를 읽은 뒤 한 번(이미 회원이면 운영자 표에서 빠진다)
+  useEffect(() => {
+    if (hydrated && !s.loading) funnelView('2027');
+  }, [hydrated, s.loading]);
+
   const start = () => {
+    if (!member) funnelStep('start');
     if (member) router.replace('/home' as never);
     else if (IS_TOSS) router.replace('/');
     else router.push('/login?next=/create-group' as never);
@@ -81,7 +89,10 @@ export default function Ready() {
       </View>
       <View style={styles.actions}>
         <Button label={member ? T.home : T.start} onPress={start} busy={s.loading} />
-        {!member && !IS_TOSS ? <Button variant="text" label={T.restore} onPress={() => router.push('/restore')} /> : null}
+        {!member && !IS_TOSS ? <Button variant="text" label={T.restore} onPress={() => {
+              funnelStep('restore');
+              router.push('/restore');
+            }} /> : null}
       </View>
     </Screen>
   );
