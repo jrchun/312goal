@@ -55,6 +55,14 @@ export default function Ready() {
       <Text style={[type.headline, styles.headline, fitHeadline(title)]}>{title}</Text>
       <Rule />
       <Text style={[type.sentence, styles.sentence]}>{after ? T.lineAfter : T.line}</Text>
+      <View style={styles.steps}>
+        {T.steps.map((t, i) => (
+          <View key={i} style={styles.step}>
+            <Text style={styles.stepNum}>{i + 1}</Text>
+            <Text style={[type.sentence, styles.stepText]}>{t}</Text>
+          </View>
+        ))}
+      </View>
       <View style={styles.compare} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <View style={styles.col}>
           <View style={[styles.box, styles.dim]}>
@@ -83,7 +91,12 @@ const styles = StyleSheet.create({
   tag: { color: color.bodyGray, paddingTop: space(7) },
   headline: { color: color.red, paddingTop: space(1), paddingBottom: space(3) },
   sentence: { color: color.black, paddingTop: space(4), paddingBottom: space(5) },
-  compare: { flexDirection: 'row', gap: space(2), marginTop: 'auto' },
+  // 처음 온 사람용 짧은 소개 세 줄(사용자 결정 2026-12-16: 그림을 더 넣기보다 소개)
+  steps: { gap: space(2) },
+  step: { flexDirection: 'row', alignItems: 'center', gap: space(3) },
+  stepNum: { ...font.display, fontSize: 22, lineHeight: 26, color: color.red, width: 18 },
+  stepText: { color: color.black, flex: 1 },
+  compare: { flexDirection: 'row', gap: space(2), marginTop: 'auto', paddingTop: space(4) },
   col: { flex: 1, alignItems: 'center', gap: space(2) },
   box: {
     alignSelf: 'stretch',
