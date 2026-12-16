@@ -66,7 +66,8 @@ export const T = {
   // 그룹 없는 사람 홈 (사용자 결정 2026-12-15 홈 B안): 맨 위 줄과 "방금 한 사람"(이름·캐릭터·운동만, 사진 없음)
   allTop: (week: string) => `전체 · ${week}`,
   recentHead: '방금 한 사람',
-  recentNote: '사진은 보이지 않아요',
+  pokeLocked: '찌르기',
+  pokeLockedHint: '친구가 오면 열려요',
   recentLine: (exercise: string | null) => (exercise ? ` 님이 ${exercise} 했어요.` : ' 님이 했어요.'),
   exercise: { strength: '근력', run: '러닝', yoga: '요가', home: '홈트' } as Record<string, string>,
 };

@@ -11,7 +11,10 @@ import { DidCardInput, makeDidSquareCard, makeStoryCard } from '../lib/cards';
 import { lastCheckin } from '../lib/checkin';
 import { setCheckinPhotoPublic } from '../lib/account';
 import { stickerTime, weekShort } from '../lib/dates';
-import { siteUrl } from '../lib/invite';
+import { inviteUrl, siteUrl } from '../lib/invite';
+import { createInvite } from '../lib/inviteToken';
+import { setPref } from '../lib/prefs';
+import { loadGroupTab } from '../lib/tabData';
 import { shareCardToKakao } from '../lib/kakao';
 import { displayName, useSession } from '../lib/session';
 import { shareImage } from '../lib/share';
@@ -31,6 +34,17 @@ export default function CheckinDone() {
   // 찍을 때 '사진 숨김'을 깜빡했으면 여기서 바꾼다 (그룹·공유 카드 둘 다, 2026-12-15)
   const [hidden, setHidden] = useState(r?.photoPublic === false);
   const [notice, setNotice] = useState<{ text: string; tone: 'info' | 'error' } | null>(null);
+  // 그룹에 나 혼자(화면에선 "그룹 없음")면 카톡 카드 링크가 3일짜리 초대장 → 눌러 들어온 친구는 내 그룹으로 (사용자 결정 2026-12-17 1-A안)
+  const [alone, setAlone] = useState(false);
+  const gid = membership?.group.id;
+  useEffect(() => {
+    if (!gid) return;
+    let live = true;
+    loadGroupTab(gid).then((d) => live && setAlone(d.board.length <= 1)).catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [gid]);
 
   const input: DidCardInput | null = useMemo(() => {
     if (!r || !membership) return null;
@@ -79,7 +93,7 @@ export default function CheckinDone() {
   const colW = Math.min(win.width || layout.maxWidth, layout.maxWidth) - layout.gutter * 2;
   // 위에서부터 제목 줄·문장·카드·스위치 줄, 아래 버튼 두 줄. 카드는 남는 높이를 다 쓴다 (390×692에서 확인, 2026-12-15)
   // 가끔 붙는 줄(오늘 두 번째 사진 문장·2+1·날짜 미확인)도 높이에서 빼야 스위치가 아래 버튼에 가리지 않는다 (2026-12-15 아이폰 제보)
-  const extra = (r && !r.counted ? EXTRA_LINE : 0) + (r?.bonus ? EXTRA_LINE : 0) + (r && !r.date_verified ? EXTRA_LINE * 2 : 0);
+  const extra = (alone ? EXTRA_LINE : 0) + (r && !r.counted ? EXTRA_LINE : 0) + (r?.bonus ? EXTRA_LINE : 0) + (r && !r.date_verified ? EXTRA_LINE * 2 : 0);
   const cardH = Math.max(240, Math.min(colW * 16 / 9, (win.height || 844) - CHROME - extra));
   const cardW = Math.round(cardH * 9 / 16);
 
@@ -93,15 +107,19 @@ export default function CheckinDone() {
     setBusy('kakao');
     setNotice(null);
     try {
-      const square = await makeDidSquareCard(input);
+      const [square, token] = await Promise.all([
+        makeDidSquareCard(input),
+        alone && gid ? createInvite(gid).catch(() => null) : Promise.resolve(null),
+      ]);
       await shareCardToKakao({
         image: square,
         title: T.shareTitle(input.nickname),
         description: `${input.groupName} · ${annual ? T.year : T.week} ${input.weekCount}/${input.weeklyGoal}`,
-        // 그룹 초대 주소: 같은 그룹이면 바로 홈, 아니면 내 자리 고르기
-        link: `${siteUrl()}/join/${membership?.group.invite_code ?? ''}`,
+        // 혼자면 3일짜리 초대장(새 친구가 바로 들어온다). 아니면 그룹 고정 주소: 같은 그룹이면 바로 홈, 아니면 내 자리 고르기
+        link: token ? inviteUrl(token) : `${siteUrl()}/join/${membership?.group.invite_code ?? ''}`,
         buttonTitle: T.shareButton,
       });
+      if (token && gid) setPref(`invited:${gid}`, '1'); // 그룹 탭이 "친구 기다리는 중"으로
     } catch (e) {
       if (e instanceof Error && e.message === 'CANCELLED') {
         setBusy(null);
@@ -144,6 +162,7 @@ export default function CheckinDone() {
         <>
           {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
           <Button label={T.toKakao} onPress={toKakao} busy={busy === 'kakao'} disabled={!input || !!busy} />
+          {alone ? <Text style={[type.caption, styles.center]}>{T.inviteNote}</Text> : null}
         </>
       }
     >
@@ -219,6 +238,7 @@ const styles = StyleSheet.create({
   swRow: { alignSelf: 'center', minHeight: layout.minTouch, flexDirection: 'row', alignItems: 'center', gap: space(2) },
   swText: { ...font.body, fontSize: 13, color: color.black },
   note: { paddingTop: space(1) },
+  center: { textAlign: 'center' },
   bonus: { flexDirection: 'row', alignItems: 'center', gap: space(2), paddingTop: space(1) },
   headIcons: { flexDirection: 'row', alignItems: 'center' },
   dim: { opacity: 0.35 },

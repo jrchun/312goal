@@ -14,9 +14,9 @@ export function needsMochiIntro(profile: Profile | null | undefined): boolean {
 }
 
 /**
- * 그룹에 막 들어온 사람의 첫 흐름: 요정 만들기(아직이면) → 0번째 인증 → 홈.
+ * 그룹에 막 들어온 사람의 첫 흐름: 요정 만들기(아직이면) → 목표 설명(/goal, 2026-12-17) → 0번째 인증 → 홈.
  * 초대받은 사람(/joined)과 그룹을 만든 사람(가입하며 자동 생성) 모두 같은 흐름 (사용자 결정 2026-12-12 "맞춰주기")
  */
 export function firstRunRoute(profile: Profile | null | undefined): string {
-  return needsMochiIntro(profile) ? '/mochi?first=1&next=/onboarding' : '/onboarding';
+  return needsMochiIntro(profile) ? '/mochi?first=1&next=/goal' : '/goal';
 }
