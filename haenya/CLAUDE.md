@@ -36,7 +36,8 @@
 - 토스판 첫 진입: 이름·약관 전엔 예시 그룹 둘러보기 `/tour`(DB 안 읽음) → 버튼을 누르면 `/login`. 가입 전에 동의·이름을 먼저 받지 않는다(토스 피드백 2026-12-11).
 - 토스판 규칙: 로그인 화면 없음(토스 자동 로그인 `/api/toss-login`), 숫자 4자리·웹 되찾기·"코드/로그인" 문구 없음(검수 반려 사유), 라이트 모드만, 확대 금지, 자체 뒤로 버튼 없음, 공유 링크는 `intoss://haenya?...`만(웹 주소 금지).
 - 웹 전용 기능(카카오 공유·되찾기·홈 화면 추가)은 `IS_TOSS`로 가린다. 웹 화면을 고치면 토스판도 같이 바뀌는지 확인.
-- 토스판 전용 기능: 그룹 탭 순위 "우리 그룹 / 이번 주 리그" 두 칸(전체는 리그 위 한 줄, `league_board`, `everyone_board`, `PublicRank`), 행동 기록 `track()`(`src/lib/track.ts`, 새 이름은 `TrackName`에).
+- **전체 유저가 기본, 그룹은 선택(사용자 결정 2026-12-15)**: 하단 메뉴 홈 / 순위 / 그룹 / 마이. 가입하면 내 그룹이 저절로 생기지만 **그룹에 나 혼자면 화면에선 "그룹 없음"**(홈 위 줄 "전체 · 주차", 홈 아래 "방금 한 사람" `recent_public`, 그룹 탭 빈 화면 → 그룹 만들기 창 `CreateGroupSheet` = 이름 정하고 초대, 설정의 그룹 칸·그룹 나가기 숨김, 초대 링크는 옮기기 묻지 않고 바로 참여 `move_group`). 순위 탭 = 이번 주 리그 20명(`league_board`, 웹·토스 모두, `PublicRank`) + 전체 한 줄(`everyone_board`). **전체 공간엔 사진 절대 안 보임**(이름·캐릭터·횟수·운동만), 그룹과 리그는 섞지 않는다.
+- 토스판 전용 기능: 행동 기록 `track()`(`src/lib/track.ts`, 새 이름은 `TrackName`에).
 - 찌르기 알림(토스 푸시): 동의 → `/api/push-key`(식별키 암호화 저장, DB `toss_push`), 찌르기 성공 → `pushNudge()` → `/api/nudge-push`(하루 1번, DB `nudge_push_claim`). 템플릿 코드 `TOSS_NUDGE_TEMPLATE`(`src/toss/config.ts`·`functions/api/nudge-push.ts` 두 곳)가 비면 전부 꺼짐. 알림 문구는 있었던 일만("~하러 가기" 같은 권유 금지 — 기능성 메시지 규칙). 동의는 홈 안내 줄(`PushAskToast`, 첫 인증 뒤에만)에서 한 번(가입 직후엔 묻지 않음 — 토스 "로그인 직후 연달아" 금지)(`push-asked:<id>`), 첫 찌르기 뒤 한 번(`push-asked-poke:<id>`), 설정에서는 언제든. 알림을 켠 사람에겐 안 묻는다. 찌르기를 동의 조건으로 걸지 않는다(선택 동의 강제 금지).
 
 ## 디자인 (지금 규칙)
@@ -47,6 +48,7 @@
 - 했나요정 = 도트 사람 캐릭터(`src/lib/people.ts`, 설명 `docs/people.md`). **화면 문구에선 "했나요정"·"요정"을 쓰지 않고 "캐릭터"**(내 것 "내 캐릭터", 남의 것 "민지 캐릭터", 사진 숨김 땐 "캐릭터만"). 코드 이름(mochi 등)은 그대로. 도트는 정수 배율로만 키운다(120의 배수 크기).
 - 원칙: **한 화면 한 문장**, 빨강은 화면에서 가장 중요한 한 곳만, 주 버튼 화면당 1개·아래쪽, 터치 44px 이상, 이모지 금지, 화면 안 일러스트 금지(예외: 요정 캐릭터, 이름 동그라미, 2+1 황금별 `color.gold`).
 - 화면 높이: 아이폰 Safari 보이는 높이 ≈ 692px. **홈에 뭘 더 넣으면 390×692에서 소식 2줄까지 보이는지** 확인. 주 버튼이 밀리면 `Screen`의 `footer`.
+- 화면 전용 링크 미리보기는 빌드 뒤 `scripts/fix-web-assets.mjs`의 `PAGE_OG`가 그 화면 HTML만 바꾼다(지금 `/2027` → `og-2027.png`, 원본 `assets/brand/og-2027.html`).
 - 아이콘·링크 미리보기 원본 `assets/brand/brand.html` → `node assets/brand/render.cjs`로 전부 다시 만든다. 토스 로고·카카오 아이콘은 콘솔에 사람이 올림.
 
 ## 문구 말투
@@ -87,6 +89,7 @@
 - **새 함수엔 authenticated 실행 권한이 자동으로 붙는다** → 내부용은 schema.sql 끝 revoke 목록에.
 - 그룹 소식은 DB가 남긴다(`log_event`, 앱은 못 씀). 새 종류를 만들면 `src/lib/feed.ts` `feedText`도.
 - 탭 데이터는 한 번에: `group_tab(gid)`, `my_tab(gid)` → `src/lib/tabData.ts`, 임시 저장 `src/lib/cache.ts`, 사진 주소 50분 재사용 `src/lib/photos.ts`, 받은 격자 사진은 브라우저 저장소에 두고 다시 안 받음 `src/lib/photoCache.web.ts`(로그아웃 때 비움).
+- 이탈 기록(웹만, 첫 화면 `home`·홍보 `/2027`): `src/lib/funnel.ts`(`funnelView`·`funnelStep`) → DB `log_funnel`(비로그인 가능, 표 `page_funnel`, 이름·IP 없이 무작위 번호) → 운영자 `/admin`의 `admin_funnel`(페이지 골라 봄). 출처는 주소 `?from=` → 앱 안 브라우저(쓰레드·인스타·카톡) → 들어오기 전 사이트.
 - 이름 금지어 `name_banned`(schema.sql 10-1). 관리자 추가(`admins`)는 사용자에게 먼저 묻기.
 - 자동 백업: Worker cron(30분마다) → `worker/backup.ts` → KV `BACKUP`(DB 하루 한 번 14일 보관, 사진 이어서 복사). 결과 `backup_log`, 되살리기 `docs/backup.md`. 표를 새로 만들면 `backup_dump()`가 저절로 넣는다.
 
@@ -109,4 +112,4 @@ bash scripts/cleanup-test-accounts.sh   # 테스트 계정 찾기 (--delete 로 
 
 ## 라우트
 
-`/` 첫 화면 · `/join/[code]` 초대 · `/login` 시작하기 · `/restore` 되찾기 · `/joined` 합류 확인 · `/create-group`(화면 없음) · `/onboarding` 0번째 인증 · `/home` `/group` `/my` 탭 · `/checkin` 인증샷(사이트 안 카메라 `CameraBox`) · `/checkin-done` 완료+카드 · `/settings` · `/mochi` 요정 꾸미기 · `/clip` 내 영상(`?week=`) · `/event` 연말 2+1(12월만) · `/move`(토스판만: 옛 웹→토스 옮기기 코드 받기, 웹은 첫 화면으로) · `/poked` 찌르기 알림 착지(찌른 사람 인증샷 + 둘 비교) · `/year` 나의 1년 카드(12월 올해·1월 작년, 홈 확인 창 `YearCardAsk`·마이 탭 링크) · `/admin` 운영자(그룹 사진 영상 시제품 `/clip?group=1`) · `/terms` `/privacy` · `/debug/photo` `/debug/video` 진단용.
+`/` 첫 화면 · `/join/[code]` 초대 · `/login` 시작하기 · `/restore` 되찾기 · `/joined` 합류 확인 · `/create-group`(화면 없음, 내 그룹 자동 생성) · `/onboarding` 0번째 인증 · `/home` `/rank` `/group` `/my` 탭 · `/checkin` 인증샷(사이트 안 카메라 `CameraBox`) · `/checkin-done` 완료+카드 · `/settings` · `/mochi` 요정 꾸미기 · `/clip` 내 영상(`?week=`) · `/event` 연말 2+1(12월만) · `/2027` 새해 운동 미리 시작 홍보(혜택 없음, 링크로만) · `/move`(토스판만: 옛 웹→토스 옮기기 코드 받기, 웹은 첫 화면으로) · `/poked` 찌르기 알림 착지(찌른 사람 인증샷 + 둘 비교) · `/year` 나의 1년 카드(12월 올해·1월 작년, 홈 확인 창 `YearCardAsk`·마이 탭 링크) · `/admin` 운영자(그룹 사진 영상 시제품 `/clip?group=1`) · `/terms` `/privacy` · `/debug/photo` `/debug/video` 진단용.

@@ -1,13 +1,13 @@
 import { router, useFocusEffect } from 'expo-router';
 import { needsMochiIntro } from '../../lib/mochiIntro';
-import { isAway, toAvatar } from '../../lib/mochi';
+import { isAway, toAvatar, type Exercise } from '../../lib/mochi';
+import { Mochi } from '../../components/Mochi';
 import { useCache } from '../../lib/cache';
 import { boardKey, loadBoard, loadGroupTab, loadMyTab, MyTab, myKey } from '../../lib/tabData';
 import { PushAskToast } from '../../components/PushAskToast';
 import { YearCardAsk } from '../../components/YearCardAsk';
 import { photosInWeek } from '../../lib/clip';
 import { League, leagueKey, loadLeague, nextPlace } from '../../lib/league';
-import { IS_TOSS } from '../../lib/target';
 import { useCallback, useMemo, useState } from 'react';
 import { Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../../components/Button';
@@ -31,12 +31,15 @@ import { askFeedView, FeedEvent, feedKey, feedText, feedTime, loadFeed } from '.
 import { isAnnual, paceSentence, seasonPace } from '../../lib/season';
 import { supabase } from '../../lib/supabase';
 import type { BoardRow, WeekSummary } from '../../lib/types';
-import { color, font, home, radius, space, type } from '../../theme';
+import { color, font, home, mochi as mochiSize, radius, space, type } from '../../theme';
 import { T } from '../../copy/home';
 import { INVITE } from '../../copy/common';
 import { sendInviteCard } from '../../lib/inviteShare';
 import { track } from '../../lib/track';
 import { askPushAfterPoke, pushNudge } from '../../lib/push';
+
+/** 전체에서 방금 인증한 사람 한 줄 (DB recent_public) */
+type RecentRow = { at: string; name: string; mochi: unknown; exercise: Exercise | null };
 
 /** 홈 — "오늘 했냐?"에 답하는 화면. 이번 주 n/목표 + 인증 버튼 + 이번 주 순위 + 무소식 찌르기 */
 export default function Home() {
@@ -54,8 +57,10 @@ export default function Home() {
   const myData = useCache<MyTab>(group && session ? myKey(group.id, session.user.id) : null);
   const rows = useCache<BoardRow[]>(group ? boardKey(group.id) : null) ?? null;
   const feed = useCache<FeedEvent[]>(group ? feedKey(group.id) : null);
-  // 토스판: 순위 제목 줄 오른쪽에 내 리그 자리 (사용자 확정 2026-12-04, C안 — 홈 높이 그대로)
-  const league = useCache<League>(IS_TOSS && session ? leagueKey(session.user.id) : null);
+  // 진행 카드 아래 내 리그 자리 (토스판 2026-12-04 C안 → 2026-12-15 웹도: 전체 유저가 기본, 순위 탭으로 간다)
+  const league = useCache<League>(session ? leagueKey(session.user.id) : null);
+  // 그룹 없는 사람(그룹에 나 혼자) 홈의 "방금 한 사람" (사용자 결정 2026-12-15 홈 B안). 이름·캐릭터·운동만
+  const [recent, setRecent] = useState<RecentRow[] | null>(null);
   const leagueMe = league?.rows.find((r) => r.is_me) ?? null;
   // 홈에는 최신 소식 2줄만 (사용자 결정 2026-11-10). 누르면 그룹 탭 소식으로
   const news = (feed ?? []).flatMap((e) => { const t = feedText(e); return t ? [{ e, ...t }] : []; }).slice(0, 4); // 홈 순위를 뺀 자리만큼 소식 4줄까지 (2026-12-11)
@@ -69,12 +74,16 @@ export default function Home() {
       return;
     }
     // 그룹·마이 탭을 미리: 화면 코드와 데이터를 뒤에서 받아 둔다 → 탭을 누르면 바로 뜬다
+    router.prefetch('/rank');
     router.prefetch('/group');
     router.prefetch('/my');
     loadFeed(group.id).catch(() => undefined);
     loadGroupTab(group.id).catch(() => undefined);
     if (session) loadMyTab(group.id, session.user.id).catch(() => undefined);
-    if (IS_TOSS && session && !profile?.league_off) loadLeague(session.user.id).catch(() => undefined);
+    if (session && !profile?.league_off) {
+      loadLeague(session.user.id).catch(() => undefined);
+      supabase.rpc('recent_public', { p_limit: 3 }).then(({ data }) => setRecent((data as RecentRow[] | null) ?? null));
+    }
     // 월요일에는 지난주 결산
     if (new Date(`${checkDate()}T00:00:00Z`).getUTCDay() === 1) {
       const sm = await supabase.rpc('group_week_summary', { p_group_id: group.id }).maybeSingle();
@@ -112,6 +121,8 @@ export default function Home() {
   const count = me?.week_count ?? 0;
   const left = Math.max(0, goal - count);
   const pace = me ? seasonPace(me.season_count, me.season_goal, today, me.start_date) : null;
+  // 그룹에 나 혼자 = "그룹 없음" (가입하면 내 그룹이 저절로 생기지만 화면에선 전체 유저로 보인다, 2026-12-15)
+  const alone = !!rows && rows.length === 1;
   const weekly = [...(rows ?? [])].sort(
     annual
       ? (a, b) => a.rank - b.rank || a.nickname.localeCompare(b.nickname, 'ko')
@@ -136,7 +147,7 @@ export default function Home() {
   const joinedDays = membership ? (Date.now() - new Date(membership.joined_at).getTime()) / 86400000 : 99;
   const didCheckin = !!me?.last_check_date;
   const invited = weekly.length > 1;
-  const showFirstWeek = !!rows && !!me && joinedDays < 7 && !(didCheckin && invited);
+  const showFirstWeek = !!rows && !!me && !alone && joinedDays < 7 && !(didCheckin && invited);
 
   // 오늘 내가 이미 찌른 사람 (DB 기준이라 새로고침해도 "찔렀다"가 유지된다)
   const loadPoked = useCallback(async () => {
@@ -323,13 +334,13 @@ export default function Home() {
       {eventOn(today) ? (
         // 연말 2+1 이벤트 기간: 오른쪽 위를 이벤트 입구로 (높이는 그대로)
         <View style={styles.topRow}>
-          <Text style={[type.caption, { color: color.black }]} numberOfLines={1}>{`${group?.name ?? ''} · ${weekName(today)}`}</Text>
+          <Text style={[type.caption, { color: color.black }]} numberOfLines={1}>{alone ? T.allTop(weekName(today)) : `${group?.name ?? ''} · ${weekName(today)}`}</Text>
           <Pressable accessibilityRole="link" hitSlop={12} onPress={() => router.push('/event')} style={styles.eventLink}>
             <BonusStar size={12} label={T.eventLink} />
           </Pressable>
         </View>
       ) : (
-        <TopBar left={group?.name ?? ''} right={T.season(weekName(today))} />
+        alone ? <TopBar left={T.allTop(weekName(today))} /> : <TopBar left={group?.name ?? ''} right={T.season(weekName(today))} />
       )}
       <Text style={[type.headline, styles.headline]} adjustsFontSizeToFit numberOfLines={1}>
         {doneToday ? T.headlineDone : T.headlineAsk}
@@ -357,7 +368,7 @@ export default function Home() {
 
       {/* 토스판 리그 줄: 홈 순위를 뺀 뒤(2026-12-11) 진행 카드 바로 아래 한 줄 */}
       {leagueMe && !profile?.league_off ? (
-        <Pressable accessibilityRole="link" hitSlop={8} onPress={() => router.navigate('/group?scope=league' as never)} style={styles.league}>
+        <Pressable accessibilityRole="link" hitSlop={8} onPress={() => router.navigate('/rank' as never)} style={styles.league}>
           <Text style={[type.caption, { color: color.black }]}>
             {T.leagueLine(leagueMe.rank, nextPlace(league?.rows ?? [], leagueMe))
               .split(T.leagueRank(leagueMe.rank))
@@ -413,16 +424,24 @@ export default function Home() {
             }} />
           ) : null}
         </View>
-      ) : weekly.length === 1 && group ? (
-        // 혼자면 할 일(초대)을 바로 누를 수 있게 (예전엔 문장만 있었다)
-        <View style={styles.alone}>
-          <Text style={type.caption}>{T.alone}</Text>
-          <Button variant="secondary" label={INVITE.button2} busy={inviteBusy} onPress={async () => {
-            setInviteBusy(true);
-            const t = await sendInviteCard(group);
-            setInviteBusy(false);
-            if (t) setNotice({ text: t, tone: 'info' });
-          }} />
+      ) : alone && recent?.length ? (
+        // 그룹 없는 사람: 전체에서 방금 인증한 사람 (사용자 결정 2026-12-15 홈 B안). 사진은 절대 안 보인다
+        <View style={styles.news}>
+          <Rule />
+          <View style={styles.sectionHead}>
+            <Label>{T.recentHead}</Label>
+            <Text style={type.caption}>{T.recentNote}</Text>
+          </View>
+          {recent.map((r, i) => (
+            <View key={`${r.at}-${i}`} style={styles.recentRow}>
+              <Mochi avatar={toAvatar(r.mochi)} exercise={r.exercise} size={mochiSize.rank} />
+              <Text style={[type.caption, styles.newsText, { color: color.black }]} numberOfLines={1}>
+                <Text style={font.bodyBold}>{r.name}</Text>
+                {T.recentLine(r.exercise ? T.exercise[r.exercise] ?? null : null)}
+              </Text>
+              <Text style={type.caption}>{feedTime(r.at)}</Text>
+            </View>
+          ))}
         </View>
       ) : null}
       {notice ? (
@@ -430,7 +449,7 @@ export default function Home() {
           <Notice tone={notice.tone}>{notice.text}</Notice>
         </View>
       ) : null}
-      {news.length ? (
+      {news.length && !alone ? (
         <Pressable
           accessibilityRole="link"
           accessibilityLabel={T.feedAll}
@@ -491,6 +510,7 @@ const styles = StyleSheet.create({
   news: { paddingTop: space(2), paddingBottom: space(1), gap: 2 },
   newsRow: { flexDirection: 'row', gap: space(3), alignItems: 'baseline' },
   newsText: { flex: 1 },
+  recentRow: { flexDirection: 'row', gap: space(3), alignItems: 'center', minHeight: 36 },
   summary: { flexDirection: 'row', alignItems: 'center', gap: space(3), minHeight: 44, paddingHorizontal: space(4), marginTop: space(3), backgroundColor: color.panel, borderRadius: radius.card },
   summaryText: { flex: 1 },
 });

@@ -1,0 +1,83 @@
+/**
+ * 홍보 페이지 이탈 기록 (사용자 요청 2026-12-16). 웹만, 토스판은 아무것도 안 한다.
+ * 홍보 페이지(/2027)나 첫 화면(/, 페이지 이름 'home')에 들어오면 이 기기에 무작위 번호(vid)를 만들고, 그 뒤 단계(시작 버튼 → 이름 화면 → 가입 끝)를 DB log_funnel()에 남긴다.
+ * 이름·IP는 남기지 않는다. 운영자는 /admin 에서 admin_funnel()로 본다. 기록이 실패해도 화면 동작에는 영향 없음.
+ * 가입한 뒤 첫 인증은 DB가 그 계정의 인증으로 센다(여기서 안 보냄).
+ */
+import { supabase } from './supabase';
+import { IS_TOSS } from './target';
+
+export type FunnelStep = 'view' | 'start' | 'restore' | 'login' | 'signup';
+const KEY = 'funnel';
+/** 홍보 페이지를 본 뒤 이 기간 안에 가입하면 그 페이지 덕으로 센다 */
+const KEEP_MS = 7 * 24 * 3600 * 1000;
+
+type Saved = { vid: string; page: string; src: string; at: number };
+
+function read(): Saved | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Saved | null;
+    return v && Date.now() - v.at < KEEP_MS ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 앱 안 브라우저로 열었으면 그 앱(쓰레드·인스타는 링크를 눌러도 들어오기 전 주소를 안 넘기는 때가 많다).
+ *  쓰레드 앱 브라우저는 이름에 'Barcelona'(쓰레드의 내부 이름)가 들어간다. */
+function inApp(): string | null {
+  const ua = navigator.userAgent;
+  if (/Barcelona|Threads/i.test(ua)) return 'threads';
+  if (/Instagram/i.test(ua)) return 'instagram';
+  if (/KAKAOTALK/i.test(ua)) return 'kakao';
+  if (/FBAN|FBAV|FB_IAB/i.test(ua)) return 'facebook';
+  return null;
+}
+
+/** 어디서 왔나: 주소 ?from= 값 → 앱 안 브라우저 → 들어오기 전 사이트 → direct */
+function source(): string {
+  const from = new URLSearchParams(location.search).get('from');
+  if (from) return from.slice(0, 20);
+  const app = inApp();
+  if (app) return app;
+  const ref = document.referrer;
+  if (!ref) return 'direct';
+  try {
+    const h = new URL(ref).hostname;
+    if (h === location.hostname) return 'direct';
+    if (h.includes('threads')) return 'threads';
+    if (h.includes('instagram')) return 'instagram';
+    if (h.includes('kakao')) return 'kakao';
+    return h.replace(/^www\./, '').slice(0, 20);
+  } catch {
+    return 'direct';
+  }
+}
+
+function send(s: Saved, step: FunnelStep) {
+  supabase.rpc('log_funnel', { p_vid: s.vid, p_page: s.page, p_step: step, p_src: s.src }).then(
+    () => {},
+    () => {},
+  );
+}
+
+/** 홍보 페이지가 뜰 때 한 번(화면이 뜬 뒤에). 이미 본 기기는 같은 번호·처음 출처를 쓴다 */
+export function funnelView(page: string) {
+  if (IS_TOSS || typeof window === 'undefined') return;
+  let s = read();
+  if (!s || s.page !== page) {
+    const vid = (crypto.randomUUID?.() ?? `${Date.now()}${Math.random()}`).replace(/[^A-Za-z0-9]/g, '').slice(0, 32);
+    s = { vid, page, src: source(), at: Date.now() };
+    try {
+      localStorage.setItem(KEY, JSON.stringify(s));
+    } catch {}
+  }
+  send(s, 'view');
+}
+
+/** 그 뒤 단계. 홍보 페이지를 거쳐 온 기기만 남긴다 */
+export function funnelStep(step: Exclude<FunnelStep, 'view'>) {
+  if (IS_TOSS || typeof window === 'undefined') return;
+  const s = read();
+  if (s) send(s, step);
+}

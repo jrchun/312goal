@@ -7,6 +7,8 @@ export const T = {
   /** 카메라 위 사진 숨김 버튼 (누를 때마다 바뀜) */
   photoHidden: '사진 숨김',
   photoShown: '사진 공개',
+  /** 설정에서 '내 사진 나만 보기'를 켰을 때: 끌 수 없는 표시 (2026-12-15) */
+  photoLocked: '그룹엔 캐릭터만',
   uploading: '올리는 중이에요.',
   camera: '지금 찍기',
   album: '앨범에서 고르기',

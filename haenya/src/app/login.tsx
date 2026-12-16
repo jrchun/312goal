@@ -9,6 +9,7 @@ import { registerDevice } from '../lib/device-auth';
 import { errorMessage } from '../lib/errors';
 import { isTossAccount, needsPin, nextRoute, profileComplete, useSession } from '../lib/session';
 import { track } from '../lib/track';
+import { funnelStep } from '../lib/funnel';
 import { supabase } from '../lib/supabase';
 import { IS_TOSS } from '../lib/target';
 import { useHydrated } from '../lib/useHydrated';
@@ -40,6 +41,11 @@ export default function Start() {
     if (s.profile?.family_name && !family) setFamily(s.profile.family_name);
     if (s.profile?.given_name && !given) setGiven(s.profile.given_name);
   }, [s.profile]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 홍보 페이지(/2027)를 거쳐 온 기기만 "이름 화면까지 왔다"를 남긴다(lib/funnel)
+  useEffect(() => {
+    if (hydrated) funnelStep('login');
+  }, [hydrated]);
 
   const focused = useScreenFocused();
   if (focused && !s.loading && s.session && profileComplete(s)) return <Redirect href={nextRoute(s, next) as never} />;
@@ -79,7 +85,10 @@ export default function Start() {
         const { error: e2 } = await supabase.rpc('set_my_pin', { p_pin: pin });
         if (e2) throw new Error(e2.message);
       }
-      if (!agreedBefore) track('signup_complete', { toss });
+      if (!agreedBefore) {
+        track('signup_complete', { toss });
+        funnelStep('signup');
+      }
       // 그룹이 없고 초대 링크로 온 게 아니면 내 그룹을 여기서 바로 만든다(/create-group을 거치면 읽기가 한 번 더 든다).
       // 실패하면 그냥 넘어가고 /create-group이 다시 시도한다.
       let made = false;

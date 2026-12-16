@@ -2,6 +2,8 @@
 export const T = {
   share: '공유',
   hideToggle: '사진 숨기기',
+  /** 설정에서 '내 사진 나만 보기'를 켰을 때 스위치 대신 (2026-12-15) */
+  hideLocked: "내 사진 나만 보기 중이라 그룹엔 캐릭터만 보인다.",
   hideFailed: '바꾸지 못했다. 다시 눌러 봐.',
   memoExtra: '오늘 한 장 더',
   unverified: '날짜 미확인',

@@ -35,6 +35,7 @@ const light = {
   onRed: '#FFFFFF', // 빨강 블록 위 글자 (고정)
   ink: '#191F28', // 사진·카메라 위 검정 (고정)
   paper: '#FFFFFF', // 사진·카메라 위 흰색 (고정)
+  photoShade: 'rgba(0,0,0,0.28)', // 사진 아래 글자 받침 (고정, 마이 탭 사진 날짜)
 };
 
 type Palette = { [K in keyof typeof light]: string };
@@ -61,6 +62,7 @@ const dark: Palette = {
   onRed: '#FFFFFF',
   ink: '#191F28',
   paper: '#FFFFFF',
+  photoShade: 'rgba(0,0,0,0.28)',
 };
 
 /**
@@ -78,7 +80,7 @@ const webLight: Palette = {
 };
 
 /** 어둡게에서도 안 바뀌는 색 — CSS 변수 대신 값 그대로(SVG 선 색 등에도 쓸 수 있게) */
-const FIXED = new Set<keyof Palette>(['onRed', 'ink', 'paper', 'meTag', 'gold']);
+const FIXED = new Set<keyof Palette>(['onRed', 'ink', 'paper', 'meTag', 'gold', 'photoShade']);
 
 /** canvas(공유 카드·영상 굽기)용: 밝게 색 그대로 */
 export const paint: Palette = light;

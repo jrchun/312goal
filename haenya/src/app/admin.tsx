@@ -25,6 +25,9 @@ type Member = {
   name: string; group: string | null; toss: boolean; placeholder: boolean; unfinished: boolean; moved: string | null; push: string | null; joined: string;
   last_check: string | null; last_seen: string | null; idle_days: number; year: number; week: number; weekly_goal: number | null;
 };
+type FunnelRow = { view: number; start: number; login: number; signup: number; checkin: number; restore: number };
+type Funnel = { total: FunnelRow; by_src: (FunnelRow & { src: string })[]; daily: { d: string; n: number }[] };
+const STEPS: [keyof FunnelRow, string][] = [['view', '페이지 봄'], ['start', '시작 누름'], ['login', '이름 화면'], ['signup', '가입 끝'], ['checkin', '첫 인증']];
 type Data = { today: string; summary: Summary; daily: Day[]; members: Member[] };
 
 const md = (d: string | null) => (d ? `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}` : '-');
@@ -34,6 +37,8 @@ export default function Admin() {
   const hydrated = useHydrated();
   const [data, setData] = useState<Data | null>(null);
   const [state, setState] = useState<'loading' | 'ok' | 'denied' | 'error'>('loading');
+  const [funnel, setFunnel] = useState<Funnel | null>(null);
+  const [fPage, setFPage] = useState<'home' | '2027'>('home');
   const [filter, setFilter] = useState<'web' | 'stopped' | 'nopush' | 'all'>('web');
   const uid = s.session?.user.id;
 
@@ -43,6 +48,16 @@ export default function Admin() {
     if (error) setState(error.message.includes('NOT_ADMIN') ? 'denied' : 'error');
     else { setData(d as Data); setState('ok'); }
   }, []);
+
+  // 페이지 이탈 (2026-12-16: /2027, 같은 날 첫 화면도). 실패해도 위 숫자는 그대로 보인다
+  const loadFunnel = useCallback(async (page: string) => {
+    setFunnel(null);
+    const { data: f } = await supabase.rpc('admin_funnel', { p_page: page, p_days: 30 });
+    setFunnel((f as Funnel) ?? null);
+  }, []);
+  useEffect(() => {
+    if (state === 'ok') loadFunnel(fPage);
+  }, [state, fPage, loadFunnel]);
 
   useEffect(() => {
     if (hydrated && !s.loading && uid) load();
@@ -90,6 +105,14 @@ export default function Admin() {
         <Tile label="토스로 옮김 (전체/이번 주)" value={`${sm.moved} / ${sm.moved_week}`} />
         <Tile label="찌르기 알림 켬 (토스 중)" value={`${sm.push_on} / ${sm.toss}`} />
       </View>
+
+      <Rule />
+      <Section title="들어온 사람이 어디서 떠나나 · 최근 30일 · 처음 온 사람" />
+      <View style={styles.tabs}>
+        <Chip on={fPage === 'home'} label="첫 화면 /" onPress={() => setFPage('home')} />
+        <Chip on={fPage === '2027'} label="홍보 /2027" onPress={() => setFPage('2027')} />
+      </View>
+      {funnel ? <FunnelView f={funnel} /> : <Text style={[type.caption, styles.note]}>불러오는 중.</Text>}
 
       <Rule />
       <Section title="최근 30일 인증" />
@@ -159,6 +182,52 @@ function Bars({ days, pick, muted }: { days: Day[]; pick: 'checkins' | 'signups'
   );
 }
 
+/** 단계마다 몇 명 남았나(막대 = 페이지 본 사람 대비), 그 아래 어디서 왔나별 */
+function FunnelView({ f }: { f: Funnel }) {
+  const t = f.total;
+  const base = Math.max(1, t.view);
+  return (
+    <View style={styles.chart}>
+      {STEPS.map(([k, label], i) => {
+        const prev = i === 0 ? t.view : t[STEPS[i - 1][0]];
+        const lost = i === 0 ? 0 : prev - t[k];
+        return (
+          <View key={k} style={styles.fRow}>
+            <Text style={styles.fLabel}>{label}</Text>
+            <View style={styles.fTrack}>
+              <View style={[styles.fBar, { width: `${(t[k] / base) * 100}%` }]} />
+            </View>
+            <Text style={styles.fNum}>{t[k]}</Text>
+            <Text style={[styles.fLost, lost > 0 && { color: color.textRed }]}>{i === 0 ? '' : lost > 0 ? `-${lost}` : ''}</Text>
+          </View>
+        );
+      })}
+      <Text style={[type.caption, styles.note]}>빨간 숫자 = 앞 단계에서 떠난 사람. "나 이미 있어" 누름 {t.restore}. 이미 회원인 사람은 뺌.</Text>
+      {f.by_src.length ? (
+        <>
+          <View style={[styles.fSrc, styles.fHead]}>
+            <Text style={[styles.fSrcName, styles.sub]}>어디서</Text>
+            {STEPS.map(([k, label]) => (
+              <Text key={k} style={[styles.fSrcNum, styles.sub]}>{label.split(' ')[0]}</Text>
+            ))}
+          </View>
+          {f.by_src.map((r) => (
+            <View key={r.src} style={styles.fSrc}>
+              <Text style={styles.fSrcName} numberOfLines={1}>{r.src}</Text>
+              {STEPS.map(([k]) => (
+                <Text key={k} style={styles.fSrcNum}>{r[k]}</Text>
+              ))}
+            </View>
+          ))}
+          <Text style={[type.caption, styles.note]}>출처: 주소 뒤 ?from=threads 처럼 붙이면 그 이름. 없으면 쓰레드·인스타·카톡 앱 안에서 열었는지, 그다음 들어오기 전 사이트. 모르면 direct.</Text>
+        </>
+      ) : (
+        <Text style={[type.caption, styles.note]}>아직 들어온 사람이 없다.</Text>
+      )}
+    </View>
+  );
+}
+
 function Chip({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={[styles.chip, on && styles.chipOn]}>
@@ -215,4 +284,14 @@ const styles = StyleSheet.create({
   name: { ...font.bodyBold, fontSize: 16, color: color.black, flexShrink: 1 },
   right: { ...font.bodyBold, fontSize: 13, color: color.black },
   sub: { ...font.body, fontSize: 12, color: color.bodyGray },
+  fRow: { flexDirection: 'row', alignItems: 'center', gap: space(2), height: space(7) },
+  fLabel: { ...font.bodySemi, fontSize: 13, color: color.black, width: 64 },
+  fTrack: { flex: 1, height: space(3), backgroundColor: color.surface, borderRadius: radius.check, overflow: 'hidden' },
+  fBar: { height: '100%', backgroundColor: color.black },
+  fNum: { ...font.bodyBold, fontSize: 14, color: color.black, width: 36, textAlign: 'right' },
+  fLost: { ...font.body, fontSize: 12, color: color.bodyGray, width: 32, textAlign: 'right' },
+  fSrc: { flexDirection: 'row', alignItems: 'center', paddingVertical: space(2), borderBottomWidth: 1, borderBottomColor: color.line },
+  fHead: { marginTop: space(3) },
+  fSrcName: { ...font.bodySemi, fontSize: 13, color: color.black, flex: 1 },
+  fSrcNum: { ...font.body, fontSize: 13, color: color.black, width: 44, textAlign: 'right' },
 });

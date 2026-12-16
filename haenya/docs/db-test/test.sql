@@ -405,29 +405,69 @@ select checkin_photo_visible(:'dgid' || '/' || md5('toss1')::uuid || '/m_t.jpg')
 select data ->> 'exercise' as "소식에 운동(yoga)" from group_events where kind = 'checkin' and actor = md5('toss1')::uuid;
 reset role;
 
-\echo '== 27. 공개 순위: 리그 · 전체 (토스 계정만)'
+\echo '== 26-1. 내 사진 나만 보기 (2026-12-15)'
+set role authenticated; select set_config('request.jwt.claim.sub', md5('toss1'), false);
+update profiles set photos_private = true where id = md5('toss1')::uuid;
+select (select (c ->> 'shown')::boolean from jsonb_array_elements(my_tab(:'dgid') -> 'photos') c where c ->> 'photo_path' like '%/m.jpg') as "켜면 내 탭 shown(f)",
+       (select c ->> 'photo_path' is not null from jsonb_array_elements(group_tab(:'dgid') -> 'checkins') c where c ->> 'user_id' = md5('toss1')::uuid::text) as "나는 계속 봄(t)";
+select set_config('request.jwt.claim.sub', md5('dev1'), false);
+select (select c ->> 'photo_path' is null from jsonb_array_elements(group_tab(:'dgid') -> 'checkins') c where c ->> 'user_id' = md5('toss1')::uuid::text) as "남한텐 경로 숨김(t)",
+       checkin_photo_visible(:'dgid' || '/' || md5('toss1')::uuid || '/m_t.jpg') as "남이 사진 파일(f)",
+       pg_temp.try($$update profiles set photos_private = false where id = md5('toss1')::uuid$$) as "남의 설정 바꾸기(ok지만 0줄)";
+select photos_private(md5('toss1')::uuid) as "여전히 켜짐(t)";
+select set_config('request.jwt.claim.sub', md5('toss1'), false);
+update profiles set photos_private = false where id = md5('toss1')::uuid;
+select set_config('request.jwt.claim.sub', md5('dev1'), false);
+select checkin_photo_visible(:'dgid' || '/' || md5('toss1')::uuid || '/m_t.jpg') as "끄면 한 장 설정대로 다시 봄(t)";
+reset role;
+
+\echo '== 27. 공개 순위: 리그 · 전체 (2026-12-15부터 웹 계정도)'
 reset role;
 insert into auth.users (id, raw_user_meta_data, email)
 select md5('lg' || i)::uuid, '{"toss":true}', 'lg' || i || '@toss.haenya.app' from generate_series(1, 22) i;
 update profiles set given_name = '리' || substr(id::text, 1, 2), terms_agreed_at = now() where id in (select md5('lg' || i)::uuid from generate_series(1, 22) i);
--- 22명이 차례로 열어 보면 리그 1(20명) + 리그 2(2명)
-select string_agg(x, '') from (
-  select (set_config('request.jwt.claim.sub', md5('lg' || i), false) is not null)::text || (league_board() ->> 'league') as x
-  from generate_series(1, 22) i order by i) q;
-select league, count(*) from league_members group by league order by league;
+-- 한 명만 열어도 가입을 마친 사람이 모두 들어간다 (2026-12-16)
+insert into auth.users (id, raw_user_meta_data, email) values (md5('lgx')::uuid, '{"toss":true}', 'lgx@toss.haenya.app');
+update profiles set given_name = null, terms_agreed_at = null where id = md5('lgx')::uuid;
 set role authenticated; select set_config('request.jwt.claim.sub', md5('lg1'), false);
-select jsonb_array_length(league_board() -> 'rows') as "리그1 인원(20)";
-select league_board() ->> 'league' as "다시 열어도 같은 리그(1)";
+select league_board() is not null as "열림(t)";
+reset role;
+select (select count(*) from profiles p where league_eligible(p, null)) = (select count(*) from league_members where week = week_start(haenya_today())) as "모두 들어감(t)",
+       not exists (select 1 from league_members where user_id = md5('lgx')::uuid) as "가입 덜 마친 사람 빠짐(t)";
+select bool_and(n = 20 or league = last) as "마지막 리그 말고는 20명(t)", max(n) <= 20 as "20명 안 넘음(t)"
+from (select league, count(*) n, max(league) over () as last from league_members where week = week_start(haenya_today()) group by league) q;
+-- 나중에 가입한 사람도 남이 열면 들어간다
+update profiles set given_name = '늦은', terms_agreed_at = now() where id = md5('lgx')::uuid;
+select league as lg1_league from league_members where user_id = md5('lg1')::uuid \gset
+set role authenticated; select set_config('request.jwt.claim.sub', md5('lg1'), false);
+select (league_board() ->> 'league')::int = :lg1_league as "다시 열어도 같은 리그(t)";
+reset role; select exists (select 1 from league_members where user_id = md5('lgx')::uuid) as "나중 가입도 들어감(t)"; set role authenticated;
 select (everyone_board() ->> 'total')::int > 0 as "전체 있음", everyone_board() -> 'me' ->> 'rank' is not null as "내 자리";
 select set_config('request.jwt.claim.sub', md5('dev1'), false);
-select league_board() is null as "웹 계정은 리그 없음(t)", everyone_board() is null as "웹 계정은 전체 없음(t)";
+select league_board() is not null as "웹 계정도 리그(t)", everyone_board() is not null as "웹 계정도 전체(t)";
+select (select bool_and(r ? 'mochi' and r ? 'exercise' and not (r ? 'photo_path')) from jsonb_array_elements(league_board() -> 'rows') r) as "리그 줄: 캐릭터·운동만, 사진 없음(t)";
+select set_config('request.jwt.claim.sub', md5('lg1'), false);
+select jsonb_typeof(recent_public()) as "방금 한 사람 목록(array)",
+       (select bool_and(not (x ? 'photo_path') and not (x ? 'group_id') and not (x ? 'user_id')) from jsonb_array_elements(recent_public(10)) x) is not false as "사진·그룹·아이디 없음(t)";
+select jsonb_array_length(recent_public(99)) <= 10 as "최대 10줄(t)";
+reset role; update profiles set given_name = '유일' where id = md5('dev1')::uuid; set role authenticated;
+select (select count(*) from jsonb_array_elements(recent_public(10)) x where x ->> 'name' = '유일') = 1 as "남에겐 보임(t)";
+select (select count(*) from jsonb_array_elements(recent_public(10)) x group by x ->> 'name', x ->> 'at' having count(*) > 1 limit 1) is null as "한 사람 한 줄(t)";
+select set_config('request.jwt.claim.sub', md5('dev1'), false);
+select (select count(*) from jsonb_array_elements(recent_public(10)) x where x ->> 'name' = '유일') = 0 as "나는 안 나옴(t)";
+reset role; update profiles set given_name = '성우' where id = md5('dev1')::uuid; set role authenticated;
 select pg_temp.try($$select week_count_of(auth.uid(), current_date)$$) as "내부 함수 막힘";
-select set_config('request.jwt.claim.sub', md5('lg2'), false);
+reset role;
+select user_id as lgmate from league_members where league = :lg1_league and user_id <> md5('lg1')::uuid order by user_id limit 1 \gset
+set role authenticated; select set_config('request.jwt.claim.sub', md5('lg1'), false);
+select jsonb_array_length(league_board() -> 'rows') as lgsize \gset
+select set_config('request.jwt.claim.sub', :'lgmate', false);
 update profiles set league_off = true where id = auth.uid();
 select league_board() is null as "빠지기 고르면 null(t)";
 select set_config('request.jwt.claim.sub', md5('lg1'), false);
-select jsonb_array_length(league_board() -> 'rows') as "빠진 사람 안 보임(19)";
-reset role;
+select jsonb_array_length(league_board() -> 'rows') = :lgsize - 1 as "빠진 사람 안 보임(t)";
+select pg_temp.try($$select league_eligible(p, null) from profiles p$$) as "내부 함수 막힘(ERR)";
+reset role; update profiles set league_off = false where id = :'lgmate'::uuid;
 
 \echo '== 28. 이름 금지어'
 set role authenticated; select set_config('request.jwt.claim.sub', md5('lg3'), false);
@@ -619,3 +659,24 @@ set role anon; select set_config('request.jwt.claim.sub', '', false);
 select pg_temp.try('select backup_dump()') as "비로그인(ERR)";
 reset role;
 select count(*) as "백업 기록 1줄(1)" from backup_log;
+
+\echo '== 50. 홍보 페이지 이탈 기록 (2026-12-16)'
+set role anon; select set_config('request.jwt.claim.sub', '', false);
+select pg_temp.try($$select log_funnel('visitor0001', '2027', 'view', 'threads')$$) as "비로그인 봄(ok)";
+select pg_temp.try($$select log_funnel('visitor0001', '2027', 'view', 'threads')$$) as "두 번 봄(ok)";
+select pg_temp.try($$select log_funnel('visitor0001', '2027', 'start', 'threads')$$) as "시작 누름(ok)";
+select pg_temp.try($$select log_funnel('visitor0002', '2027', 'view', 'Insta<script>')$$) as "이상한 출처(ok)";
+select pg_temp.try($$select log_funnel('x', '2027', 'view', 'a')$$) as "짧은 번호 무시(ok)";
+select pg_temp.try($$select log_funnel('visitor0003', '2027', 'hack', 'a')$$) as "없는 단계 무시(ok)";
+select pg_temp.try('select count(*) from page_funnel') as "직접 읽기(ERR 또는 0)";
+select pg_temp.try($$select admin_funnel('2027', 30)$$) as "비로그인 운영자 표(ERR)";
+set role authenticated; select set_config('request.jwt.claim.sub', md5('a'), false);
+select pg_temp.try($$select log_funnel('visitor0001', '2027', 'signup', 'threads')$$) as "가입 끝(ok)";
+select pg_temp.try($$select admin_funnel('2027', 30)$$) as "회원 운영자 표(ERR NOT_ADMIN)";
+select set_config('request.jwt.claim.sub', md5('dev1'), false);
+select (d -> 'total' ->> 'view')::int as "본 사람(2)", (d -> 'total' ->> 'start')::int as "시작(1)", (d -> 'total' ->> 'signup')::int as "가입(1)",
+       (d -> 'total' ->> 'checkin')::int = (select count(*) from (select 1 from checkins where user_id = md5('a')::uuid limit 1) z) as "첫 인증 = a의 인증 유무(t)", jsonb_array_length(d -> 'by_src') as "출처 2곳(2)",
+       (select string_agg(e ->> 'src', ',' order by e ->> 'src') from jsonb_array_elements(d -> 'by_src') e) as "출처(instascript,threads)"
+  from (select admin_funnel('2027', 30) d) x;
+reset role;
+select count(*) as "기록 줄 수(4)" from page_funnel;

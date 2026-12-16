@@ -166,6 +166,12 @@ export default function CheckinDone() {
         )}
       </View>
       {/* 찍을 때 '사진 숨김'을 깜빡했으면 여기서 (켜면 카드·그룹 둘 다 캐릭터만) */}
+      {profile?.photos_private ? (
+        // 설정에서 '내 사진 나만 보기'를 켰으면 끌 수 없어서 스위치 대신 한 줄 (같은 높이)
+        <View style={styles.swRow}>
+          <Text style={styles.swText}>{T.hideLocked}</Text>
+        </View>
+      ) : (
       <Pressable
         accessibilityRole="switch"
         accessibilityState={{ checked: hidden }}
@@ -178,6 +184,7 @@ export default function CheckinDone() {
           <View style={[styles.knob, hidden && styles.knobOn]} />
         </View>
       </Pressable>
+      )}
       {r.bonus ? (
         // 연말 2+1 이벤트: 연속 짝수째 날 (DB가 판정)
         <View style={styles.bonus}>

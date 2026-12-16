@@ -58,7 +58,16 @@ export default function Join() {
   const alreadyHere = !!s.membership && (s.membership.group.invite_code === code || preview?.group_id === s.membership.group.id);
   // 새 멤버는 유효한 초대장으로만 들어온다(2026-12-04). 기한 지난 초대장·그룹 코드면 합류·옮기기 버튼 대신 안내
   const noInvite = !!preview && !alreadyHere && preview.invite_state !== 'invite';
-  const otherGroup = !!s.membership && !alreadyHere;
+  // 내 그룹에 나 혼자면(가입 때 저절로 생긴 그룹, 화면에선 "그룹 없음" — 2026-12-15) 옮기기를 묻지 않고 그냥 참여처럼
+  const [solo, setSolo] = useState<boolean | null>(null);
+  const myGid = s.membership?.group.id;
+  useEffect(() => {
+    if (!myGid) return;
+    supabase.from('group_members').select('user_id', { count: 'exact', head: true }).eq('group_id', myGid)
+      .then(({ count }) => setSolo(count != null ? count <= 1 : false));
+  }, [myGid]);
+  const otherGroup = !!s.membership && !alreadyHere && solo === false;
+  const soloJoin = !!s.membership && !alreadyHere && solo === true;
   // 미리 만들어 둔 빈 자리(아직 아무도 안 들어온 이름)가 있으면, 로그인한 사람이라도 바로 새 멤버로 넣지 않고
   // "혹시 이 중에 너 있어?"를 먼저 묻는다 (같은 사람이 두 명이 되는 것 방지). "새로 들어간다"를 골랐으면 그대로 합류.
   // 토스판은 웹 계정(이름+숫자)으로 들어가는 길이 없다(앱인토스: 토스 외 로그인 금지) → 동그라미·빈 자리 묻기 없이 새 멤버로
@@ -133,7 +142,10 @@ export default function Join() {
           <Button variant="text" label={T.backToGroup(curGroup)} onPress={() => router.replace('/home')} />
         </>
       ) : invalid || noInvite ? (
-        <Button label={T.first} onPress={() => router.replace('/')} />
+        <Button label={T.first} onPress={() => router.replace(soloJoin ? '/home' : '/')} />
+      ) : soloJoin ? (
+        // 혼자인 내 그룹 → 이 그룹으로 옮긴다(내 인증 기록도 같이). 사용자에겐 그냥 "참여하기"
+        <Button label={T.join} onPress={move} busy={busy} disabled={!!preview?.is_full} />
       ) : alreadyHere ? (
         <>
           <Notice>{T.already}</Notice>
@@ -143,7 +155,7 @@ export default function Join() {
         <Button
           label={askSeat ? T.newSeat : members.length && !loggedIn && !IS_TOSS ? T.firstJoin : T.join}
           onPress={join}
-          busy={busy || preview === undefined || (loggedIn && canAutoJoin)}
+          busy={busy || preview === undefined || (loggedIn && canAutoJoin) || (!!s.membership && !alreadyHere && solo === null)}
           disabled={!!preview?.is_full}
         />
       )}

@@ -35,6 +35,7 @@ export type Checks = [
   Same<typeof import('./copy/mochi'), typeof import('../copy/mochi')>,
   Same<typeof import('./copy/poked'), typeof import('../copy/poked')>,
   Same<typeof import('./copy/year'), typeof import('../copy/year')>,
+  Same<typeof import('./copy/ready'), typeof import('../copy/ready')>,
   Same<typeof import('./components/docs/terms'), typeof import('../components/docs/terms')>,
   Same<typeof import('./components/docs/privacy'), typeof import('../components/docs/privacy')>,
 ];

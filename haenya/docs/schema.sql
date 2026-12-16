@@ -58,6 +58,14 @@ alter table public.profiles add column if not exists mochi jsonb;
 alter table public.profiles drop constraint if exists profiles_mochi_check;
 alter table public.profiles add constraint profiles_mochi_check
   check (mochi is null or (jsonb_typeof(mochi) = 'object' and length(mochi::text) <= 200));
+-- 내 사진 나만 보기 (사용자 결정 2026-12-15): 켜면 지금까지·앞으로 올린 내 사진을 그룹에 안 보여 준다(캐릭터만).
+-- 인증마다 고른 photo_public은 그대로 두고 함께 본다 → 끄면 한 장씩 고른 대로 돌아간다
+alter table public.profiles add column if not exists photos_private boolean not null default false;
+-- 그 사람이 "내 사진 나만 보기"를 켰나 (남의 profiles 행을 못 읽어도 되게 security definer)
+create or replace function public.photos_private(p_user uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((select photos_private from public.profiles where id = p_user), false)
+$$;
 
 -- 기기 등록 로그인의 "되찾기" 숫자 4자리. 암호화(bcrypt)해서 저장, 앱에서 직접 읽거나 쓸 수 없다(함수로만)
 create table if not exists public.user_pins (
@@ -317,7 +325,7 @@ revoke all on public.user_pins from anon, authenticated;
 revoke all on public.toss_links, public.toss_move_codes from anon, authenticated;
 revoke insert, update, delete on public.season_results from anon, authenticated;
 grant insert (id, nickname, avatar_url, terms_agreed_at, family_name, given_name) on public.profiles to authenticated;
-grant update (nickname, avatar_url, terms_agreed_at, family_name, given_name, mochi) on public.profiles to authenticated;
+grant update (nickname, avatar_url, terms_agreed_at, family_name, given_name, mochi, photos_private) on public.profiles to authenticated;
 -- 목표는 모두 주 3회 · 올해 150(늦게 오면 남은 날만큼)으로 고정 (사용자 결정 2026-12-04) → 목표 칸은 앱이 못 바꾼다
 grant update (name)                                      on public.groups to authenticated;
 -- group_members 직접 삭제는 막는다: 나가기는 leave_group()으로만 (그룹장 넘기기·내 인증 정리가 빠지지 않게)
@@ -973,8 +981,9 @@ returns jsonb language sql stable as $$
   cs as (
     -- 사진을 숨긴 남의 인증은 사진 경로를 주지 않는다(화면은 모찌만). 저장소 권한도 따로 막혀 있다
     select c.id, c.user_id, c.check_date,
-           case when c.photo_public or c.user_id = auth.uid() then c.photo_path end as photo_path,
-           c.date_verified, c.counted, c.created_at, c.exercise, c.photo_public,
+    -- photo_public = 실제로 그룹에 보이나(한 장씩 숨기기 + 내 사진 나만 보기)
+           case when (c.photo_public and not public.photos_private(c.user_id)) or c.user_id = auth.uid() then c.photo_path end as photo_path,
+           c.date_verified, c.counted, c.created_at, c.exercise, c.photo_public and not public.photos_private(c.user_id) as photo_public,
            c.id in (select e.checkin_id from public.event_bonus(p_group_id) e) as bonus   -- 연말 2+1 황금별
     from public.checkins c, wk
     where c.group_id = p_group_id and c.check_date >= wk.d and not c.photo_removed
@@ -1002,6 +1011,7 @@ returns jsonb language sql stable as $$
                         and c.check_date >= make_date(extract(year from public.haenya_today())::int, 1, 1)), '[]'::jsonb),
     'photos', coalesce((select jsonb_agg(to_jsonb(c) order by c.created_at desc) from (
         select id, user_id, check_date, photo_path, date_verified, counted, created_at, exercise, photo_public,
+               photo_public and not public.photos_private(user_id) as shown,   -- 그룹에 실제로 보이나
                id in (select e.checkin_id from public.event_bonus(p_group_id) e) as bonus   -- 연말 2+1 황금별
         from public.checkins where group_id = p_group_id and user_id = auth.uid() and not photo_removed
         -- 내 사진은 전부 보여준다(사용자 결정). 화면은 작은 사진 + 화면 가까이 올 때만 받기라 많아도 가볍다
@@ -1046,7 +1056,7 @@ language sql stable as $$
   join public.profiles p on p.id = c.user_id
   cross join y
   where c.group_id = p_group_id and not c.photo_removed
-    and (c.photo_public or c.user_id = auth.uid())
+    and ((c.photo_public and not public.photos_private(c.user_id)) or c.user_id = auth.uid())
     and c.check_date between make_date(y.y, 1, 1) and make_date(y.y, 12, 31)
   order by c.created_at
 $$;
@@ -1130,7 +1140,7 @@ returns boolean language sql stable security definer set search_path = public as
   select exists (
     select 1 from public.checkins c
     where c.photo_path = regexp_replace(p_name, '_t\.jpg$', '.jpg')
-      and c.photo_public and public.is_group_member(c.group_id))
+      and c.photo_public and not public.photos_private(c.user_id) and public.is_group_member(c.group_id))
 $$;
 
 -- 그룹 나가기: 내 인증 기록도 그 그룹에서 지운다
@@ -1500,8 +1510,8 @@ to anon, authenticated;
 -- ---------------------------------------------------------------------
 -- 10b. 공개 순위: 이번 주 리그(20명) · 전체 (토스판 먼저, 사용자 결정 2026-12-04)
 -- ---------------------------------------------------------------------
--- 토스 계정만. 이름(given_name)과 이번 주 횟수만 보인다. profiles.league_off = 리그·전체에서 빼기.
--- 리그: 그 주에 처음 열어 본 순서대로 20명씩 채운다(예약 작업 없이 읽을 때 배정). 월요일(새 주)마다 새로.
+-- 2026-12-15부터 웹 계정도(전체 유저가 기본). 이름(given_name)과 이번 주 횟수만 보인다. profiles.league_off = 리그·전체에서 빼기.
+-- 리그: 가입을 마친 사람 모두 20명씩(2026-12-16, 순위를 안 열어 본 사람도). 예약 작업 없이 누가 읽을 때 빠진 사람까지 한꺼번에 배정. 월요일(새 주)마다 새로.
 alter table public.profiles add column if not exists league_off boolean not null default false;
 grant update (league_off) on public.profiles to authenticated;
 
@@ -1530,7 +1540,14 @@ returns int language sql stable security definer set search_path = public as $$
   where c.user_id = p_user and c.counted and c.check_date >= p_week and c.check_date < p_week + 7
 $$;
 
--- 내 리그: {league, rows:[{rank, name, week_count, is_me}]} · 토스 계정이 아니거나 빠지기를 골랐으면 null
+-- 공개 순위에 들어가는 사람: 이름·약관까지 마쳤고 빠지기를 안 고른 사람 + 나 (리그와 전체가 같은 기준)
+create or replace function public.league_eligible(p public.profiles, p_me uuid)
+returns boolean language sql stable set search_path = public as $$
+  select not p.is_placeholder
+     and (p.id = p_me or (not p.league_off and p.terms_agreed_at is not null and nullif(p.given_name, '') is not null))
+$$;
+
+-- 내 리그: {league, rows:[{rank, name, week_count, is_me}]} · 빠지기를 골랐으면 null
 create or replace function public.league_board()
 returns jsonb language plpgsql volatile security definer set search_path = public as $$
 declare
@@ -1540,26 +1557,42 @@ declare
   res jsonb;
 begin
   if uid is null then raise exception 'NOT_LOGGED_IN'; end if;
-  if not public.is_toss_user(uid) or coalesce((select league_off from public.profiles where id = uid), false) then
+  -- 2026-12-15 웹 계정도 (전체 유저가 기본, 그룹은 선택 — 사용자 결정). 빠지기를 골랐으면 null
+  if coalesce((select league_off from public.profiles where id = uid), false) then
     return null;
   end if;
-  select league into lg from public.league_members where week = wk and user_id = uid;
-  if lg is null then
+  -- 아직 이번 주 리그에 없는 사람(가입을 마친 사람 모두 + 나)을 한꺼번에 넣는다 (사용자 결정 2026-12-16).
+  -- 최근에 인증한 사람부터 채워서 쉬는 사람끼리만 모인 리그가 앞에 오지 않게.
+  if exists (select 1 from public.profiles p where public.league_eligible(p, uid)
+               and not exists (select 1 from public.league_members l where l.week = wk and l.user_id = p.id)) then
     perform pg_advisory_xact_lock(hashtext('league:' || wk::text));
-    select l.league into lg from public.league_members l where l.week = wk
-      group by l.league having count(*) < 20 order by l.league desc limit 1;
-    if lg is null then
-      select coalesce(max(league), 0) + 1 into lg from public.league_members where week = wk;
-    end if;
-    insert into public.league_members (week, user_id, league) values (wk, uid, lg)
-      on conflict (week, user_id) do nothing;
-    select league into lg from public.league_members where week = wk and user_id = uid;
+    insert into public.league_members (week, user_id, league)
+    select wk, n.id, t.last + ((t.filled + n.rn - 1) / 20)::int
+    from (
+      select p.id, row_number() over (
+               order by (select max(c.check_date) from public.checkins c where c.user_id = p.id and c.counted) desc nulls last,
+                        p.created_at, p.id) as rn
+      from public.profiles p
+      where public.league_eligible(p, uid)
+        and not exists (select 1 from public.league_members l where l.week = wk and l.user_id = p.id)
+    ) n
+    cross join (
+      select m.last, (select count(*) from public.league_members l where l.week = wk and l.league = m.last) as filled
+      from (select coalesce(max(league), 1) as last from public.league_members where week = wk) m
+    ) t
+    on conflict (week, user_id) do nothing;
   end if;
+  select league into lg from public.league_members where week = wk and user_id = uid;
   select jsonb_build_object('league', lg, 'rows', coalesce(jsonb_agg(r order by r.rank, r.name), '[]'::jsonb)) into res
   from (
-    select rank() over (order by x.cnt desc)::int as rank, x.name, x.cnt as week_count, x.user_id = uid as is_me
+    select rank() over (order by x.cnt desc)::int as rank, x.name, x.cnt as week_count, x.user_id = uid as is_me,
+           x.mochi, x.exercise
     from (
-      select l.user_id, coalesce(nullif(p.given_name, ''), p.nickname) as name, public.week_count_of(l.user_id, wk) as cnt
+      -- 캐릭터(mochi)와 이번 주 가장 최근 운동(순위 줄 캐릭터 모습, 2026-12-15). 사진은 절대 안 준다
+      select l.user_id, coalesce(nullif(p.given_name, ''), p.nickname) as name, public.week_count_of(l.user_id, wk) as cnt,
+             p.mochi,
+             (select c.exercise from public.checkins c where c.user_id = l.user_id and c.counted and c.check_date >= wk
+               order by c.created_at desc limit 1) as exercise
       from public.league_members l join public.profiles p on p.id = l.user_id
       where l.week = wk and l.league = lg and (not p.league_off or l.user_id = uid)
     ) x
@@ -1567,31 +1600,46 @@ begin
   return res;
 end $$;
 
--- 전체: 최근 4주 안에 인증한 토스 계정(+ 나) 중 이번 주 횟수 순. 위 10명 + 내 자리 + 전체 인원
+-- 전체: 가입을 마친 사람 모두(리그와 같은 기준, 2026-12-16) 중 이번 주 횟수 순. 위 10명 + 내 자리 + 전체 인원
 create or replace function public.everyone_board()
 returns jsonb language sql stable security definer set search_path = public as $$
-  with today as (select public.week_start(public.haenya_today()) as wk, public.haenya_today() as d),
+  with today as (select public.week_start(public.haenya_today()) as wk),
   people as (
     select p.id as user_id, coalesce(nullif(p.given_name, ''), p.nickname) as name,
            public.week_count_of(p.id, (select wk from today)) as cnt
     from public.profiles p
-    where public.is_toss_user(p.id) and not p.is_placeholder
-      and (p.id = auth.uid()
-           or (not p.league_off and exists (select 1 from public.checkins c, today
-                 where c.user_id = p.id and c.counted and c.check_date > today.d - 28)))
+    where public.league_eligible(p, auth.uid())
   ),
   ranked as (
     select rank() over (order by cnt desc)::int as rank, name, cnt as week_count, user_id = auth.uid() as is_me from people
   )
-  select case when auth.uid() is null or not public.is_toss_user(auth.uid())
+  select case when auth.uid() is null
                 or coalesce((select league_off from public.profiles where id = auth.uid()), false) then null
          else jsonb_build_object(
            'total', (select count(*) from ranked),
            'top', coalesce((select jsonb_agg(r order by r.rank, r.name) from (select * from ranked order by rank, name limit 10) r), '[]'::jsonb),
            'me', (select to_jsonb(r) from ranked r where r.is_me limit 1)) end
 $$;
--- 내부용(위 두 함수 안에서만): 앱에서 직접 못 부르게
-revoke execute on function public.is_toss_user(uuid), public.week_count_of(uuid, date) from public, anon, authenticated;
+-- 방금 한 사람 (사용자 결정 2026-12-15 홈 B안): 그룹 없는 사람 홈에 "전체에서 방금 인증한 사람" 몇 줄.
+-- 이름(성 빼고)·캐릭터·운동·시각만. 사진·그룹은 절대 안 준다. 리그·전체 순위에서 빠진 사람(league_off)과 나는 뺀다. 최근 이틀
+create or replace function public.recent_public(p_limit int default 3)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select case when auth.uid() is null
+                or coalesce((select league_off from public.profiles where id = auth.uid()), false) then null
+         else coalesce((select jsonb_agg(jsonb_build_object('at', x.at, 'name', x.name, 'mochi', x.mochi, 'exercise', x.exercise) order by x.at desc) from (
+           -- 한 사람은 한 줄(가장 최근 인증)
+           select * from (
+             select distinct on (c.user_id) c.created_at as at, coalesce(nullif(p.given_name, ''), p.nickname) as name, p.mochi, c.exercise
+             from public.checkins c join public.profiles p on p.id = c.user_id
+             where c.counted and c.check_date >= public.haenya_today() - 1
+               and c.user_id <> auth.uid() and not p.league_off and not p.is_placeholder
+             order by c.user_id, c.created_at desc) y
+           order by y.at desc
+           limit least(greatest(coalesce(p_limit, 3), 1), 10)) x), '[]'::jsonb) end
+$$;
+
+-- 내부용(위 함수들 안에서만): 앱에서 직접 못 부르게
+revoke execute on function public.is_toss_user(uuid), public.week_count_of(uuid, date), public.league_eligible(public.profiles, uuid) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------
 -- 10-1. 이름 금지어 (사용자 결정 2026-12-04, 토스 출시 점검)
@@ -2020,7 +2068,7 @@ begin
     'photos', coalesce((
       select jsonb_agg(jsonb_build_object('path', c.photo_path, 'date', c.check_date) order by c.check_date desc, c.created_at desc)
       from (select * from public.checkins c
-            where c.group_id = gid and c.user_id = sel and not c.photo_removed and c.photo_public
+            where c.group_id = gid and c.user_id = sel and not c.photo_removed and c.photo_public and not public.photos_private(c.user_id)
             order by c.check_date desc, c.created_at desc limit 4) c), '[]'),
     'board', coalesce((
       select jsonb_agg(jsonb_build_object('user_id', b.user_id, 'name', b.nickname, 'is_me', b.user_id = uid,
@@ -2109,3 +2157,78 @@ revoke execute on function public.is_backup_user(), public.backup_dump(), public
   public.backup_report(text, boolean, jsonb) from public, anon;
 grant execute on function public.is_backup_user(), public.backup_dump(), public.backup_photo_paths(),
   public.backup_report(text, boolean, jsonb) to authenticated;
+
+-- =====================================================================
+-- 16. 홍보 페이지 이탈 기록 (사용자 요청 2026-12-16, 웹 /2027 → 운영자 /admin)
+-- =====================================================================
+-- 홍보 페이지에 들어온 사람이 어느 단계에서 떠나는지 센다. 이름·IP 없이 기기에 만든 무작위 번호(vid)만.
+-- 단계: view(페이지 봄) → start(시작 버튼) → login(이름 화면) → signup(가입 끝). 첫 인증은 가입한 계정의 checkins로 센다.
+-- restore = "나 이미 있어" 누름(참고용). 같은 사람·같은 단계는 1줄만 남긴다(여러 번 눌러도 1).
+-- src = 어디서 왔나(주소 ?from= 값, 없으면 들어오기 전 사이트: threads/instagram/kakao/기타/direct).
+-- 표는 정책이 없어 앱에서 직접 못 읽고 못 쓴다. 쓰기는 log_funnel(), 읽기는 운영자 admin_funnel()만.
+create table if not exists public.page_funnel (
+  vid     text not null,
+  page    text not null,
+  step    text not null check (step in ('view', 'start', 'restore', 'login', 'signup')),
+  src     text not null default 'direct',
+  user_id uuid references public.profiles (id) on delete set null,
+  at      timestamptz not null default now(),
+  primary key (vid, page, step)
+);
+alter table public.page_funnel enable row level security;
+
+-- 비로그인도 부른다. 값 길이를 자르고, 같은 단계는 처음 한 번만(나중에 로그인했으면 계정만 채움).
+create or replace function public.log_funnel(p_vid text, p_page text, p_step text, p_src text default 'direct')
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if p_vid is null or length(p_vid) < 8 or length(p_vid) > 40 or p_vid !~ '^[A-Za-z0-9_-]+$' then return; end if;
+  if p_page is null or p_page !~ '^[a-z0-9-]{1,20}$' then return; end if;
+  if p_step not in ('view', 'start', 'restore', 'login', 'signup') then return; end if;
+  -- 아무나 부를 수 있어서 한 페이지에 하루 5천 줄이 넘으면 더 받지 않는다(장난 막기)
+  if (select count(*) from public.page_funnel where page = p_page and at > now() - interval '1 day') > 5000 then return; end if;
+  insert into public.page_funnel (vid, page, step, src, user_id)
+  values (p_vid, p_page, p_step, coalesce(nullif(left(lower(regexp_replace(coalesce(p_src, ''), '[^A-Za-z0-9_.-]', '', 'g')), 20), ''), 'direct'),
+          (select id from public.profiles where id = auth.uid()))
+  on conflict (vid, page, step) do update set user_id = coalesce(public.page_funnel.user_id, excluded.user_id);
+end $$;
+
+-- 운영자: 최근 p_days일 동안 페이지에 처음 온 사람(이미 회원이던 사람은 뺌)을 어디서 왔나별로, 단계마다 몇 명.
+create or replace function public.admin_funnel(p_page text default '2027', p_days int default 30)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare res jsonb;
+begin
+  if not public.is_admin() then raise exception 'NOT_ADMIN'; end if;
+  with v as (   -- 페이지를 본 방문자 한 명 = 한 줄
+    select f.vid, f.src, f.at
+    from public.page_funnel f
+    where f.page = p_page and f.step = 'view' and f.user_id is null and f.at > now() - make_interval(days => greatest(1, least(p_days, 365)))
+  ),
+  s as (
+    select v.vid, v.src,
+      exists (select 1 from public.page_funnel x where x.vid = v.vid and x.page = p_page and x.step = 'start') as start,
+      exists (select 1 from public.page_funnel x where x.vid = v.vid and x.page = p_page and x.step = 'restore') as restore,
+      exists (select 1 from public.page_funnel x where x.vid = v.vid and x.page = p_page and x.step = 'login') as login,
+      (select x.user_id from public.page_funnel x where x.vid = v.vid and x.page = p_page and x.step = 'signup') as uid
+    from v
+  ),
+  t as (
+    select src, count(*) as view, count(*) filter (where start) as start, count(*) filter (where login) as login,
+      count(*) filter (where uid is not null) as signup,
+      count(*) filter (where uid is not null and exists (select 1 from public.checkins c where c.user_id = s.uid)) as checkin,
+      count(*) filter (where restore) as restore
+    from s group by src
+  )
+  select jsonb_build_object(
+    'page', p_page, 'days', p_days,
+    'total', (select jsonb_build_object('view', coalesce(sum(view), 0), 'start', coalesce(sum(start), 0), 'login', coalesce(sum(login), 0),
+                'signup', coalesce(sum(signup), 0), 'checkin', coalesce(sum(checkin), 0), 'restore', coalesce(sum(restore), 0)) from t),
+    'by_src', coalesce((select jsonb_agg(jsonb_build_object('src', src, 'view', view, 'start', start, 'login', login, 'signup', signup, 'checkin', checkin, 'restore', restore) order by view desc) from t), '[]'::jsonb),
+    'daily', coalesce((select jsonb_agg(jsonb_build_object('d', d, 'n', n) order by d) from
+               (select (at at time zone 'Asia/Seoul')::date as d, count(*) as n from v group by 1) dd), '[]'::jsonb)
+  ) into res;
+  return res;
+end $$;
+
+revoke execute on function public.log_funnel(text, text, text, text), public.admin_funnel(text, int) from public, anon;
+grant execute on function public.log_funnel(text, text, text, text) to anon, authenticated;
+grant execute on function public.admin_funnel(text, int) to authenticated;
