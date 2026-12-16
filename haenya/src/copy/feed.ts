@@ -37,7 +37,7 @@ export function feedText(e: FeedEvent): { text: string; warn?: boolean } | null 
     case 'silence':
       return { text: `${t} ${num(d.days) ?? 0}일째 무소식.` };
     case 'pin_reset':
-      return { text: `그룹장 ${subj(a)} ${t} 숫자를 초기화했다.`, warn: true };
+      return { text: `그룹장 ${subj(a)} ${t} 비밀번호를 초기화했다.`, warn: true };
     case 'goal_change':
       return { text: `${a}, 올해 목표 ${d.from} → ${d.to}.` };
     case 'checkin_delete': {

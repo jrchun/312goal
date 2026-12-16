@@ -29,7 +29,7 @@ function parseCode(input: string): string {
 
 /**
  * 나 이미 있어 — 다른 폰·홈 화면 아이콘·다른 브라우저에서 내 기록 되찾기.
- * 그룹 멤버 목록에서 내 이름을 고르고 숫자 4자리. (5번 틀리면 15분, 하루 15번 틀리면 하루 잠금)
+ * 그룹 멤버 목록에서 내 이름을 고르고 비밀번호 4자리. (5번 틀리면 15분, 하루 15번 틀리면 하루 잠금)
  */
 export default function Restore() {
   const params = useLocalSearchParams<{ code?: string; user?: string }>();
@@ -130,7 +130,7 @@ export default function Restore() {
       <Text style={styles.title}>{picked ? `${picked.given_name ?? picked.display_name}?` : '너 누구?'}</Text>
       <Rule />
       <Text style={[type.sentence, styles.sentence]}>
-        {picked ? (picked.claimable ? '처음 왔다. 너 맞으면 들어가서 숫자 4자리 정하자.' : picked.can_pin ? '숫자 4자리 누르면 바로 들어간다.' : picked.toss ? '토스에서 쓰는 계정이다.' : '카카오로 가입한 계정이다.') : found ? '우리 그룹에서 너를 눌러.' : byCode ? '우리 그룹 초대 링크나 코드를 넣어.' : '우리 그룹 이름을 쳐.'}
+        {picked ? (picked.claimable ? '처음 왔다. 너 맞으면 들어가서 비밀번호(숫자 4자리) 정하자.' : picked.can_pin ? '비밀번호 4자리 누르면 바로 들어간다.' : picked.toss ? '토스에서 쓰는 계정이다.' : '카카오로 가입한 계정이다.') : found ? '우리 그룹에서 너를 눌러.' : byCode ? '우리 그룹 초대 링크나 코드를 넣어.' : '우리 그룹 이름을 쳐.'}
       </Text>
 
       {!found && !byCode ? (
@@ -172,7 +172,7 @@ export default function Restore() {
           <NameCircle name={picked.given_name ?? picked.display_name} caption={picked.display_name} outline={!picked.can_pin && !picked.claimable} size={112} />
           {picked.can_pin ? (
             <PinField
-              label="숫자 4자리"
+              label="비밀번호 (숫자 4자리)"
               value={pin}
               autoFocus
               onChange={(v) => {
@@ -207,12 +207,12 @@ export default function Restore() {
           ) : picked.can_pin ? (
             <>
               {busy ? <Notice>들어가는 중.</Notice> : null}
-              <Text style={[type.caption, styles.center]}>숫자를 잊었으면 그룹장한테 초기화해달라고 해.</Text>
+              <Text style={[type.caption, styles.center]}>비밀번호를 잊었으면 그룹장한테 초기화해달라고 해.</Text>
             </>
           ) : picked.toss ? (
             <Text style={[type.sentence, { color: color.black }]}>토스 앱에서 했냐를 열면 바로 들어간다.</Text>
           ) : (
-            <Text style={[type.sentence, { color: color.black }]}>아직 숫자를 안 정한 계정이다. 그룹장한테 숫자 초기화해달라고 해.</Text>
+            <Text style={[type.sentence, { color: color.black }]}>아직 비밀번호를 안 정한 계정이다. 그룹장한테 비밀번호 초기화해달라고 해.</Text>
           )
         ) : null}
         {picked ? (
