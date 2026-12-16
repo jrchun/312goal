@@ -17,6 +17,10 @@ const config = getDefaultConfig(__dirname);
 const IS_TOSS = process.env.EXPO_PUBLIC_TARGET === 'toss';
 
 if (IS_TOSS) {
+  // 토스판은 묶은 결과 저장소를 웹판과 따로 쓴다(웹판 결과가 섞이지 않게). 처음부터 다시 묶을지는 scripts/build-ait.sh가 정한다
+  const { FileStore } = require('metro-cache');
+  config.cacheStores = [new FileStore({ root: path.join(__dirname, 'node_modules', '.cache', 'metro-toss') })];
+
   const SRC = path.join(__dirname, 'src') + path.sep;
   const TOSS = path.join(__dirname, 'src', 'toss') + path.sep;
   const APP = path.join(__dirname, 'src', 'app') + path.sep;

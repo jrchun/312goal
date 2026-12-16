@@ -2,6 +2,7 @@
  * 비공개 버킷 사진 → 잠깐 쓰는 주소(서명 URL, 1시간). 같은 그룹 멤버만 받을 수 있다(Storage 권한).
  * 같은 사진은 주소를 다시 만들지 않고 재사용한다 → 탭을 다시 열어도 사진이 깜빡이거나 다시 내려받지 않는다.
  */
+import { clearPhotoCache } from './photoCache';
 import { CHECKIN_BUCKET, supabase } from './supabase';
 
 /** 작은 사진 경로: abc.jpg → abc_t.jpg (2026-11-10 이후 인증부터 있음. 없으면 큰 사진으로) */
@@ -44,4 +45,5 @@ export function cachedUrls(paths: string[]): Record<string, string> {
 
 export function clearSignedUrls() {
   signed.clear();
+  void clearPhotoCache();
 }
