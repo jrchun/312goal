@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- /2027 홍보 페이지 링크 미리보기 원본 (2026-12-16 사용자 선택 시안 A). 다시 만들기: node assets/brand/render.cjs → public/og-2027.png
+     캐릭터 그림(run-*.png 대신 render.cjs가 data 주소로 넣는다)은 src/lib/people.ts와 같은 계산(person.cjs), 3배 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@600;800&display=block">
+<style>
+@font-face{font-family:BHS;src:url(../../public/fonts/black-han-sans.woff2);font-display:block}
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:'Gothic A1';word-break:keep-all}
+:root{--red:#E0361C;--ink:#191F28;--cream:#F1EDE4;--surface:#E8E3D8;--body:#6B7684}
+.og{width:1200px;height:630px;position:relative;overflow:hidden;background:var(--cream)}
+.abs{position:absolute}
+.h{font-family:BHS;font-size:120px;line-height:.95;letter-spacing:-4px;color:var(--red)}
+.tag{font-size:30px;font-weight:800;color:var(--body)}
+.sub{font-size:32px;font-weight:600;color:var(--ink)}
+.band{position:absolute;left:0;right:0;bottom:0;height:16px;background:var(--ink)}
+.box{position:absolute;left:720px;top:60px;width:420px;height:490px;border-radius:36px;background:var(--surface);overflow:hidden}
+.box img{position:absolute;width:360px;height:318px;image-rendering:pixelated}
+</style></head><body>
+<div class="og" id="og">
+  <div class="abs tag" style="left:70px;top:60px">새해 운동, 미리 시작</div>
+  <div class="abs h" style="left:66px;top:118px">1월 1일<br>말고<br>오늘부터.</div>
+  <div class="abs sub" style="left:72px;top:520px">안 한 친구는 단톡방에서 찌른다.</div>
+  <div class="box">
+    <img id="b1" alt="" style="left:-80px;bottom:80px">
+    <img id="b2" alt="" style="left:140px;bottom:80px">
+    <img id="lead" alt="" style="left:30px;bottom:-18px">
+  </div>
+  <div class="band"></div>
+</div>
+</body></html>

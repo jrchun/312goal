@@ -659,3 +659,24 @@ set role anon; select set_config('request.jwt.claim.sub', '', false);
 select pg_temp.try('select backup_dump()') as "비로그인(ERR)";
 reset role;
 select count(*) as "백업 기록 1줄(1)" from backup_log;
+
+\echo '== 50. 홍보 페이지 이탈 기록 (2026-12-16)'
+set role anon; select set_config('request.jwt.claim.sub', '', false);
+select pg_temp.try($$select log_funnel('visitor0001', '2027', 'view', 'threads')$$) as "비로그인 봄(ok)";
+select pg_temp.try($$select log_funnel('visitor0001', '2027', 'view', 'threads')$$) as "두 번 봄(ok)";
+select pg_temp.try($$select log_funnel('visitor0001', '2027', 'start', 'threads')$$) as "시작 누름(ok)";
+select pg_temp.try($$select log_funnel('visitor0002', '2027', 'view', 'Insta<script>')$$) as "이상한 출처(ok)";
+select pg_temp.try($$select log_funnel('x', '2027', 'view', 'a')$$) as "짧은 번호 무시(ok)";
+select pg_temp.try($$select log_funnel('visitor0003', '2027', 'hack', 'a')$$) as "없는 단계 무시(ok)";
+select pg_temp.try('select count(*) from page_funnel') as "직접 읽기(ERR 또는 0)";
+select pg_temp.try($$select admin_funnel('2027', 30)$$) as "비로그인 운영자 표(ERR)";
+set role authenticated; select set_config('request.jwt.claim.sub', md5('a'), false);
+select pg_temp.try($$select log_funnel('visitor0001', '2027', 'signup', 'threads')$$) as "가입 끝(ok)";
+select pg_temp.try($$select admin_funnel('2027', 30)$$) as "회원 운영자 표(ERR NOT_ADMIN)";
+select set_config('request.jwt.claim.sub', md5('dev1'), false);
+select (d -> 'total' ->> 'view')::int as "본 사람(2)", (d -> 'total' ->> 'start')::int as "시작(1)", (d -> 'total' ->> 'signup')::int as "가입(1)",
+       (d -> 'total' ->> 'checkin')::int = (select count(*) from (select 1 from checkins where user_id = md5('a')::uuid limit 1) z) as "첫 인증 = a의 인증 유무(t)", jsonb_array_length(d -> 'by_src') as "출처 2곳(2)",
+       (select string_agg(e ->> 'src', ',' order by e ->> 'src') from jsonb_array_elements(d -> 'by_src') e) as "출처(instascript,threads)"
+  from (select admin_funnel('2027', 30) d) x;
+reset role;
+select count(*) as "기록 줄 수(4)" from page_funnel;

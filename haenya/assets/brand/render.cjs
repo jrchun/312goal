@@ -41,5 +41,30 @@ const ICON_CROP = [12, 8, 104, 113];
     }
     await p.close();
   }
+  {
+    // /2027 홍보 페이지 미리보기 (2026-12-16): 세 명이 달린다. 달리기 자세, 'stand' 칸(가로 4~124, 세로 22~128)을 3배로
+    const STAND = [4, 22, 120, 106];
+    const runners = {
+      b1: { pose: 'running', hair: 'm_spiky', hairColor: 'black', skin: 'tan' },
+      b2: { pose: 'running', hair: 'f_ponytail', hairColor: 'black', skin: 'light' },
+      lead: { pose: 'running', hair: 'f_bob', hairColor: 'brown', skin: 'light' },
+    };
+    const p = await b.newPage();
+    await p.goto('file://' + path.join(__dirname, 'og-2027.html'));
+    for (const [id, spec] of Object.entries(runners)) {
+      const P = person(spec);
+      await p.evaluate(([id, px, n, c]) => {
+        const t = document.createElement('canvas'); t.width = t.height = n;
+        t.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px), n, n), 0, 0);
+        const o = document.createElement('canvas'); o.width = c[2]; o.height = c[3];
+        o.getContext('2d').drawImage(t, c[0], c[1], c[2], c[3], 0, 0, c[2], c[3]);
+        document.getElementById(id).src = o.toDataURL('image/png');
+      }, [id, P.px, P.n, STAND]);
+    }
+    await p.evaluate(() => document.fonts.ready);
+    await p.waitForTimeout(800);
+    await p.locator('#og').screenshot({ path: path.join(root, 'public/og-2027.png') });
+    await p.close();
+  }
   await b.close();
 })();

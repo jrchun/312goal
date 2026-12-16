@@ -48,6 +48,7 @@
 - 했나요정 = 도트 사람 캐릭터(`src/lib/people.ts`, 설명 `docs/people.md`). **화면 문구에선 "했나요정"·"요정"을 쓰지 않고 "캐릭터"**(내 것 "내 캐릭터", 남의 것 "민지 캐릭터", 사진 숨김 땐 "캐릭터만"). 코드 이름(mochi 등)은 그대로. 도트는 정수 배율로만 키운다(120의 배수 크기).
 - 원칙: **한 화면 한 문장**, 빨강은 화면에서 가장 중요한 한 곳만, 주 버튼 화면당 1개·아래쪽, 터치 44px 이상, 이모지 금지, 화면 안 일러스트 금지(예외: 요정 캐릭터, 이름 동그라미, 2+1 황금별 `color.gold`).
 - 화면 높이: 아이폰 Safari 보이는 높이 ≈ 692px. **홈에 뭘 더 넣으면 390×692에서 소식 2줄까지 보이는지** 확인. 주 버튼이 밀리면 `Screen`의 `footer`.
+- 화면 전용 링크 미리보기는 빌드 뒤 `scripts/fix-web-assets.mjs`의 `PAGE_OG`가 그 화면 HTML만 바꾼다(지금 `/2027` → `og-2027.png`, 원본 `assets/brand/og-2027.html`).
 - 아이콘·링크 미리보기 원본 `assets/brand/brand.html` → `node assets/brand/render.cjs`로 전부 다시 만든다. 토스 로고·카카오 아이콘은 콘솔에 사람이 올림.
 
 ## 문구 말투
@@ -88,6 +89,7 @@
 - **새 함수엔 authenticated 실행 권한이 자동으로 붙는다** → 내부용은 schema.sql 끝 revoke 목록에.
 - 그룹 소식은 DB가 남긴다(`log_event`, 앱은 못 씀). 새 종류를 만들면 `src/lib/feed.ts` `feedText`도.
 - 탭 데이터는 한 번에: `group_tab(gid)`, `my_tab(gid)` → `src/lib/tabData.ts`, 임시 저장 `src/lib/cache.ts`, 사진 주소 50분 재사용 `src/lib/photos.ts`.
+- 홍보 페이지 이탈 기록(웹만): `src/lib/funnel.ts`(`funnelView`·`funnelStep`) → DB `log_funnel`(비로그인 가능, 표 `page_funnel`, 이름·IP 없이 무작위 번호) → 운영자 `/admin`의 `admin_funnel`. 출처는 주소 `?from=`.
 - 이름 금지어 `name_banned`(schema.sql 10-1). 관리자 추가(`admins`)는 사용자에게 먼저 묻기.
 - 자동 백업: Worker cron(30분마다) → `worker/backup.ts` → KV `BACKUP`(DB 하루 한 번 14일 보관, 사진 이어서 복사). 결과 `backup_log`, 되살리기 `docs/backup.md`. 표를 새로 만들면 `backup_dump()`가 저절로 넣는다.
 

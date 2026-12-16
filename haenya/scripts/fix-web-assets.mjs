@@ -14,6 +14,29 @@ copyFileSync(join(dist, 'join/[code].html'), join(dist, 'join-code.html'));
 // 예전엔 첫 화면 HTML을 대신 내줘서 화면이 바뀌며 React 오류(#418)가 났다.
 if (existsSync(join(dist, '+not-found.html'))) copyFileSync(join(dist, '+not-found.html'), join(dist, '404.html'));
 
+// 페이지 전용 링크 미리보기(웹만, 2026-12-16): +html.tsx 는 모든 화면이 같은 미리보기라 빌드 뒤 그 화면 HTML만 바꾼다.
+// 그림 원본 assets/brand/og-2027.html → node assets/brand/render.cjs → public/og-2027.png
+const PAGE_OG = {
+  '2027.html': {
+    title: '1월 1일 말고 오늘부터.',
+    description: '새해 운동, 미리 몸 풀어두자. 안 한 친구는 단톡방에서 찌른다.',
+    image: 'og-2027.png',
+  },
+};
+if (!process.argv[2]) {
+  const esc = (t) => t.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
+  for (const [file, m] of Object.entries(PAGE_OG)) {
+    const p = join(dist, file);
+    if (!existsSync(p)) continue;
+    const t = readFileSync(p, 'utf8')
+      .replace(/(<meta property="og:title" content=")[^"]*"/, `$1${esc(m.title)}"`)
+      .replace(/(<meta property="og:description" content=")[^"]*"/, `$1${esc(m.description)}"`)
+      .replace(/(<meta name="description" content=")[^"]*"/, `$1${esc(m.description)}"`)
+      .replace(/(<meta property="og:image" content="[^"]*\/)og\.png"/, `$1${m.image}"`);
+    writeFileSync(p, t);
+  }
+}
+
 if (!existsSync(from)) {
   console.log('fix-web-assets: 옮길 것 없음');
   process.exit(0);
