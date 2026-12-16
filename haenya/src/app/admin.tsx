@@ -38,6 +38,7 @@ export default function Admin() {
   const [data, setData] = useState<Data | null>(null);
   const [state, setState] = useState<'loading' | 'ok' | 'denied' | 'error'>('loading');
   const [funnel, setFunnel] = useState<Funnel | null>(null);
+  const [fPage, setFPage] = useState<'home' | '2027'>('home');
   const [filter, setFilter] = useState<'web' | 'stopped' | 'nopush' | 'all'>('web');
   const uid = s.session?.user.id;
 
@@ -46,10 +47,17 @@ export default function Admin() {
     const { data: d, error } = await supabase.rpc('admin_dashboard');
     if (error) setState(error.message.includes('NOT_ADMIN') ? 'denied' : 'error');
     else { setData(d as Data); setState('ok'); }
-    // 홍보 페이지 이탈 (2026-12-16). 실패해도 위 숫자는 그대로 보인다
-    const { data: f } = await supabase.rpc('admin_funnel', { p_page: '2027', p_days: 30 });
+  }, []);
+
+  // 페이지 이탈 (2026-12-16: /2027, 같은 날 첫 화면도). 실패해도 위 숫자는 그대로 보인다
+  const loadFunnel = useCallback(async (page: string) => {
+    setFunnel(null);
+    const { data: f } = await supabase.rpc('admin_funnel', { p_page: page, p_days: 30 });
     setFunnel((f as Funnel) ?? null);
   }, []);
+  useEffect(() => {
+    if (state === 'ok') loadFunnel(fPage);
+  }, [state, fPage, loadFunnel]);
 
   useEffect(() => {
     if (hydrated && !s.loading && uid) load();
@@ -99,8 +107,12 @@ export default function Admin() {
       </View>
 
       <Rule />
-      <Section title="홍보 페이지 /2027 · 최근 30일 · 처음 온 사람" />
-      {funnel ? <FunnelView f={funnel} /> : <Text style={[type.caption, styles.note]}>못 읽었다.</Text>}
+      <Section title="들어온 사람이 어디서 떠나나 · 최근 30일 · 처음 온 사람" />
+      <View style={styles.tabs}>
+        <Chip on={fPage === 'home'} label="첫 화면 /" onPress={() => setFPage('home')} />
+        <Chip on={fPage === '2027'} label="홍보 /2027" onPress={() => setFPage('2027')} />
+      </View>
+      {funnel ? <FunnelView f={funnel} /> : <Text style={[type.caption, styles.note]}>불러오는 중.</Text>}
 
       <Rule />
       <Section title="최근 30일 인증" />
@@ -207,7 +219,7 @@ function FunnelView({ f }: { f: Funnel }) {
               ))}
             </View>
           ))}
-          <Text style={[type.caption, styles.note]}>출처는 주소 뒤 ?from=threads 처럼 붙이면 그 이름으로, 없으면 들어오기 전 사이트로 센다.</Text>
+          <Text style={[type.caption, styles.note]}>출처: 주소 뒤 ?from=threads 처럼 붙이면 그 이름. 없으면 쓰레드·인스타·카톡 앱 안에서 열었는지, 그다음 들어오기 전 사이트. 모르면 direct.</Text>
         </>
       ) : (
         <Text style={[type.caption, styles.note]}>아직 들어온 사람이 없다.</Text>

@@ -1,10 +1,13 @@
 import { Redirect, router } from 'expo-router';
+import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from './Button';
 import { Rule } from './Rule';
 import { RunningFairy } from './RunningFairy';
 import { Screen } from './Screen';
+import { funnelStep, funnelView } from '../lib/funnel';
 import { nextRoute, useSession } from '../lib/session';
+import { useHydrated } from '../lib/useHydrated';
 import { useScreenFocused } from '../lib/useScreenFocused';
 import { fitHeadline } from '../lib/fit';
 import { BRAND } from '../copy/components';
@@ -18,8 +21,16 @@ import { color, space, type } from '../theme';
 export function Landing() {
   const s = useSession();
   const focused = useScreenFocused();
+  const hydrated = useHydrated();
+  // 이탈 기록(2026-12-16 사용자 요청): 로그인 안 한 사람만(회원은 바로 갈 곳으로 간다)
+  useEffect(() => {
+    if (hydrated && !s.loading && !s.session) funnelView('home');
+  }, [hydrated, s.loading, s.session]);
   if (focused && !s.loading && s.session) return <Redirect href={nextRoute(s) as never} />;
-  const start = () => router.push('/login?next=/create-group' as never);
+  const start = () => {
+    funnelStep('start');
+    router.push('/login?next=/create-group' as never);
+  };
 
   return (
     <Screen>
@@ -33,7 +44,10 @@ export function Landing() {
       <RunningFairy />
       <View style={styles.actions}>
         <Button label="우리 그룹 만들기" onPress={start} busy={s.loading} />
-        <Button variant="text" label="나 이미 있어. 내 기록 찾기" onPress={() => router.push('/restore')} />
+        <Button variant="text" label="나 이미 있어. 내 기록 찾기" onPress={() => {
+            funnelStep('restore');
+            router.push('/restore');
+          }} />
       </View>
     </Screen>
   );
