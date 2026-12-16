@@ -628,3 +628,4 @@ npx serve dist       # export 결과 확인
 - `/_expo/static/*`는 이름에 지문이 있어 1년 immutable(`public/_headers`).
 - build:ait: app.json·apps-in-toss.config·metro.config·package-lock·EXPO_PUBLIC 값이 지난번과 같으면 --clear 없이(토스 전용 캐시 `node_modules/.cache/metro-toss`). 이어서 묶은 결과가 처음부터 묶은 결과와 파일 하나하나 같음을 확인. 24초→4초, 메모리 1.5GB→0.4GB.
 - 안 한 것: 글꼴 줄이기(25%), Cloudflare 묶기 캐시(지원 불확실).
+- 같은 날(사용자 "다이렉트만 잡힌다"): 실제 기록 3건 모두 direct. 쓰레드 앱 등은 들어오기 전 주소를 안 넘기는 때가 많다 → 이름 없는 앱 안 브라우저는 inapp으로, 처음 direct였던 기기는 출처가 보이면 바꿈. 가장 정확한 건 주소에 ?from= 붙이기.

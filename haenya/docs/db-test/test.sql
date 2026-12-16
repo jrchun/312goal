@@ -678,5 +678,10 @@ select (d -> 'total' ->> 'view')::int as "본 사람(2)", (d -> 'total' ->> 'sta
        (d -> 'total' ->> 'checkin')::int = (select count(*) from (select 1 from checkins where user_id = md5('a')::uuid limit 1) z) as "첫 인증 = a의 인증 유무(t)", jsonb_array_length(d -> 'by_src') as "출처 2곳(2)",
        (select string_agg(e ->> 'src', ',' order by e ->> 'src') from jsonb_array_elements(d -> 'by_src') e) as "출처(instascript,threads)"
   from (select admin_funnel('2027', 30) d) x;
+set role anon; select set_config('request.jwt.claim.sub', '', false);
+select pg_temp.try($$select log_funnel('visitor0004', '2027', 'view', 'direct')$$) as "처음엔 direct(ok)";
+select pg_temp.try($$select log_funnel('visitor0004', '2027', 'view', 'threads')$$) as "나중에 threads(ok)";
+select pg_temp.try($$select log_funnel('visitor0004', '2027', 'view', 'insta')$$) as "또 다른 출처(ok)";
 reset role;
-select count(*) as "기록 줄 수(4)" from page_funnel;
+select src as "direct → threads, 그 뒤 유지(threads)" from page_funnel where vid = 'visitor0004';
+select count(*) as "기록 줄 수(5)" from page_funnel;

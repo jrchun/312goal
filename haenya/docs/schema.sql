@@ -2189,7 +2189,12 @@ begin
   insert into public.page_funnel (vid, page, step, src, user_id)
   values (p_vid, p_page, p_step, coalesce(nullif(left(lower(regexp_replace(coalesce(p_src, ''), '[^A-Za-z0-9_.-]', '', 'g')), 20), ''), 'direct'),
           (select id from public.profiles where id = auth.uid()))
-  on conflict (vid, page, step) do update set user_id = coalesce(public.page_funnel.user_id, excluded.user_id);
+  on conflict (vid, page, step) do update set user_id = coalesce(public.page_funnel.user_id, excluded.user_id),
+    -- 처음엔 direct였는데 나중에 출처가 보이면 그 출처로(2026-12-16). 이미 출처가 있으면 처음 것 유지
+    src = case when public.page_funnel.src = 'direct' then excluded.src else public.page_funnel.src end;
+  -- 같은 기기의 다른 단계 줄도 출처를 맞춘다(운영자 표는 view 줄의 출처로 센다)
+  update public.page_funnel set src = (select f.src from public.page_funnel f where f.vid = p_vid and f.page = p_page and f.step = p_step)
+   where vid = p_vid and page = p_page and src = 'direct' and step <> p_step;
 end $$;
 
 -- 운영자: 최근 p_days일 동안 페이지에 처음 온 사람(이미 회원이던 사람은 뺌)을 어디서 왔나별로, 단계마다 몇 명.
