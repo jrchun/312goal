@@ -39,11 +39,11 @@ export function Landing() {
       </Text>
       <Rule />
       <Text style={[type.sentence, styles.sentence]}>
-        친구끼리 운동 인증.{'\n'}사진 한 장이면 끝.{'\n'}안 하면 단톡방에서 찔린다.
+        운동하고 사진 한 장이면 끝.{'\n'}혼자 시작해도 된다.{'\n'}친구 오면 서로 찌른다.
       </Text>
       <RunningFairy />
       <View style={styles.actions}>
-        <Button label="우리 그룹 만들기" onPress={start} busy={s.loading} />
+        <Button label="혼자 시작하기" onPress={start} busy={s.loading} />
         <Button variant="text" label="나 이미 있어. 내 기록 찾기" onPress={() => {
             funnelStep('restore');
             router.push('/restore');
