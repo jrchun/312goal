@@ -50,3 +50,13 @@ export const ONBOARD = {
   start: '홈으로 가기',
   real: '지금 찍고 첫 인증하기',
 };
+
+export const GOAL = {
+  title: '목표는 하나예요.\n주 3번.',
+  line: '일주일에 세 번만 하면 돼요.',
+  times: (n: number) => `${n}번`,
+  weeks: (n: number) => `${n}주`,
+  note: '한 칸이 한 주예요. 1년은 52주라 두 주는 쉬어도 돼요.',
+  thisYear: (n: number) => `올해는 남은 날만큼 ${n}번이에요. 내년부터 150번.`,
+  ok: '알겠어요',
+};

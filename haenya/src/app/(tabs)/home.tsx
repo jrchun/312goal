@@ -11,6 +11,9 @@ import { League, leagueKey, loadLeague, nextPlace } from '../../lib/league';
 import { useCallback, useMemo, useState } from 'react';
 import { Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../../components/Button';
+import { CreateGroupSheet } from '../../components/CreateGroupSheet';
+import { setPref } from '../../lib/prefs';
+import { SvgXml } from 'react-native-svg';
 import { CheckItem, Label, Notice } from '../../components/Form';
 import { PokePicker } from '../../components/PokePicker';
 import { HomeProgress } from '../../components/HomeProgress';
@@ -43,7 +46,7 @@ type RecentRow = { at: string; name: string; mochi: unknown; exercise: Exercise 
 
 /** 홈 — "오늘 했냐?"에 답하는 화면. 이번 주 n/목표 + 인증 버튼 + 이번 주 순위 + 무소식 찌르기 */
 export default function Home() {
-  const { membership, session, profile } = useSession();
+  const { membership, session, profile, refresh } = useSession();
   const [poked, setPoked] = useState<Record<string, boolean>>({});
   const [pokedAll, setPokedAll] = useState(false);
   const [picker, setPicker] = useState(false);
@@ -53,6 +56,7 @@ export default function Home() {
   const [sheet, setSheet] = useState<string | null>(null);
   const [cardBusy, setCardBusy] = useState(false);
   const [inviteBusy, setInviteBusy] = useState(false);
+  const [creating, setCreating] = useState(false);
 
   const myData = useCache<MyTab>(group && session ? myKey(group.id, session.user.id) : null);
   const rows = useCache<BoardRow[]>(group ? boardKey(group.id) : null) ?? null;
@@ -378,7 +382,31 @@ export default function Home() {
       ) : null}
 
       <View style={styles.cta}>
-        {canPoke ? (
+        {alone ? (
+          // 그룹 없는 사람: 찌르기 자리에 잠긴 버튼 → 누르면 그룹 만들기 창 (사용자 결정 2026-12-17 2-A안). 빨강은 인증 버튼 하나
+          <>
+            <View style={styles.ctaPair}>
+              <View style={styles.ctaHalf}>
+                <Button
+                  label={doneToday ? T.oneMore : T.upload}
+                  variant={doneToday ? 'secondary' : 'primary'}
+                  arrow={false}
+                  onPress={() => router.push('/checkin')}
+                />
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${T.pokeLocked}. ${T.pokeLockedHint}`}
+                onPress={() => setCreating(true)}
+                style={({ pressed }) => [styles.ctaHalf, styles.locked, pressed && styles.pressed]}
+              >
+                <SvgXml xml={lockSvg(color.bodyGray)} width={16} height={16} />
+                <Text style={[type.button, { color: color.bodyGray }]}>{T.pokeLocked}</Text>
+              </Pressable>
+            </View>
+            <Text style={[type.caption, styles.lockedHint]}>{T.pokeLockedHint}</Text>
+          </>
+        ) : canPoke ? (
           // 인증한 날: 한 장 더 / 찌르기를 한 줄에 (빨강은 찌르기 하나)
           <View style={styles.ctaPair}>
             <View style={styles.ctaHalf}><Button label={T.oneMore} variant="secondary" arrow={false} onPress={() => router.push('/checkin')} /></View>
@@ -430,7 +458,6 @@ export default function Home() {
           <Rule />
           <View style={styles.sectionHead}>
             <Label>{T.recentHead}</Label>
-            <Text style={type.caption}>{T.recentNote}</Text>
           </View>
           {recent.map((r, i) => (
             <View key={`${r.at}-${i}`} style={styles.recentRow}>
@@ -482,6 +509,19 @@ export default function Home() {
         onPokeAll={pokeAll}
         onClose={() => setPicker(false)}
       />
+      {creating && group ? (
+        <CreateGroupSheet
+          visible
+          group={group}
+          onClose={() => setCreating(false)}
+          onSent={async (_name, text) => {
+            setPref(`invited:${group.id}`, '1'); // 그룹 탭이 "친구 기다리는 중"으로
+            setCreating(false);
+            setNotice({ text, tone: 'info' });
+            await refresh();
+          }}
+        />
+      ) : null}
     </Screen>
     {/* 토스판: 찌르기 알림을 아직 안 켠 사람에게 한 번 (2026-12-10). 첫 인증 뒤에만 (2026-12-11) */}
     <PushAskToast ready={(myData?.days?.length ?? 0) > 0} />
@@ -501,6 +541,9 @@ const styles = StyleSheet.create({
   cta: { paddingTop: space(2), paddingBottom: space(2), gap: space(1) },
   ctaPair: { flexDirection: 'row', gap: space(2) },
   ctaHalf: { flex: 1 },
+  locked: { minHeight: 56, borderRadius: radius.button, backgroundColor: color.surface, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space(1) },
+  lockedHint: { textAlign: 'right' },
+  pressed: { opacity: 0.7 },
   pokeLine: { color: color.black },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: space(6) },
   league: { alignSelf: 'flex-end', paddingTop: space(1) },
@@ -514,3 +557,7 @@ const styles = StyleSheet.create({
   summary: { flexDirection: 'row', alignItems: 'center', gap: space(3), minHeight: 44, paddingHorizontal: space(4), marginTop: space(3), backgroundColor: color.panel, borderRadius: radius.card },
   summaryText: { flex: 1 },
 });
+
+/** 잠긴 찌르기 버튼의 자물쇠 */
+const lockSvg = (fill: string) =>
+  `<svg viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="8" rx="2" fill="${fill}"/><path d="M5 7V5a3 3 0 0 1 6 0v2" stroke="${fill}" stroke-width="2" fill="none"/></svg>`;

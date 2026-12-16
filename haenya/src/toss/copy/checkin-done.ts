@@ -19,4 +19,5 @@ export const T = {
   unverifiedNote: '촬영 날짜가 없는 사진이라 "날짜 미확인"으로 남아요.',
   toKakao: '친구에게 "나 했어요" 보내기',
   later: '홈으로',
+  inviteNote: '이 카드로 들어온 친구는 같은 그룹이 돼요.',
 };

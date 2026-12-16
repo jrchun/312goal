@@ -179,6 +179,14 @@ export const home = {
   headlineTop: 4, // 토스판은 줄 높이가 넉넉해(0.95) 덜 필요 — 소식 2줄 자리
 } as const;
 
+/** 시작할 때 목표 설명의 주 칸 (2026-12-17 3-B안): 50주 = 10칸 × 5줄, 칸마다 세 번 */
+export const goalGrid = {
+  cols: 10,
+  cellH: 14,
+  gap: 4,
+  pad: 2,
+} as const;
+
 export const line = {
   section: 1,
   row: 1,
