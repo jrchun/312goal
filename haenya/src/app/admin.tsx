@@ -219,7 +219,7 @@ function FunnelView({ f }: { f: Funnel }) {
               ))}
             </View>
           ))}
-          <Text style={[type.caption, styles.note]}>출처: 주소 뒤 ?from=threads 처럼 붙이면 그 이름. 없으면 쓰레드·인스타·카톡 앱 안에서 열었는지, 그다음 들어오기 전 사이트. 모르면 direct.</Text>
+          <Text style={[type.caption, styles.note]}>출처: 주소 뒤 ?from=threads 처럼 붙이면 그 이름(가장 정확). 없으면 쓰레드·인스타·카톡 앱 안에서 열었는지(어느 앱인지 모르면 inapp), 그다음 들어오기 전 사이트. 모르면 direct.</Text>
         </>
       ) : (
         <Text style={[type.caption, styles.note]}>아직 들어온 사람이 없다.</Text>

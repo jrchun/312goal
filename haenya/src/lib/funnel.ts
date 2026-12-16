@@ -31,6 +31,11 @@ function inApp(): string | null {
   if (/Instagram/i.test(ua)) return 'instagram';
   if (/KAKAOTALK/i.test(ua)) return 'kakao';
   if (/FBAN|FBAV|FB_IAB/i.test(ua)) return 'facebook';
+  // 이름을 안 밝히는 앱 안 브라우저(2026-12-16 실제 기록이 다 direct로 나와서): 아이폰은 'Safari' 글자가 없고
+  // 홈 화면에 추가한 했냐(standalone)도 아닐 때, 안드로이드는 '; wv)'가 붙을 때. 어느 앱인지는 모른다
+  const standalone = (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  if (/iPhone|iPad/.test(ua) && !/Safari/.test(ua) && !standalone) return 'inapp';
+  if (/Android/.test(ua) && /; wv\)/.test(ua)) return 'inapp';
   return null;
 }
 
@@ -65,9 +70,17 @@ function send(s: Saved, step: FunnelStep) {
 export function funnelView(page: string) {
   if (IS_TOSS || typeof window === 'undefined') return;
   let s = read();
+  const now = source();
+  // 같은 기기가 처음엔 그냥(direct) 왔다가 나중에 출처가 보이는 링크로 오면 그 출처로 바꾼다(DB도 direct일 때만 바꿈)
+  if (s && s.page === page && s.src === 'direct' && now !== 'direct') {
+    s = { ...s, src: now };
+    try {
+      localStorage.setItem(KEY, JSON.stringify(s));
+    } catch {}
+  }
   if (!s || s.page !== page) {
     const vid = (crypto.randomUUID?.() ?? `${Date.now()}${Math.random()}`).replace(/[^A-Za-z0-9]/g, '').slice(0, 32);
-    s = { vid, page, src: source(), at: Date.now() };
+    s = { vid, page, src: now, at: Date.now() };
     try {
       localStorage.setItem(KEY, JSON.stringify(s));
     } catch {}

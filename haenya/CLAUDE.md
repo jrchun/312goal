@@ -89,7 +89,7 @@
 - **새 함수엔 authenticated 실행 권한이 자동으로 붙는다** → 내부용은 schema.sql 끝 revoke 목록에.
 - 그룹 소식은 DB가 남긴다(`log_event`, 앱은 못 씀). 새 종류를 만들면 `src/lib/feed.ts` `feedText`도.
 - 탭 데이터는 한 번에: `group_tab(gid)`, `my_tab(gid)` → `src/lib/tabData.ts`, 임시 저장 `src/lib/cache.ts`, 사진 주소 50분 재사용 `src/lib/photos.ts`, 받은 격자 사진은 브라우저 저장소에 두고 다시 안 받음 `src/lib/photoCache.web.ts`(로그아웃 때 비움).
-- 이탈 기록(웹만, 첫 화면 `home`·홍보 `/2027`): `src/lib/funnel.ts`(`funnelView`·`funnelStep`) → DB `log_funnel`(비로그인 가능, 표 `page_funnel`, 이름·IP 없이 무작위 번호) → 운영자 `/admin`의 `admin_funnel`(페이지 골라 봄). 출처는 주소 `?from=` → 앱 안 브라우저(쓰레드·인스타·카톡) → 들어오기 전 사이트.
+- 이탈 기록(웹만, 첫 화면 `home`·홍보 `/2027`): `src/lib/funnel.ts`(`funnelView`·`funnelStep`) → DB `log_funnel`(비로그인 가능, 표 `page_funnel`, 이름·IP 없이 무작위 번호) → 운영자 `/admin`의 `admin_funnel`(페이지 골라 봄). 출처는 주소 `?from=` → 앱 안 브라우저(쓰레드·인스타·카톡, 이름 없는 앱은 `inapp`) → 들어오기 전 사이트. 처음 direct였던 기기는 나중에 출처가 보이면 바꾼다.
 - 이름 금지어 `name_banned`(schema.sql 10-1). 관리자 추가(`admins`)는 사용자에게 먼저 묻기.
 - 자동 백업: Worker cron(30분마다) → `worker/backup.ts` → KV `BACKUP`(DB 하루 한 번 14일 보관, 사진 이어서 복사). 결과 `backup_log`, 되살리기 `docs/backup.md`. 표를 새로 만들면 `backup_dump()`가 저절로 넣는다.
 
