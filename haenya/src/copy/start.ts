@@ -43,14 +43,6 @@ export const JOINED = {
   ok: '확인',
 };
 
-export const ONBOARD = {
-  memo: '0번째 · 연습',
-  title: '0번째\n인증.',
-  line: '샘플 사진으로 해본 거다. 기록엔 안 남는다. 진짜는 운동하고 찍으면 이렇게 나온다.',
-  start: '나중에. 홈으로',
-  real: '지금 찍고 첫 인증',
-};
-
 /** 시작할 때 한 번: 목표 설명 (사용자 결정 2026-12-17 3-B안). 150보다 "주 3번"을 먼저 */
 export const GOAL = {
   title: '목표는 하나.\n주 3번.',
