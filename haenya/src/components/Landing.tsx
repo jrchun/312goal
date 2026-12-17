@@ -1,19 +1,19 @@
 import { Redirect, router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from './Button';
 import { Notice } from './Form';
 import { Rule } from './Rule';
+import { GoalGrid } from './GoalGrid';
 import { RunningFairy } from './RunningFairy';
 import { Screen } from './Screen';
-import { registerDevice } from '../lib/device-auth';
+import { useGuestStart } from '../lib/guestStart';
 import { funnelStep, funnelView } from '../lib/funnel';
 import { nextRoute, useSession } from '../lib/session';
 import { useHydrated } from '../lib/useHydrated';
 import { useScreenFocused } from '../lib/useScreenFocused';
 import { fitHeadline } from '../lib/fit';
 import { BRAND } from '../copy/components';
-import { NAME } from '../copy/start';
 import { color, space, type } from '../theme';
 
 /**
@@ -25,29 +25,13 @@ export function Landing() {
   const s = useSession();
   const focused = useScreenFocused();
   const hydrated = useHydrated();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  // 바로 가입시키지 않는다(사용자 결정 2026-12-17): 이름 없는 계정만 만들고 캐릭터 → 홈. 이름·약관은 첫 사진 올릴 때
+  const { start, busy, error } = useGuestStart();
   // 이탈 기록(2026-12-16 사용자 요청): 로그인 안 한 사람만(회원은 바로 갈 곳으로 간다)
   useEffect(() => {
     if (hydrated && !s.loading && !s.session) funnelView('home');
   }, [hydrated, s.loading, s.session]);
   if (focused && !s.loading && s.session && !busy) return <Redirect href={nextRoute(s) as never} />;
-  // 바로 가입시키지 않는다(사용자 결정 2026-12-17): 이 기기에 이름 없는 계정만 만들고 캐릭터 → 목표 → 홈으로.
-  // 이름·약관은 첫 사진을 올릴 때(NameSheet), 비밀번호는 나중에.
-  const start = async () => {
-    funnelStep('start');
-    setBusy(true);
-    setError('');
-    try {
-      await registerDevice({ family: '', given: '' });
-      await s.refresh();
-      router.replace('/create-group' as never);
-    } catch {
-      setError(NAME.startFailed);
-      setBusy(false);
-    }
-  };
-
   return (
     <Screen>
       <Text style={[type.headline, styles.headline, fitHeadline(BRAND)]} adjustsFontSizeToFit numberOfLines={1}>
@@ -55,9 +39,11 @@ export function Landing() {
       </Text>
       <Rule />
       <Text style={[type.sentence, styles.sentence]}>
-        운동하고 사진 한 장이면 끝.{'\n'}혼자 시작해도 된다.{'\n'}친구 오면 서로 찌른다.
+        운동하고 사진 한 장이면 끝.{'\n'}일주일에 세 번만 하면 된다.
       </Text>
-      <RunningFairy />
+      {/* 목표 설명을 첫 화면에 합쳤다(사용자 2026-12-17: 첫 화면이 2개면 이탈만 높인다). 따로 있던 /goal은 초대받은 사람만 */}
+      <GoalGrid style={styles.goal} />
+      <RunningFairy compact />
       <View style={styles.actions}>
         <Notice tone="error">{error}</Notice>
         <Button label="혼자 시작하기" onPress={start} busy={s.loading || busy} />
@@ -73,5 +59,6 @@ export function Landing() {
 const styles = StyleSheet.create({
   headline: { color: color.red, paddingTop: space(8), paddingBottom: space(2) },
   sentence: { color: color.black, paddingTop: space(4) },
+  goal: { marginTop: space(4) },
   actions: { marginTop: 'auto', gap: space(2), paddingTop: space(5), paddingBottom: space(4) },
 });
