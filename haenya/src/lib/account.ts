@@ -72,3 +72,28 @@ export async function saveMochi(userId: string, avatar: Avatar) {
   const { error } = await supabase.from('profiles').update({ mochi: avatarToDb(avatar) }).eq('id', userId);
   if (error) throw new Error(error.message);
 }
+
+/**
+ * 이름·약관 저장 (시작하기 화면 /login, 첫 인증 때 이름 창 NameSheet 같이 씀).
+ * 이름 전에 만든 손님 그룹("내 그룹", 2026-12-17)은 내가 그룹장이고 이름이 그대로면 "성우네 그룹"으로 바꿔 둔다.
+ * 오류: NAME_BANNED(금지어) / SAVE_FAILED
+ */
+export async function saveMyName(
+  userId: string,
+  name: { family: string; given: string },
+  opts: { agree: boolean; group?: { id: string; name: string; owner_id?: string | null } | null; guestGroup: string; autoName: string },
+) {
+  const fields = {
+    family_name: name.family,
+    given_name: name.given,
+    nickname: `${name.family}${name.given}`,
+    ...(opts.agree ? { terms_agreed_at: new Date().toISOString() } : {}),
+  };
+  const { error } = await supabase.from('profiles').update(fields).eq('id', userId);
+  if (error) throw new Error(error.message === 'NAME_BANNED' ? 'NAME_BANNED' : 'SAVE_FAILED');
+  const g = opts.group;
+  if (g && g.owner_id === userId && g.name === opts.guestGroup) {
+    // 실패해도 그만(이름은 설정에서 바꿀 수 있다)
+    await supabase.from('groups').update({ name: opts.autoName.slice(0, 20) }).eq('id', g.id);
+  }
+}

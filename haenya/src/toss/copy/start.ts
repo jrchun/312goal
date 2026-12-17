@@ -1,5 +1,8 @@
 /** 토스판: 시작 흐름 화면 문구 (해요체) */
 export const LOGIN = {
+  titlePin: '비밀번호',
+  introPin: '다른 기기에서 기록을 찾을 때 써요.',
+  savePin: '저장',
   titleTemp: '새 숫자',
   titleAlmost: '다 왔어요.',
   title: '시작해요.',
@@ -27,6 +30,8 @@ export const LOGIN = {
 export const CREATE = {
   /** 그룹 만들기 화면은 없앴다(2026-12-04): 이름을 정하면 내 그룹이 저절로 생긴다. 이름은 설정에서 바꾼다 */
   autoName: (given: string) => `${given} 님의 그룹`,
+  /** 웹 손님 전용(토스는 손님 없음). 키만 맞춘다 */
+  guestGroup: '내 그룹',
   preparing: '그룹을 준비하고 있어요.',
   retry: '다시 시도하기',
 };
@@ -51,4 +56,18 @@ export const GOAL = {
   note: '한 칸이 한 주예요. 1년은 52주라 두 주는 쉬어도 돼요.',
   thisYear: (n: number) => `올해는 남은 날만큼 ${n}번이에요. 내년부터 150번.`,
   ok: '알겠어요',
+};
+
+/** 첫 사진 올릴 때 이름·약관 창 — 웹 손님 전용(토스 계정은 처음부터 이름을 정한다). 키만 맞춘다 */
+export const NAME = {
+  title: '이름만 알려주세요.',
+  line: '그래야 기록이 내 것으로 남아요. 친구들도 이 이름으로 찾아요.',
+  save: '저장하고 올리기',
+  later: '닫기',
+  startFailed: '시작하지 못했어요. 다시 해주세요.',
+};
+
+/** 홈 안내 줄 — 웹 전용(토스는 비밀번호 없음). 키만 맞춘다 */
+export const PIN_ASK = {
+  line: '다른 폰에서 기록을 찾으려면 비밀번호 정하기',
 };

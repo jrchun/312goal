@@ -65,9 +65,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   // 여러 번 겹쳐 읽을 때 마지막 요청만 반영한다.
   // (가입 직후 시작된 느린 읽기가, 이름·숫자 저장 뒤의 새 읽기보다 늦게 도착해 "미완성"으로 덮어쓰던 문제)
+  // 밀려난 읽기는 마지막 읽기가 끝날 때까지 기다렸다가 그 결과를 돌려준다(2026-12-17): 가입 직후 refresh()가
+  // 로그인 알림(SIGNED_IN)의 읽기에 밀려 화면 상태가 아직 비었는데 먼저 돌아와, 다음 화면이 "로그인 전"으로 보던 문제
   const latest = useRef(0);
-  const apply = useCallback(async (s: Session | null): Promise<UserState> => {
-    const id = ++latest.current;
+  const latestRun = useRef<Promise<UserState> | null>(null);
+  const run = useCallback(async (s: Session | null, id: number): Promise<UserState | null> => {
     let d: Omit<UserState, 'session'> = { profile: null, membership: null, pin: null };
     if (s) {
       // 못 읽으면 조금씩 쉬었다가 다시 (0.5초 → 1.5초 → 3초 … 최대 5초 간격). 읽을 때까지 "불러오는 중"으로 둔다
@@ -77,11 +79,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           break;
         } catch {
           await new Promise((r) => setTimeout(r, Math.min(5000, 500 + attempt * 1000)));
-          if (id !== latest.current) return { session: s, ...d };
+          if (id !== latest.current) return null;
         }
       }
     }
-    if (id !== latest.current) return { session: s, ...d };
+    if (id !== latest.current) return null;
     if (!s) {
       clearCache();
       clearSignedUrls();
@@ -93,6 +95,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setLoading(false);
     return { session: s, ...d };
   }, []);
+  const apply = useCallback((s: Session | null): Promise<UserState> => {
+    const id = ++latest.current;
+    const p: Promise<UserState> = run(s, id).then((r) => r ?? (latestRun.current && latestRun.current !== p ? latestRun.current : { session: s, profile: null, membership: null, pin: null }));
+    latestRun.current = p;
+    return p;
+  }, [run]);
 
   useEffect(() => {
     if (isServer) return;
@@ -156,8 +164,32 @@ export function needsPin(s: Pick<SessionState, 'session' | 'pin'>): boolean {
   return !s.pin?.has_pin || !!s.pin?.is_temp;
 }
 
-/** 프로필이 다 채워졌나: 약관 동의 + 성·이름 + 되찾기 숫자(임시 아님, 토스 계정은 빼고) */
-export function profileComplete(s: Pick<SessionState, 'session' | 'profile' | 'pin'>): boolean {
+type Who = Pick<SessionState, 'session' | 'profile' | 'pin'>;
+
+/**
+ * 이름·약관 전의 웹 손님 (사용자 결정 2026-12-17: 처음 온 사람을 바로 가입시키지 않는다).
+ * 첫 화면 [혼자 시작하기]가 이 기기에 계정만 만들고 캐릭터 → 목표 → 홈 → 카메라까지 그냥 쓴다.
+ * 이름·약관은 첫 사진을 올릴 때(NameSheet), 비밀번호는 나중에(홈 안내 줄·설정). 토스 계정은 해당 없음.
+ */
+export function isGuest(s: Who): boolean {
+  return !isTossAccount(s) && !!s.session && !!s.profile && !s.profile.terms_agreed_at && !s.profile.given_name && !s.pin?.has_pin;
+}
+
+/** 이름·약관을 마쳤나 (임시 비밀번호면 새로 정해야 해서 아님) */
+export function isNamed(s: Who): boolean {
+  return !!s.profile?.terms_agreed_at && !!s.profile?.given_name && !s.pin?.is_temp;
+}
+
+/**
+ * 앱 화면에 들어가도 되나: 이름·약관을 마쳤거나, 막 시작한 웹 손님.
+ * 비밀번호(숫자 4자리)는 들어오는 조건이 아니다(2026-12-17부터 나중에 정한다). 임시 비밀번호는 먼저 새로.
+ */
+export function profileComplete(s: Who): boolean {
+  return isNamed(s) || isGuest(s);
+}
+
+/** 가입을 다 마쳤나: 이름·약관 + 비밀번호 (토스 계정은 비밀번호 없음) */
+export function fullyRegistered(s: Who): boolean {
   return !!s.profile?.terms_agreed_at && !!s.profile?.given_name && !needsPin(s);
 }
 

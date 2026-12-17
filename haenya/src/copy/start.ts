@@ -1,5 +1,8 @@
 /** 시작 흐름 화면 문구 (웹판): 시작하기·그룹 만들기·합류·0번째 인증. 토스판은 src/toss/copy/start.ts */
 export const LOGIN = {
+  titlePin: '비밀번호.',
+  introPin: '다른 폰이나 홈 화면 아이콘에서 내 기록 찾을 때 쓴다.',
+  savePin: '저장',
   titleTemp: '새 비밀번호.',
   titleAlmost: '거의 다 됐다.',
   title: '시작하자.',
@@ -27,6 +30,8 @@ export const LOGIN = {
 export const CREATE = {
   /** 그룹 만들기 화면은 없앴다(2026-12-04): 이름을 정하면 내 그룹이 저절로 생긴다. 이름은 설정에서 바꾼다 */
   autoName: (given: string) => `${given}네 그룹`,
+  /** 이름 전에 시작한 사람의 그룹 이름(2026-12-17). 이름을 정하면 autoName으로 바뀐다 */
+  guestGroup: '내 그룹',
   preparing: '그룹 만드는 중.',
   retry: '다시 해본다',
 };
@@ -53,4 +58,18 @@ export const GOAL = {
   /** 한 해 중간에 들어온 사람: 올해 목표는 남은 날만큼 */
   thisYear: (n: number) => `올해는 남은 날만큼 ${n}번. 내년부터 150번.`,
   ok: '알겠다',
+};
+
+/** 첫 사진 올릴 때 이름·약관 창 (사용자 결정 2026-12-17: 처음 온 사람을 바로 가입시키지 않는다) */
+export const NAME = {
+  title: '이름 하나만.',
+  line: '그래야 기록이 네 거로 남는다. 친구들도 이 이름으로 너를 찾는다.',
+  save: '저장하고 올린다',
+  later: '닫기',
+  startFailed: '시작이 안 됐다. 다시 해봐.',
+};
+
+/** 홈 안내 줄: 이름은 정했고 비밀번호는 아직 (2026-12-17부터 비밀번호는 나중에) */
+export const PIN_ASK = {
+  line: '다른 폰에서 내 기록 찾으려면 비밀번호 정하기',
 };

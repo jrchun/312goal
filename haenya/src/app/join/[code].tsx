@@ -8,7 +8,7 @@ import { Rule } from '../../components/Rule';
 import { Screen } from '../../components/Screen';
 import { Wordmark } from '../../components/Wordmark';
 import { errorMessage } from '../../lib/errors';
-import { profileComplete, useSession } from '../../lib/session';
+import { isNamed, useSession } from '../../lib/session';
 import { track } from '../../lib/track';
 import { supabase } from '../../lib/supabase';
 import { IS_TOSS } from '../../lib/target';
@@ -53,7 +53,8 @@ export default function Join() {
   }, [code]);
 
   const loggedIn = !s.loading && !!s.session;
-  const agreed = profileComplete(s);
+  // 이름 전 손님(2026-12-17)도 그룹에 들어가려면 이름부터: 친구들이 이름으로 알아본다
+  const agreed = isNamed(s);
   // 주소 값은 초대장(3일) 또는 그룹 고정 코드. 둘 다 미리보기가 그룹 id를 알려 준다
   const alreadyHere = !!s.membership && (s.membership.group.invite_code === code || preview?.group_id === s.membership.group.id);
   // 새 멤버는 유효한 초대장으로만 들어온다(2026-12-04). 기한 지난 초대장·그룹 코드면 합류·옮기기 버튼 대신 안내

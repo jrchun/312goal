@@ -34,8 +34,8 @@ export const T = {
   season: (week: string) => week,
   headlineDone: '했다.',
   headlineAsk: '했냐?',
-  paceLine: (name: string, pace: string) => `${name}. 연도 대비 ${pace}`,
-  weekLine: (name: string, left: number, word: string) => `${name}.\n이번 주\n${left > 0 ? `아직 ${word} 번.` : '끝. 더 해도 된다.'}`,
+  paceLine: (name: string, pace: string) => `${name ? `${name}. ` : ''}연도 대비 ${pace}`,
+  weekLine: (name: string, left: number, word: string) => `${name ? `${name}.\n` : ''}이번 주\n${left > 0 ? `아직 ${word} 번.` : '끝. 더 해도 된다.'}`,
   /** 홈 카드 요정 말풍선 (사용자 결정 2026-12-11 1-A안): 120px 칸에 두 줄까지. \n = 줄바꿈 */
   bubble: {
     first: '첫 기록\n기다리는 중.',

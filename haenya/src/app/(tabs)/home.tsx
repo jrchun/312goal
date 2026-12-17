@@ -29,12 +29,14 @@ import { shareImage } from '../../lib/share';
 import { SaveImageSheet } from '../../components/SaveImageSheet';
 import { siteUrl } from '../../lib/invite';
 import { shareCardToKakao } from '../../lib/kakao';
-import { useSession } from '../../lib/session';
+import { isGuest, isNamed, needsPin, useSession } from '../../lib/session';
+import { IS_TOSS } from '../../lib/target';
+import { PIN_ASK } from '../../copy/start';
 import { askFeedView, FeedEvent, feedKey, feedText, feedTime, loadFeed } from '../../lib/feed';
 import { isAnnual, paceSentence, seasonPace } from '../../lib/season';
 import { supabase } from '../../lib/supabase';
 import type { BoardRow, WeekSummary } from '../../lib/types';
-import { color, font, home, mochi as mochiSize, radius, space, type } from '../../theme';
+import { color, font, home, layout, mochi as mochiSize, radius, space, type } from '../../theme';
 import { T } from '../../copy/home';
 import { INVITE } from '../../copy/common';
 import { sendInviteCard } from '../../lib/inviteShare';
@@ -46,7 +48,12 @@ type RecentRow = { at: string; name: string; mochi: unknown; exercise: Exercise 
 
 /** 홈 — "오늘 했냐?"에 답하는 화면. 이번 주 n/목표 + 인증 버튼 + 이번 주 순위 + 무소식 찌르기 */
 export default function Home() {
-  const { membership, session, profile, refresh } = useSession();
+  const sess = useSession();
+  const { membership, session, profile, refresh } = sess;
+  // 이름은 정했고 비밀번호는 아직(2026-12-17부터 비밀번호는 나중에): 인증을 한 번 한 뒤 홈 아래 한 줄
+  const askPin = !IS_TOSS && isNamed(sess) && needsPin(sess);
+  // 이름 전 손님은 이름 없이 (기본 이름 '친구'를 부르지 않는다)
+  const guest = isGuest(sess);
   const [poked, setPoked] = useState<Record<string, boolean>>({});
   const [pokedAll, setPokedAll] = useState(false);
   const [picker, setPicker] = useState(false);
@@ -115,6 +122,7 @@ export default function Home() {
 
   const today = checkDate();
   const me = rows?.find((r) => r.is_me);
+  const myName = guest ? '' : (me?.nickname ?? '');
   const doneToday = me?.last_check_date === today;
   // 홈 카드 요정: 가장 최근 인증의 운동 모습(사진은 최근 것부터 온다, 사용자 요청 2026-12-11). 운동 기록이 없으면 서 있기
   const avatar = useMemo(() => toAvatar(profile?.mochi), [profile?.mochi]);
@@ -363,8 +371,8 @@ export default function Home() {
         count={annual ? me?.season_count ?? 0 : count}
         goal={annual ? me?.season_goal ?? '' : goal}
         sentence={me && annual && pace
-          ? T.paceLine(me.nickname, paceSentence(pace.diff))
-          : me ? T.weekLine(me.nickname, left, countWord(left)) : ''}
+          ? T.paceLine(myName, paceSentence(pace.diff))
+          : me ? T.weekLine(myName, left, countWord(left)) : ''}
         caption={me && annual && pace
           ? T.captionAnnual(pace.pct, me.week_count)
           : me ? (me.rank_by === 'week' ? T.captionFirst(me.season_count, me.season_goal) : T.captionWeekly(me.season_count, me.season_goal, me.rank_weeks)) : ''}
@@ -471,6 +479,11 @@ export default function Home() {
           ))}
         </View>
       ) : null}
+      {askPin && (myData?.days?.length ?? 0) > 0 ? (
+        <Pressable accessibilityRole="link" onPress={() => router.push('/login')} style={styles.pinAsk}>
+          <Text style={[type.caption, { color: color.black }]}>{PIN_ASK.line} →</Text>
+        </Pressable>
+      ) : null}
       {notice ? (
         <View style={styles.notice}>
           <Notice tone={notice.tone}>{notice.text}</Notice>
@@ -550,6 +563,7 @@ const styles = StyleSheet.create({
   names: { ...font.bodyBold, color: color.black },
   alone: { paddingTop: space(3), gap: space(2) },
   notice: { paddingTop: space(2) },
+  pinAsk: { minHeight: layout.minTouch, justifyContent: 'center', paddingTop: space(2) },
   news: { paddingTop: space(2), paddingBottom: space(1), gap: 2 },
   newsRow: { flexDirection: 'row', gap: space(3), alignItems: 'baseline' },
   newsText: { flex: 1 },

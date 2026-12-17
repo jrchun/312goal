@@ -7,7 +7,8 @@ import { Rule } from '../components/Rule';
 import { Screen } from '../components/Screen';
 import { registerDevice } from '../lib/device-auth';
 import { errorMessage } from '../lib/errors';
-import { isTossAccount, needsPin, nextRoute, profileComplete, useSession } from '../lib/session';
+import { fullyRegistered, isNamed, isTossAccount, needsPin, nextRoute, useSession } from '../lib/session';
+import { saveMyName } from '../lib/account';
 import { track } from '../lib/track';
 import { funnelStep } from '../lib/funnel';
 import { supabase } from '../lib/supabase';
@@ -48,13 +49,16 @@ export default function Start() {
   }, [hydrated]);
 
   const focused = useScreenFocused();
-  if (focused && !s.loading && s.session && profileComplete(s)) return <Redirect href={nextRoute(s, next) as never} />;
+  // 비밀번호까지 마친 사람만 넘긴다: 이름 전 손님·비밀번호를 아직 안 정한 사람은 여기서 채운다(2026-12-17)
+  if (focused && !s.loading && s.session && fullyRegistered(s)) return <Redirect href={nextRoute(s, next) as never} />;
 
   const loggedIn = !!s.session;
   const agreedBefore = !!s.profile?.terms_agreed_at;
   const toss = IS_TOSS || isTossAccount(s); // 토스판: 숫자 4자리 없이 성·이름·약관만
   const needPin = needsPin(s);
   const tempPin = !!s.pin?.is_temp;
+  // 이름·약관은 마쳤고 비밀번호만 남음(홈 안내 줄에서 옴): 이름 칸 없이 비밀번호만
+  const pinOnly = loggedIn && !toss && !tempPin && needPin && isNamed(s);
   const allChecked = terms && privacy && age;
   const f = family.trim();
   const g = given.trim();
@@ -73,14 +77,13 @@ export default function Start() {
       const { data: u } = await supabase.auth.getSession();
       const uid = u.session?.user.id;
       if (!uid) throw new Error('REGISTER_FAILED');
-      const fields = {
-        family_name: f,
-        given_name: g,
-        nickname: `${f}${g}`,
-        ...(agreedBefore ? {} : { terms_agreed_at: new Date().toISOString() }),
-      };
-      const { error: e1 } = await supabase.from('profiles').update(fields).eq('id', uid);
-      if (e1) throw new Error(e1.message === 'NAME_BANNED' ? 'NAME_BANNED' : 'SAVE_FAILED');
+      // 이름 전에 시작한 손님 그룹("내 그룹")은 여기서 "성우네 그룹"으로 바뀐다
+      await saveMyName(uid, { family: f, given: g }, {
+        agree: !agreedBefore,
+        group: s.membership?.group,
+        guestGroup: CREATE.guestGroup,
+        autoName: CREATE.autoName(g),
+      });
       if (needPin) {
         const { error: e2 } = await supabase.rpc('set_my_pin', { p_pin: pin });
         if (e2) throw new Error(e2.message);
@@ -100,7 +103,8 @@ export default function Start() {
       // 동의는 첫 찌르기 뒤·첫 인증 뒤 홈 안내 줄·설정에서만.
       const state = await s.refresh();
       // 그룹을 막 만든 사람도 초대받은 사람과 같은 첫 흐름(요정 → 0번째 인증) (2026-12-12)
-      router.replace((made && state.membership ? firstRunRoute(state.profile) : nextRoute(state, next)) as never);
+      // 초대 링크로 왔으면 그룹이 있어도(혼자인 손님) 초대 화면으로: 거기서 바로 합류한다(move_group)
+      router.replace((made && state.membership ? firstRunRoute(state.profile) : next?.startsWith('/join/') ? next : nextRoute(state, next)) as never);
     } catch (e) {
       setError(e instanceof Error && e.message === 'SAVE_FAILED' ? T.saveFailed : errorMessage(e));
       setBusy(false);
@@ -109,24 +113,26 @@ export default function Start() {
 
   return (
     <Screen>
-      <Text style={styles.title}>{tempPin ? T.titleTemp : loggedIn ? T.titleAlmost : T.title}</Text>
+      <Text style={styles.title}>{tempPin ? T.titleTemp : pinOnly ? T.titlePin : loggedIn ? T.titleAlmost : T.title}</Text>
       <Rule />
       <Text style={[type.sentence, styles.sentence]}>
         {tempPin
           ? T.introTemp
+          : pinOnly
+            ? T.introPin
           : toss
             ? T.introToss
             : T.intro}
       </Text>
       <View style={styles.form}>
-        <View style={styles.nameRow}>
+        {pinOnly ? null : <View style={styles.nameRow}>
           <View style={styles.family}>
             <Field label={T.family} value={family} onChangeText={setFamily} maxLength={5} placeholder={T.familyHint} />
           </View>
           <View style={styles.given}>
             <Field label={T.given} value={given} onChangeText={setGiven} maxLength={10} placeholder={T.givenHint} />
           </View>
-        </View>
+        </View>}
         {needPin ? <PinField label={tempPin ? T.pinNew : T.pin} value={pin} onChange={setPin} onSubmit={submit} /> : null}
         {!agreedBefore ? (
           <View>
@@ -158,7 +164,7 @@ export default function Start() {
       </View>
       <View style={styles.actions}>
         <Notice tone="error">{error}</Notice>
-        <Button label={loggedIn ? T.saveStart : code ? T.join : T.start} onPress={submit} disabled={!ready} busy={busy || s.loading} />
+        <Button label={pinOnly ? T.savePin : loggedIn ? T.saveStart : code ? T.join : T.start} onPress={submit} disabled={!ready} busy={busy || s.loading} />
         {!loggedIn && !toss ? (
           <Button
             variant="text"
