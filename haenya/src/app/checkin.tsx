@@ -45,8 +45,9 @@ export default function Checkin() {
   const uid = session?.user.id;
   const avatar = useMemo(() => toAvatar(profile?.mochi), [profile?.mochi]);
   const [exercise, setExercise] = useState<Exercise | null>(null);
+  // 사진 숨김은 기본 꺼짐(사용자 결정 2026-12-17: 첫 초대 카드에 사진이 나가게). 이 기기에서 숨김을 골랐으면('0') 그대로.
   // 내 사진 나만 보기를 켰으면 처음부터 숨김 (2026-12-15)
-  const [photoPublic, setPhotoPublic] = useState(() => getPref(PUBLIC_PREF) === '1' && !profile?.photos_private);
+  const [photoPublic, setPhotoPublic] = useState(() => getPref(PUBLIC_PREF) !== '0' && !profile?.photos_private);
   const [shot, setShot] = useState<PreparedPhoto | null>(null);
   const [busy, setBusy] = useState<'prepare' | 'upload' | null>(null);
   const [error, setError] = useState('');

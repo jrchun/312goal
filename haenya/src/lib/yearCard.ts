@@ -23,6 +23,14 @@ export function cardYear(today: string = checkDate()): number | null {
 }
 
 /** 그해 누적 = 인정된 날 + 날짜 없는 옛 기록 + 2+1 보너스 (순위표 season_count와 같은 셈) */
+/**
+ * 확인 창은 이 시각 전에 가입한 사람만 (사용자 결정 2026-12-17: 새로 온 사람은 기록이 하루뿐이라 의미 없다).
+ * 가입 시각 = 약관 동의 시각(terms_agreed_at). 마이 탭 링크는 그대로.
+ */
+export const YEAR_ASK_BEFORE = '2026-12-17T09:00:00+09:00';
+export const yearAskFor = (termsAgreedAt: string | null | undefined) =>
+  !!termsAgreedAt && new Date(termsAgreedAt).getTime() < new Date(YEAR_ASK_BEFORE).getTime();
+
 export const yearTotal = (y: MyYear) => y.days.length + y.legacy + y.bonus;
 
 export async function fetchMyYear(gid: string, year: number): Promise<MyYear | null> {

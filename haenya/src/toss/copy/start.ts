@@ -43,14 +43,6 @@ export const JOINED = {
   ok: '확인',
 };
 
-export const ONBOARD = {
-  memo: '0번째 · 연습',
-  title: '0번째\n인증',
-  line: '샘플 사진으로 만든 예시예요. 기록에는 남지 않아요. 운동하고 사진을 찍으면 이렇게 나와요.',
-  start: '홈으로 가기',
-  real: '지금 찍고 첫 인증하기',
-};
-
 export const GOAL = {
   title: '목표는 하나예요.\n주 3번.',
   line: '일주일에 세 번만 하면 돼요.',
