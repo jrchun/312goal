@@ -40,7 +40,7 @@ export default function CreateGroup() {
       const state = await s.refresh();
       // 이름 전 손님(2026-12-17)은 "내 그룹" → 이름을 정하면 "성우네 그룹"으로(saveMyName)
       // 그룹을 막 만든 사람도 초대받은 사람과 같은 첫 흐름(요정 → 0번째 인증) (2026-12-12)
-      router.replace(firstRunRoute(state.profile) as never);
+      router.replace(firstRunRoute(state.profile, isGuest(state)) as never);
     })();
   }, [ready, tries, s]);
 

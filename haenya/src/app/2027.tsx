@@ -2,12 +2,14 @@ import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '../components/Button';
+import { Notice } from '../components/Form';
 import { Mochi } from '../components/Mochi';
 import { Rule } from '../components/Rule';
 import { Screen } from '../components/Screen';
 import { checkDate } from '../lib/dates';
 import { fitHeadline } from '../lib/fit';
 import { funnelStep, funnelView } from '../lib/funnel';
+import { useGuestStart } from '../lib/guestStart';
 import type { Avatar } from '../lib/mochi';
 import { useSession } from '../lib/session';
 import { IS_TOSS } from '../lib/target';
@@ -50,11 +52,14 @@ export default function Ready() {
     if (hydrated && !s.loading) funnelView('2027');
   }, [hydrated, s.loading]);
 
+  // 웹: 이름 묻지 않고 바로 시작(첫 화면과 같은 버튼, 2026-12-17 "한 페이지만에 넘어가게")
+  const guest = useGuestStart();
   const start = () => {
-    if (!member) funnelStep('start');
-    if (member) router.replace('/home' as never);
-    else if (IS_TOSS) router.replace('/');
-    else router.push('/login?next=/create-group' as never);
+    if (member && !guest.busy) router.replace('/home' as never);
+    else if (IS_TOSS) {
+      funnelStep('start');
+      router.replace('/');
+    } else guest.start();
   };
 
   return (
@@ -88,7 +93,8 @@ export default function Ready() {
         </View>
       </View>
       <View style={styles.actions}>
-        <Button label={member ? T.home : T.start} onPress={start} busy={s.loading} />
+        <Notice tone="error">{guest.error}</Notice>
+        <Button label={member && !guest.busy ? T.home : T.start} onPress={start} busy={s.loading || guest.busy} />
         {!member && !IS_TOSS ? <Button variant="text" label={T.restore} onPress={() => {
               funnelStep('restore');
               router.push('/restore');

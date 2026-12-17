@@ -1,16 +1,13 @@
 import { Redirect, router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '../components/Button';
+import { GoalGrid } from '../components/GoalGrid';
 import { Screen } from '../components/Screen';
 import { FULL_SEASON_GOAL } from '../lib/dates';
 import { nextRoute, profileComplete, useSession } from '../lib/session';
 import { useScreenFocused } from '../lib/useScreenFocused';
-import { color, font, goalGrid, radius, space, type } from '../theme';
+import { color, space, type } from '../theme';
 import { GOAL as T } from '../copy/start';
-
-/** 주 3번 × 50주 = 150번 (1년 52주, 두 주는 쉬어도 된다) */
-const WEEKLY = 3;
-const WEEKS = FULL_SEASON_GOAL / WEEKLY;
 
 /**
  * 목표 설명 — 처음 한 번, 캐릭터 만들기 다음 → 홈 (사용자 결정 2026-12-17 3-B안. 0번째 연습 인증은 같은 날 뺐다).
@@ -28,27 +25,7 @@ export default function Goal() {
     <Screen footer={<Button label={T.ok} onPress={() => router.replace('/home')} />}>
       <Text style={styles.title}>{T.title}</Text>
       <Text style={[type.sentence, styles.line]}>{T.line}</Text>
-      <View style={styles.box}>
-        <View style={styles.eq}>
-          <Text style={styles.eqBig}>{T.times(WEEKLY)}</Text>
-          <Text style={type.caption}>×</Text>
-          <Text style={styles.eqBig}>{T.weeks(WEEKS)}</Text>
-          <Text style={type.caption}>=</Text>
-          <Text style={styles.eqBig}>{T.times(FULL_SEASON_GOAL)}</Text>
-        </View>
-        <View style={styles.grid} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          {Array.from({ length: WEEKS / goalGrid.cols }, (_, r) => (
-            <View key={r} style={styles.row}>
-              {Array.from({ length: goalGrid.cols }, (__, c) => (
-                <View key={c} style={styles.week}>
-                  {Array.from({ length: WEEKLY }, (___, j) => <View key={j} style={styles.dot} />)}
-                </View>
-              ))}
-            </View>
-          ))}
-        </View>
-        <Text style={[type.caption, styles.center]}>{T.note}</Text>
-      </View>
+      <GoalGrid style={styles.box} />
       {season < FULL_SEASON_GOAL ? <Text style={[type.sentence, styles.year]}>{T.thisYear(season)}</Text> : null}
     </Screen>
   );
@@ -57,16 +34,6 @@ export default function Goal() {
 const styles = StyleSheet.create({
   title: { ...type.rankName, fontSize: 40, lineHeight: 46, color: color.black, paddingTop: space(10) },
   line: { color: color.bodyGray, paddingTop: space(3) },
-  box: { marginTop: space(6), backgroundColor: color.surface, borderRadius: radius.card, padding: space(4), gap: space(3) },
-  eq: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: space(2) },
-  eqBig: { ...font.display, fontSize: 28, lineHeight: 34, color: color.black },
-  grid: { gap: goalGrid.gap },
-  row: { flexDirection: 'row', gap: goalGrid.gap },
-  week: {
-    flex: 1, height: goalGrid.cellH, flexDirection: 'row', gap: 1,
-    padding: goalGrid.pad, borderRadius: radius.check / 2, backgroundColor: color.cream,
-  },
-  dot: { flex: 1, borderRadius: 1, backgroundColor: color.checkLine },
-  center: { textAlign: 'center' },
+  box: { marginTop: space(6) },
   year: { color: color.black, paddingTop: space(4) },
 });

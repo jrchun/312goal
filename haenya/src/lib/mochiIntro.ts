@@ -17,6 +17,8 @@ export function needsMochiIntro(profile: Profile | null | undefined): boolean {
  * 그룹에 막 들어온 사람의 첫 흐름: 요정 만들기(아직이면) → 목표 설명(/goal, 2026-12-17) → 홈 (0번째 연습 인증은 2026-12-17에 뺐다).
  * 초대받은 사람(/joined)과 그룹을 만든 사람(가입하며 자동 생성) 모두 같은 흐름 (사용자 결정 2026-12-12 "맞춰주기")
  */
-export function firstRunRoute(profile: Profile | null | undefined): string {
-  return needsMochiIntro(profile) ? '/mochi?first=1&next=/goal' : '/goal';
+export function firstRunRoute(profile: Profile | null | undefined, skipGoal = false): string {
+  // 웹 첫 화면·/2027에서 바로 시작한 손님은 목표 설명을 첫 화면에서 봤다 → /goal 건너뜀 (2026-12-17)
+  const after = skipGoal ? '/home' : '/goal';
+  return needsMochiIntro(profile) ? `/mochi?first=1&next=${after}` : after;
 }
