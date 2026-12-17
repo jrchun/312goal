@@ -15,7 +15,7 @@ import { thumbOf } from '../../lib/photos';
 import { boardKey, loadBoard, loadGroupTab, loadMyTab, MyTab, myKey } from '../../lib/tabData';
 import type { BoardRow } from '../../lib/types';
 import { loadFeed } from '../../lib/feed';
-import { displayName, useSession } from '../../lib/session';
+import { displayName, isGuest, useSession } from '../../lib/session';
 import { color, font, mochi as mochiSize, radius, space, type } from '../../theme';
 import { useHydrated } from '../../lib/useHydrated';
 import { cardYear } from '../../lib/yearCard';
@@ -27,7 +27,8 @@ import { breakAnywhere } from '../../lib/fit';
  * 연속 달성·찌른·찔린은 작은 칸 하나. 그 아래 내 사진 3칸 격자(최신순). 예전 내 잔디는 홈 잔디와 겹쳐서 뺐다.
  */
 export default function My() {
-  const { membership, profile, session } = useSession();
+  const sess = useSession();
+  const { membership, profile, session } = sess;
   const group = membership?.group;
   const key = group && session ? myKey(group.id, session.user.id) : null;
   const data = useCache<MyTab>(key);
@@ -101,7 +102,8 @@ export default function My() {
       <View style={styles.top}>
         {/* 긴 그룹 이름(최대 20자)도 잘리지 않게 두 줄까지 (2026-12-15) */}
         <Text style={[type.caption, { color: color.black, flexShrink: 1 }, breakAnywhere]} numberOfLines={2}>
-          {displayName(profile)} · {group?.name}
+          {/* 이름 전 손님은 이름 없이, 그룹에 나 혼자면 그룹 이름 없이(화면에선 "그룹 없음") — 2026-12-17 */}
+          {[isGuest(sess) ? '' : displayName(profile), board && board.length > 1 ? group?.name : ''].filter(Boolean).join(' · ')}
         </Text>
         <Button variant="text" label={T.settings} onPress={() => router.push('/settings')} />
       </View>

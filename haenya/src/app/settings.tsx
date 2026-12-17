@@ -10,7 +10,7 @@ import { Screen } from '../components/Screen';
 import { deleteMyAccount, leaveGroup } from '../lib/account';
 import { errorMessage } from '../lib/errors';
 import { copyOrShareInvite } from '../lib/invite';
-import { displayName, isTossAccount, nextRoute, profileComplete, useSession } from '../lib/session';
+import { displayName, isGuest, isTossAccount, needsPin, nextRoute, profileComplete, useSession } from '../lib/session';
 import { useScreenFocused } from '../lib/useScreenFocused';
 import { supabase } from '../lib/supabase';
 import type { RestoreCandidate } from '../lib/types';
@@ -112,6 +112,8 @@ export default function Settings() {
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/my'));
   const tossAcct = isTossAccount(s);
+  const guest = isGuest(s);
+  const noPin = !tossAcct && needsPin(s);
   const photosPrivate = !!s.profile?.photos_private;
 
   return (
@@ -126,7 +128,8 @@ export default function Settings() {
 
       <Head>{T.groupMe}</Head>
       <Box>
-        <Row label={T.name} value={displayName(s.profile)} onPress={() => toggleOpen('name')} open={open === 'name'} />
+        {/* 이름 전 손님(2026-12-17): 이름 칸은 시작하기 화면(이름·약관·비밀번호)으로 */}
+        <Row label={T.name} value={guest ? T.nameNone : displayName(s.profile)} onPress={() => (guest ? router.push('/login') : toggleOpen('name'))} open={open === 'name'} />
         {open === 'name' ? (
           <Panel>
             <View style={styles.nameRow}>
@@ -160,12 +163,12 @@ export default function Settings() {
         ) : null}
         <Row label={T.mochi} onPress={() => router.push('/mochi')} line />
         {/* 토스 계정은 숫자 4자리가 없다(토스가 알아본다) */}
-        {tossAcct ? null : (
+        {tossAcct || guest ? null : (
           <>
-            <Row label={T.pinRow} onPress={() => toggleOpen('pin')} open={open === 'pin'} line />
+            <Row label={noPin ? T.pinSetRow : T.pinRow} onPress={() => toggleOpen('pin')} open={open === 'pin'} line />
             {open === 'pin' ? (
               <Panel>
-                <PinField label={T.pin} value={newPin} onChange={setNewPin} />
+                <PinField label={noPin ? T.pinSet : T.pin} value={newPin} onChange={setNewPin} />
                 {newPin.length === 4 ? (
                   <Button
                     label={T.savePin}
@@ -287,7 +290,8 @@ export default function Settings() {
       <Head>{T.groupAccount}</Head>
       <Box>
         {/* 토스 계정은 로그아웃이 없다(토스 앱에서 열면 다시 자동으로 들어온다) */}
-        {tossAcct ? null : (
+        {/* 비밀번호가 없으면 로그아웃하면 다시 못 들어온다 → 정한 뒤에만 (2026-12-17) */}
+        {tossAcct || noPin ? null : (
           <Row
             label={T.logout}
             arrow={false}

@@ -61,6 +61,7 @@
 
 ## 계정 · 로그인
 
+- 웹 가입은 **첫 사진 올릴 때**(2026-12-17): 첫 화면 [혼자 시작하기]가 이름 없는 계정만 만들고(손님 `isGuest`, 그룹 "내 그룹"), 이름·약관은 인증 화면 `NameSheet`(저장하면 그룹 이름 "성우네 그룹", `saveMyName`), 비밀번호는 나중에(홈 한 줄·설정). 화면 들어가는 조건 `profileComplete` = 이름·약관 마침 또는 손님, 초대 합류는 `isNamed`, `/login`은 `fullyRegistered`(비밀번호까지)면 넘긴다. 손님은 기본 이름 '친구'를 화면에 부르지 않는다.
 - 웹: **기기 등록 + 이름·비밀번호(숫자 4자리)로 되찾기**(화면 문구는 "비밀번호 (숫자 4자리)", 2026-12-17). `/api/register`(가짜 이메일+HMAC 비밀번호), `/api/restore`(DB `verify_pin`, 5번 틀리면 15분·하루 15번 틀리면 하루 잠금). 되찾기 그룹 목록은 그룹 이름 앞 두 글자 이상을 쳐야 나온다(`restore_groups(p_query)`), `/api/claim`(운영자가 미리 만든 자리 첫 입장). 비밀값 `HAENYA_AUTH_SECRET`는 **바꾸지 말 것**(전원 되찾기 필요해짐).
 - 토스: `/api/toss-login`(계정 `t…@toss.haenya.app`). 웹 계정과 연결 `toss_links`(웹 `/move`에서 코드 → `intoss://haenya?move=코드`). DB 함수 먼저 반영 후 Worker 배포.
 - 로그아웃은 이 브라우저만 `signOut({ scope: 'local' })`, 계정 바꿀 땐 기다린 뒤 이동.

@@ -8,6 +8,7 @@ import { IS_TOSS } from '../lib/target';
 
 import { Notice } from '../components/Form';
 import { Mochi } from '../components/Mochi';
+import { NameSheet } from '../components/NameSheet';
 import { Screen } from '../components/Screen';
 import { useCache } from '../lib/cache';
 import { submitCheckin } from '../lib/checkin';
@@ -16,7 +17,8 @@ import { EXERCISES, type Exercise, toAvatar } from '../lib/mochi';
 import { pickPhoto, preparePhoto, type PreparedPhoto } from '../lib/photo';
 import { thumbOf } from '../lib/photos';
 import { getPref, setPref } from '../lib/prefs';
-import { nextRoute, useSession } from '../lib/session';
+import { isGuest, nextRoute, useSession } from '../lib/session';
+import { funnelStep } from '../lib/funnel';
 import { loadMyTab, myKey, type MyTab } from '../lib/tabData';
 import { useScreenFocused } from '../lib/useScreenFocused';
 import { color, font, layout, line, radius, space, type } from '../theme';
@@ -51,6 +53,8 @@ export default function Checkin() {
   const [shot, setShot] = useState<PreparedPhoto | null>(null);
   const [busy, setBusy] = useState<'prepare' | 'upload' | null>(null);
   const [error, setError] = useState('');
+  // 이름 전 손님은 올릴 때 이름·약관 창부터 (2026-12-17)
+  const [askName, setAskName] = useState(false);
   const bottom = useRef<HostInstance>(null);
   const cam = useRef<CameraHandle>(null);
   // 카메라 네모 (사용자 확정 2026-12-07 A안): 화면 전체 높이에서 제목·셔터 줄·운동 칸·최소 간격 4개를 뺀 높이를 쓴다.
@@ -115,10 +119,15 @@ export default function Checkin() {
     if (file) take(file, mode);
   };
 
-  const upload = async () => {
+  const upload = async (named = false) => {
     if (!membership || !session || !shot) return;
     if (!exercise) {
       setError(T.pickExercise);
+      return;
+    }
+    if (!named && isGuest(s)) {
+      funnelStep('login');
+      setAskName(true);
       return;
     }
     setError('');
@@ -180,7 +189,7 @@ export default function Checkin() {
         {shot ? (
           // 운동을 안 골랐으면 버튼을 꺼 둔다 (예전엔 눌러서 오류 문장이 끼면서 버튼이 화면 밖으로 밀렸다)
           <View style={styles.uploadWrap}>
-            <Button label={exercise ? T.upload : T.pickFirst} onPress={upload} busy={busy === 'upload'} disabled={!!busy || !exercise} />
+            <Button label={exercise ? T.upload : T.pickFirst} onPress={() => upload()} busy={busy === 'upload'} disabled={!!busy || !exercise} />
           </View>
         ) : (
           <>
@@ -221,6 +230,16 @@ export default function Checkin() {
         </View>
       </View>
       </View>
+      {askName ? (
+        <NameSheet
+          visible
+          onClose={() => setAskName(false)}
+          onDone={() => {
+            setAskName(false);
+            upload(true);
+          }}
+        />
+      ) : null}
     </Screen>
   );
 }

@@ -5,7 +5,7 @@ import { Button } from '../components/Button';
 import { Notice } from '../components/Form';
 import { Screen } from '../components/Screen';
 import { errorMessage } from '../lib/errors';
-import { displayName, profileComplete, useSession } from '../lib/session';
+import { displayName, isGuest, profileComplete, useSession } from '../lib/session';
 import { supabase } from '../lib/supabase';
 import { useScreenFocused } from '../lib/useScreenFocused';
 import { firstRunRoute } from '../lib/mochiIntro';
@@ -31,13 +31,14 @@ export default function CreateGroup() {
     making.current = true;
     (async () => {
       setError('');
-      const { error: e } = await supabase.rpc('create_group', { p_name: T.autoName(displayName(s.profile)).slice(0, 20) });
+      const { error: e } = await supabase.rpc('create_group', { p_name: (isGuest(s) ? T.guestGroup : T.autoName(displayName(s.profile))).slice(0, 20) });
       if (e) {
         setError(errorMessage(e));
         making.current = false;
         return;
       }
       const state = await s.refresh();
+      // 이름 전 손님(2026-12-17)은 "내 그룹" → 이름을 정하면 "성우네 그룹"으로(saveMyName)
       // 그룹을 막 만든 사람도 초대받은 사람과 같은 첫 흐름(요정 → 0번째 인증) (2026-12-12)
       router.replace(firstRunRoute(state.profile) as never);
     })();
