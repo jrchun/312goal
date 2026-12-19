@@ -27,6 +27,7 @@ export type Checks = [
   Same<typeof import('./copy/group'), typeof import('../copy/group')>,
   Same<typeof import('./copy/my'), typeof import('../copy/my')>,
   Same<typeof import('./copy/start'), typeof import('../copy/start')>,
+  Same<typeof import('./copy/signup'), typeof import('../copy/signup')>,
   Same<typeof import('./copy/join'), typeof import('../copy/join')>,
   Same<typeof import('./copy/tour'), typeof import('../copy/tour')>,
   Same<typeof import('./copy/clip'), typeof import('../copy/clip')>,

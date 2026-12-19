@@ -1,4 +1,4 @@
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '../components/Button';
@@ -20,6 +20,9 @@ import { CREATE as T } from '../copy/start';
  */
 export default function CreateGroup() {
   const s = useSession();
+  // 첫 화면에서 고른 길(2026-12-19): 정해진 두 곳만
+  const { next } = useLocalSearchParams<{ next?: string }>();
+  const go = next === '/checkin' || next === '/home' ? next : null;
   const focused = useScreenFocused();
   const [error, setError] = useState('');
   const [tries, setTries] = useState(0);
@@ -40,9 +43,9 @@ export default function CreateGroup() {
       const state = await s.refresh();
       // 이름 전 손님(2026-12-17)은 "내 그룹" → 이름을 정하면 "성우네 그룹"으로(saveMyName)
       // 그룹을 막 만든 사람도 초대받은 사람과 같은 첫 흐름(요정 → 0번째 인증) (2026-12-12)
-      router.replace(firstRunRoute(state.profile, isGuest(state)) as never);
+      router.replace((go ?? firstRunRoute(state.profile, isGuest(state))) as never);
     })();
-  }, [ready, tries, s]);
+  }, [ready, tries, s, go]);
 
   if (focused && !s.loading && (!s.session || !profileComplete(s))) return <Redirect href="/login?next=/create-group" />;
   if (focused && !s.loading && s.membership) return <Redirect href="/home" />;

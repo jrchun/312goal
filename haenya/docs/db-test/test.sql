@@ -704,3 +704,9 @@ reset role;
 select count(*) > 0 as "a 기기 기록 있음(t)" from page_funnel where vid = 'visitor0001';
 delete from auth.users where id = md5('a')::uuid;
 select count(*) as "계정 지우면 기기 기록도 지움(0)" from page_funnel where vid = 'visitor0001';
+
+-- 2026-12-19 첫 화면 숫자(로그인 전): 손님도 부를 수 있고, 사진 경로·그룹은 안 준다
+set role anon;
+select (public.landing_pulse() ? 'recent') and (public.landing_pulse() ? 'week_total') and (public.landing_pulse() ? 'rank_one') as "첫 화면 숫자 anon 호출(t)";
+select public.landing_pulse()::text not like '%photo%' as "첫 화면에 사진 없음(t)";
+reset role;
