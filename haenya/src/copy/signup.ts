@@ -38,6 +38,7 @@ export const SIGNUP = {
   homeNameRank: (rank: number) => `지금 넣으면 ${rank}위`,
   homeNameButton: '이름 넣기',
   homeAddr: '운동 끝나면 이 주소로 다시.',
+  homeRestore: '전에 쓰던 기록 찾기',
   homeAddrButton: '주소 복사',
   copied: '복사했다.',
   failed: '안 됐다. 다시 해봐.',

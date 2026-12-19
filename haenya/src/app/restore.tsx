@@ -9,7 +9,7 @@ import { Rule } from '../components/Rule';
 import { Screen } from '../components/Screen';
 import { claimAccount, restoreWithPin } from '../lib/device-auth';
 import { errorMessage } from '../lib/errors';
-import { nextRoute, useSession } from '../lib/session';
+import { isGuest, nextRoute, useSession } from '../lib/session';
 import { supabase } from '../lib/supabase';
 import type { RestoreCandidate } from '../lib/types';
 import { useScreenFocused } from '../lib/useScreenFocused';
@@ -93,7 +93,8 @@ export default function Restore() {
   const after = code ? `/join/${code}` : '/home';
 
   const focused = useScreenFocused();
-  if (focused && !s.loading && s.session) return <Redirect href={nextRoute(s) as never} />;
+  // 이름 없는 손님(첫 화면 없이 저절로 만든 계정)은 여기서 기존 계정을 되찾을 수 있다 (2026-12-19)
+  if (focused && !s.loading && s.session && !isGuest(s) && !busy) return <Redirect href={nextRoute(s) as never} />;
 
   const go = async (value = pin) => {
     if (!picked || value.length !== 4 || busy) return;

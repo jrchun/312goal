@@ -59,7 +59,7 @@ export default function Ready() {
     else if (IS_TOSS) {
       funnelStep('start');
       router.replace('/');
-    } else guest.start();
+    } else guest.start('/home');
   };
 
   return (

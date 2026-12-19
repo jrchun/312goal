@@ -495,6 +495,7 @@ export default function Home() {
             </Pressable>
           </View>
         ) : Platform.OS === 'web' ? (
+          <>
           <View style={styles.guestRow}>
             <View style={styles.guestText}>
               <Text style={[font.bodyBold, styles.guestTitle]}>{SIGNUP.homeAddr}</Text>
@@ -509,6 +510,11 @@ export default function Home() {
               <Text style={[font.bodyBold, styles.guestBtnText]}>{SIGNUP.homeAddrButton}</Text>
             </Pressable>
           </View>
+          {/* 첫 화면이 없어져서(2026-12-19) 새 기기의 기존 회원은 여기서 되찾는다 */}
+          <Pressable accessibilityRole="link" onPress={() => router.push('/restore')} style={styles.pinAsk}>
+            <Text style={type.caption}>{SIGNUP.homeRestore} →</Text>
+          </Pressable>
+          </>
         ) : null
       ) : null}
       {askName ? <NameSheet visible onClose={() => setAskName(false)} onDone={() => { setAskName(false); load(); }} /> : null}
