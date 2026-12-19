@@ -1,5 +1,5 @@
 import { Redirect, router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { BonusStar } from '../components/BonusStar';
 import { Button } from '../components/Button';
@@ -9,14 +9,22 @@ import { SaveImageSheet } from '../components/SaveImageSheet';
 import { Screen } from '../components/Screen';
 import { DidCardInput, makeDidSquareCard, makeStoryCard } from '../lib/cards';
 import { lastCheckin } from '../lib/checkin';
-import { setCheckinPhotoPublic } from '../lib/account';
+import { saveMyName, setCheckinPhotoPublic } from '../lib/account';
 import { stickerTime, weekShort } from '../lib/dates';
 import { inviteUrl, siteUrl } from '../lib/invite';
 import { createInvite } from '../lib/inviteToken';
 import { setPref } from '../lib/prefs';
 import { loadGroupTab } from '../lib/tabData';
 import { shareCardToKakao } from '../lib/kakao';
-import { displayName, useSession } from '../lib/session';
+import { displayName, isGuest, useSession } from '../lib/session';
+import { NameField, type Name } from '../components/NameField';
+import { errorMessage } from '../lib/errors';
+import { funnelStep } from '../lib/funnel';
+import { track } from '../lib/track';
+import { useCache } from '../lib/cache';
+import { leagueKey, loadLeague, type League } from '../lib/league';
+import { CREATE } from '../copy/start';
+import { SIGNUP } from '../copy/signup';
 import { shareImage } from '../lib/share';
 import { SvgXml } from 'react-native-svg';
 import { color, font, layout, radius, space, type } from '../theme';
@@ -27,7 +35,27 @@ import { T } from '../copy/checkin-done';
  */
 export default function CheckinDone() {
   const r = lastCheckin();
-  const { profile, membership } = useSession();
+  const sess = useSession();
+  const { profile, membership } = sess;
+  // 이름 전 손님(2026-12-19 가입 흐름): 사진은 이미 남았다 → 카드 아래 이름 한 칸. 저장하면 보통 완료 화면(카톡 던지기)
+  const guest = isGuest(sess);
+  const [name, setName] = useState<Name | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState('');
+  const uid = sess.session?.user.id;
+  const league = useCache<League>(uid ? leagueKey(uid) : null);
+  useEffect(() => {
+    if (!uid) return;
+    loadLeague(uid).catch(() => undefined);
+  }, [uid, saved]);
+  const myRank = league?.rows.find((x) => x.is_me)?.rank ?? null;
+  const asked = useRef(false);
+  useEffect(() => {
+    if (guest && !asked.current) {
+      asked.current = true;
+      funnelStep('login');
+    }
+  }, [guest]);
   const [story, setStory] = useState<{ blob: Blob; url: string } | null>(null);
   const [sheet, setSheet] = useState<{ uri: string; text?: string } | null>(null);
   const [busy, setBusy] = useState<'kakao' | 'share' | null>(null);
@@ -93,7 +121,7 @@ export default function CheckinDone() {
   const colW = Math.min(win.width || layout.maxWidth, layout.maxWidth) - layout.gutter * 2;
   // 위에서부터 제목 줄·문장·카드·스위치 줄, 아래 버튼 두 줄. 카드는 남는 높이를 다 쓴다 (390×692에서 확인, 2026-12-15)
   // 가끔 붙는 줄(오늘 두 번째 사진 문장·2+1·날짜 미확인)도 높이에서 빼야 스위치가 아래 버튼에 가리지 않는다 (2026-12-15 아이폰 제보)
-  const extra = (alone ? EXTRA_LINE : 0) + (r && !r.counted ? EXTRA_LINE : 0) + (r?.bonus ? EXTRA_LINE : 0) + (r && !r.date_verified ? EXTRA_LINE * 2 : 0);
+  const extra = (guest ? GUEST_BLOCK : 0) + (saved ? EXTRA_LINE : 0) + (alone && !guest ? EXTRA_LINE : 0) + (r && !r.counted ? EXTRA_LINE : 0) + (r?.bonus ? EXTRA_LINE : 0) + (r && !r.date_verified ? EXTRA_LINE * 2 : 0);
   const cardH = Math.max(240, Math.min(colW * 16 / 9, (win.height || 844) - CHROME - extra));
   const cardW = Math.round(cardH * 9 / 16);
 
@@ -131,6 +159,22 @@ export default function CheckinDone() {
     setBusy(null);
   };
 
+  const saveName = async () => {
+    if (!name || !uid || saving) return;
+    setSaving(true);
+    setNotice(null);
+    try {
+      await saveMyName(uid, name, { agree: !profile?.terms_agreed_at, group: membership?.group, guestGroup: CREATE.guestGroup, autoName: CREATE.autoName(name.given) });
+      track('signup_complete', { toss: false });
+      funnelStep('signup');
+      await sess.refresh();
+      setSaved(name.given);
+    } catch (e) {
+      setNotice({ text: e instanceof Error && e.message === 'SAVE_FAILED' ? SIGNUP.failed : errorMessage(e), tone: 'error' });
+    }
+    setSaving(false);
+  };
+
   // 우상단 공유: 카드 그림 파일을 휴대폰 공유 창에 넘긴다 → 인스타·스레드 등은 사람이 고른다 (2026-12-15)
   // 공유 창이 없는 곳(카톡 안·컴퓨터)은 카드를 띄워 저장 안내. 토스판은 안 되면 휴대폰에 저장
   const toShare = async () => {
@@ -159,11 +203,24 @@ export default function CheckinDone() {
   return (
     <Screen
       footer={
+        guest ? (
+          <>
+            <View style={styles.ask}>
+              <Text style={[font.bodyBold, styles.askTitle]}>{SIGNUP.doneAsk(myRank)}</Text>
+              <Text style={type.caption}>{SIGNUP.doneSub}</Text>
+            </View>
+            <NameField onChange={setName} onSubmit={saveName} />
+            {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
+            <Button label={SIGNUP.save} onPress={saveName} busy={saving} disabled={!name || saving} />
+            <Button variant="text" label={SIGNUP.later} onPress={() => router.replace('/home')} disabled={saving} />
+          </>
+        ) : (
         <>
           {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
           <Button label={T.toKakao} onPress={toKakao} busy={busy === 'kakao'} disabled={!input || !!busy} />
           {alone ? <Text style={[type.caption, styles.center]}>{T.inviteNote}</Text> : null}
         </>
+        )
       }
     >
       <View style={styles.headRow}>
@@ -179,6 +236,7 @@ export default function CheckinDone() {
       </View>
       {/* 남은 횟수 문장은 뺐다(카드에 2/3가 있음, 2026-12-15). 오늘 두 번째 사진일 때만 한 줄 */}
       {!r.counted ? <Text style={[type.sentence, styles.sentence]}>{T.already}</Text> : null}
+      {saved ? <Text style={[type.sentence, styles.sentence]}>{SIGNUP.doneSaved(saved, myRank)}</Text> : null}
       <View style={[styles.cardBox, { width: cardW, height: cardH }]}>
         {Platform.OS === 'web' && !web ? null : (
           <Image source={{ uri: story?.url ?? r.previewUrl }} style={styles.card} resizeMode="cover" />
@@ -220,6 +278,8 @@ export default function CheckinDone() {
 
 /** 카드 말고 화면에 있는 것들의 높이 합(제목 줄 48·스위치 줄 44·아래 버튼 한 줄 84, 사이 간격) */
 const CHROME = 216; // 여유 24 포함 (아이폰 Safari 아래 여백)
+/** 손님 이름 칸 묶음 높이(두 줄 안내 52 + 이름 칸·미리보기 100 + 나중에 44 − 카톡 버튼 줄과 겹치는 몫) */
+const GUEST_BLOCK = 196;
 /** 문장 한 줄 높이(간격 포함) */
 const EXTRA_LINE = 32;
 
@@ -239,6 +299,8 @@ const styles = StyleSheet.create({
   swText: { ...font.body, fontSize: 13, color: color.black },
   note: { paddingTop: space(1) },
   center: { textAlign: 'center' },
+  ask: { gap: space(1) },
+  askTitle: { fontSize: 17, color: color.black },
   bonus: { flexDirection: 'row', alignItems: 'center', gap: space(2), paddingTop: space(1) },
   headIcons: { flexDirection: 'row', alignItems: 'center' },
   dim: { opacity: 0.35 },

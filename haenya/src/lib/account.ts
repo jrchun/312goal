@@ -78,6 +78,12 @@ export async function saveMochi(userId: string, avatar: Avatar) {
  * 이름 전에 만든 손님 그룹("내 그룹", 2026-12-17)은 내가 그룹장이고 이름이 그대로면 "성우네 그룹"으로 바꿔 둔다.
  * 오류: NAME_BANNED(금지어) / SAVE_FAILED
  */
+/** 약관·개인정보·만 14세 동의만 먼저 (사진 길, 2026-12-19): 사진을 저장하기 전에. 이름은 완료 화면에서 */
+export async function agreeTerms(userId: string) {
+  const { error } = await supabase.from('profiles').update({ terms_agreed_at: new Date().toISOString() }).eq('id', userId);
+  if (error) throw new Error('SAVE_FAILED');
+}
+
 export async function saveMyName(
   userId: string,
   name: { family: string; given: string },

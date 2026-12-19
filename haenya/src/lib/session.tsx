@@ -172,7 +172,8 @@ type Who = Pick<SessionState, 'session' | 'profile' | 'pin'>;
  * 이름·약관은 첫 사진을 올릴 때(NameSheet), 비밀번호는 나중에(홈 안내 줄·설정). 토스 계정은 해당 없음.
  */
 export function isGuest(s: Who): boolean {
-  return !isTossAccount(s) && !!s.session && !!s.profile && !s.profile.terms_agreed_at && !s.profile.given_name && !s.pin?.has_pin;
+  // 2026-12-19: 사진 길은 올리기 직전에 동의만 먼저 받는다 → 동의는 했고 이름은 아직인 사람도 손님
+  return !isTossAccount(s) && !!s.session && !!s.profile && !s.profile.given_name && !s.pin?.has_pin;
 }
 
 /** 이름·약관을 마쳤나 (임시 비밀번호면 새로 정해야 해서 아님) */

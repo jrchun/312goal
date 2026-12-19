@@ -14,14 +14,15 @@ export function useGuestStart() {
   const s = useSession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const start = async () => {
+  // next: 첫 화면 [했다]는 바로 카메라('/checkin'), [아직] → 둘러보기만은 홈('/home'). 캐릭터는 첫 인증 뒤 홈이 띄운다 (2026-12-19)
+  const start = async (next?: '/checkin' | '/home') => {
     funnelStep('start');
     setBusy(true);
     setError('');
     try {
       await registerDevice({ family: '', given: '' });
       await s.refresh();
-      router.replace('/create-group' as never);
+      router.replace((next ? `/create-group?next=${next}` : '/create-group') as never);
     } catch {
       setError(NAME.startFailed);
       setBusy(false);

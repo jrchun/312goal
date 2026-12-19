@@ -8,7 +8,8 @@ import { IS_TOSS } from '../lib/target';
 
 import { Notice } from '../components/Form';
 import { Mochi } from '../components/Mochi';
-import { NameSheet } from '../components/NameSheet';
+import { Agree, agreed, Consent, NO_AGREE } from '../components/Consent';
+import { agreeTerms } from '../lib/account';
 import { Screen } from '../components/Screen';
 import { useCache } from '../lib/cache';
 import { submitCheckin } from '../lib/checkin';
@@ -18,7 +19,6 @@ import { pickPhoto, preparePhoto, type PreparedPhoto } from '../lib/photo';
 import { thumbOf } from '../lib/photos';
 import { getPref, setPref } from '../lib/prefs';
 import { isGuest, nextRoute, useSession } from '../lib/session';
-import { funnelStep } from '../lib/funnel';
 import { loadMyTab, myKey, type MyTab } from '../lib/tabData';
 import { useScreenFocused } from '../lib/useScreenFocused';
 import { color, font, layout, line, radius, space, type } from '../theme';
@@ -53,8 +53,11 @@ export default function Checkin() {
   const [shot, setShot] = useState<PreparedPhoto | null>(null);
   const [busy, setBusy] = useState<'prepare' | 'upload' | null>(null);
   const [error, setError] = useState('');
-  // 이름 전 손님은 올릴 때 이름·약관 창부터 (2026-12-17)
-  const [askName, setAskName] = useState(false);
+  // 동의 전 손님은 올리기 직전에 동의 한 줄만 (2026-12-19: 이름 창이 사진 저장을 막지 않게. 이름은 완료 화면에서)
+  const needAgree = isGuest(s) && !profile?.terms_agreed_at;
+  const [agree, setAgree] = useState<Agree>(NO_AGREE);
+  const [agreeOpen, setAgreeOpen] = useState(false);
+  const [agreeAlert, setAgreeAlert] = useState(false);
   const bottom = useRef<HostInstance>(null);
   const cam = useRef<CameraHandle>(null);
   // 카메라 네모 (사용자 확정 2026-12-07 A안): 화면 전체 높이에서 제목·셔터 줄·운동 칸·최소 간격 4개를 뺀 높이를 쓴다.
@@ -119,20 +122,25 @@ export default function Checkin() {
     if (file) take(file, mode);
   };
 
-  const upload = async (named = false) => {
+  const upload = async () => {
     if (!membership || !session || !shot) return;
     if (!exercise) {
       setError(T.pickExercise);
       return;
     }
-    if (!named && isGuest(s)) {
-      funnelStep('login');
-      setAskName(true);
+    if (needAgree && !agreed(agree)) {
+      // 비운 채 누르면 펼치고 빨강 테두리 (오류 문장으로 버튼을 밀지 않는다)
+      setAgreeOpen(true);
+      setAgreeAlert(true);
       return;
     }
     setError('');
     setBusy('upload');
     try {
+      if (needAgree) {
+        await agreeTerms(session.user.id);
+        await s.refresh();
+      }
       await submitCheckin(membership.group.id, session.user.id, shot, { exercise, photoPublic: photoPublic && !profile?.photos_private });
       router.replace('/checkin-done');
     } catch (e) {
@@ -228,18 +236,13 @@ export default function Checkin() {
             );
           })}
         </View>
+        {needAgree && shot ? (
+          <View style={styles.agree}>
+            <Consent value={agree} onChange={(v) => { setAgree(v); if (agreed(v)) setAgreeAlert(false); }} open={agreeOpen} onOpen={setAgreeOpen} alert={agreeAlert} />
+          </View>
+        ) : null}
       </View>
       </View>
-      {askName ? (
-        <NameSheet
-          visible
-          onClose={() => setAskName(false)}
-          onDone={() => {
-            setAskName(false);
-            upload(true);
-          }}
-        />
-      ) : null}
     </Screen>
   );
 }
@@ -265,6 +268,7 @@ const styles = StyleSheet.create({
   side: { width: SIDE, height: SIDE, borderRadius: radius.button, overflow: 'hidden', backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center' },
   sideEmpty: { width: SIDE, height: SIDE },
   uploadWrap: { flex: 1 },
+  agree: { paddingTop: space(3) },
   shutter: { width: SHUTTER, height: SHUTTER, borderRadius: SHUTTER / 2, borderWidth: 4, borderColor: color.black, alignItems: 'center', justifyContent: 'center' },
   shutterPressed: { opacity: 0.6 },
   shutterIn: { width: SHUTTER - 16, height: SHUTTER - 16, borderRadius: (SHUTTER - 16) / 2, backgroundColor: color.shutter },

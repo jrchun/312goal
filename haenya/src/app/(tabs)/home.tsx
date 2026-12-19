@@ -32,6 +32,8 @@ import { shareCardToKakao } from '../../lib/kakao';
 import { isGuest, isNamed, needsPin, useSession } from '../../lib/session';
 import { IS_TOSS } from '../../lib/target';
 import { PIN_ASK } from '../../copy/start';
+import { SIGNUP } from '../../copy/signup';
+import { NameSheet } from '../../components/NameSheet';
 import { askFeedView, FeedEvent, feedKey, feedText, feedTime, loadFeed } from '../../lib/feed';
 import { isAnnual, paceSentence, seasonPace } from '../../lib/season';
 import { supabase } from '../../lib/supabase';
@@ -64,6 +66,7 @@ export default function Home() {
   const [cardBusy, setCardBusy] = useState(false);
   const [inviteBusy, setInviteBusy] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [askName, setAskName] = useState(false);
 
   const myData = useCache<MyTab>(group && session ? myKey(group.id, session.user.id) : null);
   const rows = useCache<BoardRow[]>(group ? boardKey(group.id) : null) ?? null;
@@ -479,6 +482,36 @@ export default function Home() {
           ))}
         </View>
       ) : null}
+      {guest && !IS_TOSS ? (
+        // 이름 전 손님 (2026-12-19 가입 흐름): 사진이 있으면 이름 한 칸, 없으면 다시 올 주소
+        (me?.season_count ?? 0) > 0 || (myData?.days?.length ?? 0) > 0 ? (
+          <View style={styles.guestRow}>
+            <View style={styles.guestText}>
+              <Text style={[font.bodyBold, styles.guestTitle]}>{SIGNUP.homeName}</Text>
+              {leagueMe ? <Text style={type.caption}>{SIGNUP.homeNameRank(leagueMe.rank)}</Text> : null}
+            </View>
+            <Pressable accessibilityRole="button" onPress={() => setAskName(true)} style={styles.guestBtn}>
+              <Text style={[font.bodyBold, styles.guestBtnText]}>{SIGNUP.homeNameButton}</Text>
+            </Pressable>
+          </View>
+        ) : Platform.OS === 'web' ? (
+          <View style={styles.guestRow}>
+            <View style={styles.guestText}>
+              <Text style={[font.bodyBold, styles.guestTitle]}>{SIGNUP.homeAddr}</Text>
+              <Text style={type.caption}>{siteUrl().replace(/^https?:\/\//, '')}</Text>
+            </View>
+            <Pressable accessibilityRole="button" onPress={() => {
+                navigator.clipboard?.writeText(siteUrl()).then(
+                  () => setNotice({ text: SIGNUP.copied, tone: 'info' }),
+                  () => setNotice({ text: SIGNUP.failed, tone: 'error' }),
+                );
+              }} style={styles.guestBtn}>
+              <Text style={[font.bodyBold, styles.guestBtnText]}>{SIGNUP.homeAddrButton}</Text>
+            </Pressable>
+          </View>
+        ) : null
+      ) : null}
+      {askName ? <NameSheet visible onClose={() => setAskName(false)} onDone={() => { setAskName(false); load(); }} /> : null}
       {askPin && (myData?.days?.length ?? 0) > 0 ? (
         <Pressable accessibilityRole="link" onPress={() => router.push('/login')} style={styles.pinAsk}>
           <Text style={[type.caption, { color: color.black }]}>{PIN_ASK.line} →</Text>
@@ -564,6 +597,11 @@ const styles = StyleSheet.create({
   alone: { paddingTop: space(3), gap: space(2) },
   notice: { paddingTop: space(2) },
   pinAsk: { minHeight: layout.minTouch, justifyContent: 'center', paddingTop: space(2) },
+  guestRow: { flexDirection: 'row', alignItems: 'center', gap: space(3), marginTop: space(3), padding: space(3), paddingLeft: space(4), borderRadius: radius.card, backgroundColor: color.surface },
+  guestText: { flex: 1, gap: 2 },
+  guestTitle: { fontSize: 14, color: color.black },
+  guestBtn: { minHeight: layout.minTouch, paddingHorizontal: space(4), borderRadius: radius.card, backgroundColor: color.black, justifyContent: 'center' },
+  guestBtnText: { fontSize: 14, color: color.cream },
   news: { paddingTop: space(2), paddingBottom: space(1), gap: 2 },
   newsRow: { flexDirection: 'row', gap: space(3), alignItems: 'baseline' },
   newsText: { flex: 1 },

@@ -1594,7 +1594,8 @@ begin
              (select c.exercise from public.checkins c where c.user_id = l.user_id and c.counted and c.check_date >= wk
                order by c.created_at desc limit 1) as exercise
       from public.league_members l join public.profiles p on p.id = l.user_id
-      where l.week = wk and l.league = lg and (not p.league_off or l.user_id = uid)
+      -- 이름 전 손님(2026-12-17~)도 자기 리그를 볼 때 자리가 생기지만, 남의 리그 화면엔 이름·약관을 마친 사람만(2026-12-19)
+      where l.week = wk and l.league = lg and public.league_eligible(p, uid)
     ) x
   ) r;
   return res;
@@ -2263,3 +2264,34 @@ revoke execute on function public.page_funnel_forget() from public, anon, authen
 revoke execute on function public.log_funnel(text, text, text, text), public.admin_funnel(text, int) from public, anon;
 grant execute on function public.log_funnel(text, text, text, text) to anon, authenticated;
 grant execute on function public.admin_funnel(text, int) to authenticated;
+
+-- 첫 화면(로그인 전, 사용자 결정 2026-12-19 가입 흐름): 방금 한 사람 2줄 + 이번 주 다 같이 몇 번 + "한 번만 해도 몇 위".
+-- 이름(성 빼고)·캐릭터·운동·시각·횟수만. 사진·그룹은 절대 안 준다. 순위에서 빠진 사람·테스트 계정·미리 만든 자리는 뺀다.
+-- rank_one: 지금 새로 들어오는 사람이 이번 주 1번 하면 몇 위인지(새 사람이 들어갈 마지막 리그 기준, 꽉 찼으면 새 리그 = 1위)
+create or replace function public.landing_pulse()
+returns jsonb language sql stable security definer set search_path = public as $$
+  with wk as (select public.week_start(public.haenya_today()) as w),
+  shown as (
+    select p.* from public.profiles p
+    where not p.is_placeholder and not p.league_off and p.terms_agreed_at is not null
+      and nullif(p.given_name, '') is not null and not public.is_test_user(p.id)
+  ),
+  lastl as (select max(league) as lg, (select count(*) from public.league_members l2 where l2.week = (select w from wk)
+              and l2.league = (select max(league) from public.league_members where week = (select w from wk))) as filled
+            from public.league_members where week = (select w from wk))
+  select jsonb_build_object(
+    'recent', coalesce((select jsonb_agg(jsonb_build_object('at', x.at, 'name', x.name, 'mochi', x.mochi, 'exercise', x.exercise) order by x.at desc) from (
+      select * from (
+        select distinct on (c.user_id) c.created_at as at, p.given_name as name, p.mochi, c.exercise
+        from public.checkins c join shown p on p.id = c.user_id
+        where c.counted and c.check_date >= public.haenya_today() - 1
+        order by c.user_id, c.created_at desc) y
+      order by y.at desc limit 2) x), '[]'::jsonb),
+    'week_total', (select count(*) from public.checkins c join shown p on p.id = c.user_id
+                   where c.counted and c.check_date >= (select w from wk)),
+    'rank_one', case when (select lg from lastl) is null or (select filled from lastl) >= 20 then 1
+                else 1 + (select count(*) from public.league_members l join shown p on p.id = l.user_id
+                          where l.week = (select w from wk) and l.league = (select lg from lastl)
+                            and public.week_count_of(l.user_id, (select w from wk)) > 1) end)
+$$;
+grant execute on function public.landing_pulse() to anon, authenticated;
