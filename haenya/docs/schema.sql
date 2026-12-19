@@ -2295,3 +2295,47 @@ returns jsonb language sql stable security definer set search_path = public as $
                             and public.week_count_of(l.user_id, (select w from wk)) > 1) end)
 $$;
 grant execute on function public.landing_pulse() to anon, authenticated;
+
+-- =====================================================================
+-- 17. 안 쓰는 손님 계정 정리 (사용자 결정 2026-12-19: 첫 화면 없이 들어오면 바로 계정이 생기니, 인증 없이 3일 지나면 지운다)
+-- =====================================================================
+-- 지우는 계정 = 아래를 모두 만족할 때만:
+--   웹 기기 계정(@users.haenya.app. 토스 계정·백업 계정 backup@system 은 빠짐), 이름(성·이름) 없음, 만든 지 3일 넘음,
+--   인증 한 번도 없음(사진 지운 인증 포함), 비밀번호(숫자 4자리) 안 정함, 미리 만든 자리 아님,
+--   백업 계정·운영자 아님, 토스 연결 없음, 혼자 아닌 그룹(다른 사람이 있는 그룹)에 없음.
+-- 인증이 없으니 Storage 사진도 없다. 내 그룹(혼자)·초대장·리그 자리·이탈 기록은 delete_user_account·연쇄 삭제로 같이 지워진다.
+-- 손님 기기는 다음에 열면 로그인이 풀려(session.tsx getUser 확인) 새 손님으로 다시 시작한다.
+create or replace function public.idle_guests()
+returns table (user_id uuid, created_at timestamptz) language sql stable security definer set search_path = public, auth as $$
+  select p.id, p.created_at
+  from public.profiles p join auth.users u on u.id = p.id
+  where u.email like '%@users.haenya.app'
+    and nullif(p.given_name, '') is null and nullif(p.family_name, '') is null
+    and not p.is_placeholder
+    and p.created_at < now() - interval '3 days'
+    and not exists (select 1 from public.checkins c where c.user_id = p.id)
+    and not exists (select 1 from public.user_pins x where x.user_id = p.id)
+    and not exists (select 1 from public.backup_users x where x.user_id = p.id)
+    and not exists (select 1 from public.admins x where x.user_id = p.id)
+    and not exists (select 1 from public.toss_links x where x.user_id = p.id)
+    and not exists (select 1 from public.group_members m join public.group_members o
+                    on o.group_id = m.group_id and o.user_id <> m.user_id where m.user_id = p.id)
+  order by p.created_at
+$$;
+
+-- 하루 한 번 Worker(백업 계정으로 로그인)가 부른다. 몇 개 지웠는지 돌려준다. 한 번에 최대 200개(이상하게 많으면 나눠서)
+create or replace function public.cleanup_idle_guests()
+returns int language plpgsql security definer set search_path = public as $$
+declare
+  r record;
+  n int := 0;
+begin
+  if not public.is_backup_user() then raise exception 'NOT_ALLOWED'; end if;
+  for r in select * from public.idle_guests() limit 200 loop
+    perform public.delete_user_account(r.user_id);
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+revoke execute on function public.idle_guests(), public.cleanup_idle_guests() from public, anon, authenticated;
+grant execute on function public.cleanup_idle_guests() to authenticated;   -- 안에서 백업 계정만 통과

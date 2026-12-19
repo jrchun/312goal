@@ -710,3 +710,27 @@ set role anon;
 select (public.landing_pulse() ? 'recent') and (public.landing_pulse() ? 'week_total') and (public.landing_pulse() ? 'rank_one') as "첫 화면 숫자 anon 호출(t)";
 select public.landing_pulse()::text not like '%photo%' as "첫 화면에 사진 없음(t)";
 reset role;
+
+\echo '== 52. 안 쓰는 손님 계정 정리 (2026-12-19: 인증 없이 3일)'
+reset role;
+insert into auth.users (id, email) values
+  (md5('g_old')::uuid, 'g1@users.haenya.app'), (md5('g_new')::uuid, 'g2@users.haenya.app'),
+  (md5('g_pin')::uuid, 'g3@users.haenya.app'), (md5('g_toss')::uuid, 't9@toss.haenya.app'),
+  (md5('g_bak')::uuid, 'backup@system.haenya.app'), (md5('g_named')::uuid, 'g4@users.haenya.app')
+on conflict do nothing;
+update profiles set given_name = null, family_name = null, nickname = '친구', created_at = now() - interval '4 days'
+  where id in (md5('g_old')::uuid, md5('g_pin')::uuid, md5('g_toss')::uuid, md5('g_bak')::uuid);
+update profiles set given_name = '름', family_name = '이', nickname = '이름', created_at = now() - interval '4 days' where id = md5('g_named')::uuid;
+update profiles set given_name = null, family_name = null, nickname = '친구' where id = md5('g_new')::uuid;
+insert into user_pins (user_id, pin_hash) values (md5('g_pin')::uuid, 'x') on conflict do nothing;
+insert into backup_users (user_id) values (md5('g_bak')::uuid) on conflict do nothing;
+select string_agg(user_id::text, ',') = md5('g_old')::uuid::text as "지울 대상은 3일 넘은 이름 없는 웹 손님 하나(t)" from idle_guests()
+  where user_id in (md5('g_old')::uuid, md5('g_new')::uuid, md5('g_pin')::uuid, md5('g_toss')::uuid, md5('g_bak')::uuid, md5('g_named')::uuid);
+set role authenticated; select set_config('request.jwt.claim.sub', md5('g_named'), false);
+select pg_temp.try($$select cleanup_idle_guests()$$) as "일반 계정은 못 부름(ERR NOT_ALLOWED)";
+select pg_temp.try($$select * from idle_guests()$$) as "목록도 못 봄(ERR permission)";
+select set_config('request.jwt.claim.sub', md5('g_bak'), false);
+select cleanup_idle_guests() >= 1 as "백업 계정은 지움(t)";
+reset role;
+select not exists (select 1 from auth.users where id = md5('g_old')::uuid) as "3일 지난 손님 지워짐(t)",
+       (select count(*) from auth.users where id in (md5('g_new')::uuid, md5('g_pin')::uuid, md5('g_toss')::uuid, md5('g_bak')::uuid, md5('g_named')::uuid)) as "나머지 그대로(5)";

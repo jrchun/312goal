@@ -75,6 +75,14 @@ export async function runBackup(env: BackupEnv): Promise<void> {
     await report('db', true, { key: `db/${day}.json`, bytes: text.length });
   }
 
+  // 1-1) 안 쓰는 손님 계정 정리: 하루 한 번, 그날 DB 백업을 받은 뒤 (사용자 결정 2026-12-19: 이름·인증 없이 3일, 규칙은 DB idle_guests)
+  if ((await kv.get('cleanup-last')) !== day) {
+    const c = await rpc('cleanup_idle_guests');
+    const n = c.ok ? Number(await c.text()) : null;
+    await report('cleanup', c.ok, c.ok ? { deleted: n } : { status: c.status, msg: (await c.text()).slice(0, 200) });
+    if (c.ok) await kv.put('cleanup-last', day);
+  }
+
   // 2) 사진: 새로 생긴 것만 복사, 지운 것은 복사본도 지움.
   //    색인 {경로: 1 복사함 | 0 파일 없음}. 파일 없음은 하루에 한 번(새 날) 다시 시도
   const pr = await rpc('backup_photo_paths');
