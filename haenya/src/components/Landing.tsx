@@ -23,9 +23,9 @@ import { SIGNUP as T } from '../copy/signup';
 import { color, font, layout, mochi as mochiSize, space, type } from '../theme';
 
 /**
- * 웹 첫 화면 (/): "했냐?"에 답하게 해서 두 길로 (사용자 결정 2026-12-19, 오퍼스 만들기·평가 반복 4판).
- * [했다. 한 장 올리기] = 이 기기에 이름 없는 계정 → 바로 카메라(동의 한 줄 → 올리기 → 완료 화면에서 이름 한 칸).
- * [아직. 이따 할 거다] = /later(이름 먼저 → 친구 부르기). 방금 한 사람(최근 이틀)이 없으면 달리는 캐릭터.
+ * 웹 첫 화면 (/): 버튼은 [시작하기] 하나 (사용자 결정 2026-12-19: 처음엔 이름을 받지 않는다. 가입은 인증할 때만).
+ * 이 기기에 이름 없는 계정 → 홈. 운동하고 [인증샷 올리기] → 동의 한 줄 → 올리기 → 완료 화면에서 이름 한 칸.
+ * 방금 한 사람(최근 이틀)이 없으면 달리는 캐릭터.
  * 이미 로그인했으면 갈 곳으로. 토스판: src/toss/components/Landing.tsx (웹 → 토스 안내 없음, 2026-12-13)
  */
 export function Landing() {
@@ -78,11 +78,7 @@ export function Landing() {
       )}
       <View style={styles.actions}>
         <Notice tone="error">{error}</Notice>
-        <Button label={T.did} onPress={() => start('/checkin')} busy={s.loading || busy} />
-        <Button variant="secondary" label={T.notYet} disabled={busy} onPress={() => {
-            funnelStep('login');
-            router.push('/later');
-          }} />
+        <Button label={T.start} onPress={() => start('/home')} busy={s.loading || busy} />
       </View>
     </Screen>
   );
