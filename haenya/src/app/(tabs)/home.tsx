@@ -496,20 +496,6 @@ export default function Home() {
           </View>
         ) : Platform.OS === 'web' ? (
           <>
-          <View style={styles.guestRow}>
-            <View style={styles.guestText}>
-              <Text style={[font.bodyBold, styles.guestTitle]}>{SIGNUP.homeAddr}</Text>
-              <Text style={type.caption}>{siteUrl().replace(/^https?:\/\//, '')}</Text>
-            </View>
-            <Pressable accessibilityRole="button" onPress={() => {
-                navigator.clipboard?.writeText(siteUrl()).then(
-                  () => setNotice({ text: SIGNUP.copied, tone: 'info' }),
-                  () => setNotice({ text: SIGNUP.failed, tone: 'error' }),
-                );
-              }} style={styles.guestBtn}>
-              <Text style={[font.bodyBold, styles.guestBtnText]}>{SIGNUP.homeAddrButton}</Text>
-            </Pressable>
-          </View>
           {/* 첫 화면이 없어져서(2026-12-19) 새 기기의 기존 회원은 여기서 되찾는다 */}
           <Pressable accessibilityRole="link" onPress={() => router.push('/restore')} style={styles.pinAsk}>
             <Text style={type.caption}>{SIGNUP.homeRestore} →</Text>

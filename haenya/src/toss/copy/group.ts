@@ -1,5 +1,6 @@
 /** 토스판: 그룹 탭 문구 (해요체) */
 export const T = {
+  meName: '나',
   unverifiedTail: ' · 날짜 미확인',
   copied: '초대 링크를 복사했어요. 단톡방에 붙여넣어 주세요.',
   copyFailed: '복사하지 못했어요.',
@@ -42,7 +43,7 @@ export const T = {
   bragButton: '같이 하기',
   // 순위 탭 (사용자 결정 2026-12-15: 홈 / 순위 / 그룹 / 마이, 순위 = 이번 주 리그 20명)
   rankHead: (week: string) => `이번 주 · ${week}`,
-  rankRenew: '월요일마다 새로 짝지어요',
+  rankRenew: (n: number) => (n <= 1 ? '내일 새 리그가 열려요' : `${n}일 뒤 새 리그가 열려요`),
   rankTitle: '이번 주 리그',
   // 그룹이 없을 때(나 혼자) 그룹 탭 (2026-12-15)
   noGroupHead: '그룹',

@@ -2,7 +2,7 @@ import { StyleSheet, Text } from 'react-native';
 import { PublicRank } from '../../components/PublicRank';
 import { Screen } from '../../components/Screen';
 import { TopBar } from '../../components/TopBar';
-import { checkDate, weekName } from '../../lib/dates';
+import { addDays, checkDate, weekName, weekStart } from '../../lib/dates';
 import { useSession } from '../../lib/session';
 import { color, space, type } from '../../theme';
 import { T } from '../../copy/group';
@@ -15,9 +15,12 @@ import { T } from '../../copy/group';
 export default function Rank() {
   const { membership, session } = useSession();
   const group = membership?.group;
+  // 오른쪽 위: 새 리그까지 며칠 (2026-12-19 사용자: "월요일마다 새로"는 뜻이 불분명). 리그는 월요일 03시에 새로 짠다
+  const today = checkDate();
+  const left = Math.round((Date.parse(addDays(weekStart(today), 7)) - Date.parse(today)) / 86_400_000);
   return (
     <Screen>
-      <TopBar left={T.rankHead(weekName(checkDate()))} right={T.rankRenew} />
+      <TopBar left={T.rankHead(weekName(today))} right={T.rankRenew(left)} />
       <Text style={styles.title}>{T.rankTitle}</Text>
       {group && session ? <PublicRank group={group} uid={session.user.id} /> : null}
     </Screen>

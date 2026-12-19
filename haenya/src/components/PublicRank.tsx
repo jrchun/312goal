@@ -13,6 +13,7 @@ import { supabase } from '../lib/supabase';
 import { League, leagueKey, loadLeague, type LeagueRow } from '../lib/league';
 import { useCache } from '../lib/cache';
 import { toAvatar } from '../lib/mochi';
+import { isGuest, useSession } from '../lib/session';
 import { color, radius, space, type } from '../theme';
 import { T } from '../copy/group';
 
@@ -25,6 +26,7 @@ type Everyone = { total: number; me: Row | null } | null;
  * DB `league_board()` · `everyone_board()` — 토스 계정이 아니거나 빠지기를 골랐으면 null.
  */
 export function PublicRank({ group, uid }: { group: { id: string; name: string }; uid: string }) {
+  const guest = isGuest(useSession());
   // 홈 리그 줄과 같은 임시 저장 (순위 탭을 다시 열면 바로 보이고 뒤에서 새로 읽는다)
   const league = useCache<League>(leagueKey(uid));
   const [all, setAll] = useState<Everyone>(null);
@@ -48,7 +50,8 @@ export function PublicRank({ group, uid }: { group: { id: string; name: string }
   if (league === undefined) return <Text style={type.caption}>{T.loading}</Text>;
   if (league === null) return <Text style={[type.sentence, { color: color.black }]}>{T.publicOff}</Text>;
 
-  const rows = league.rows;
+  // 이름 없는 손님은 내 줄을 기본 이름 '친구' 대신 '나'로 (2026-12-19, 손님은 '친구'라고 부르지 않는다)
+  const rows = guest ? league.rows.map((r) => (r.is_me ? { ...r, name: T.meName } : r)) : league.rows;
   const me = rows.find((r) => r.is_me);
   // 한 번 더 하면 몇 위? = 나보다 횟수가 많은 사람 중, 나 +1 이하인 사람 수만큼 올라간다
   const nextPlace = me ? 1 + rows.filter((r) => !r.is_me && r.week_count > me.week_count + 1).length : 0;
